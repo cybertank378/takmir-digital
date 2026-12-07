@@ -1,0 +1,22 @@
+# Dependencies
+node_modules/
+
+# Next.js
+.next/
+out/
+
+# Coverage & Test artifacts
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+
+# Seeder logs
+prisma/seed/logs/*.log
+
+# Local uploads
+storage/uploads/

@@ -1,0 +1,352 @@
+import { describe, expect, it } from "vitest";
+import type { PasswordHasherPort } from "@/core/application/ports/PasswordHasherPort";
+import { ForbiddenError } from "@/core/errors/DomainError";
+import { ValidationError } from "@/core/errors/ValidationError";
+import { AdminCreateAccountUseCase } from "@/modules/users/application/usecases/AdminCreateAccountUseCase";
+import { AdminUpdateAccountUseCase } from "@/modules/users/application/usecases/AdminUpdateAccountUseCase";
+import { GetAccountDashboardUseCase } from "@/modules/users/application/usecases/GetAccountDashboardUseCase";
+import { UserEntity } from "@/modules/users/domain/entities/UserEntity";
+import type {
+  CreateUserPersistenceInput,
+  UserRepositoryPort,
+} from "@/modules/users/domain/interfaces/UserRepositoryPort";
+import type {
+  AccountDashboardStats,
+  PublicUserDTO,
+  UserFilters,
+} from "@/modules/users/domain/types/UserTypes";
+import type { AuditLogEntry, AuditLoggerPort } from "@/security/auditLogger";
+import type { AuthenticatedActor } from "@/security/Permissions";
+
+class InMemoryUserRepo implements UserRepositoryPort {
+  readonly users = new Map<string, UserEntity>();
+  readonly validMosqueIds = new Set<string>(["mosque-01"]);
+
+  async findById(id: string): Promise<UserEntity | null> {
+    return this.users.get(id) ?? null;
+  }
+
+  async findByEmail(email: string): Promise<UserEntity | null> {
+    for (const user of this.users.values()) {
+      if (user.email === email) return user;
+    }
+    return null;
+  }
+
+  async findByUsername(username: string): Promise<UserEntity | null> {
+    for (const user of this.users.values()) {
+      if (user.username === username) return user;
+    }
+    return null;
+  }
+
+  async findByEmailOrUsername(identifier: string): Promise<UserEntity | null> {
+    const normalized = identifier.trim().toLowerCase();
+    return (await this.findByEmail(normalized)) ?? (await this.findByUsername(normalized));
+  }
+
+  async findMany(filters: UserFilters): Promise<readonly PublicUserDTO[]> {
+    const query = filters.search?.trim().toLowerCase() ?? "";
+    const list: PublicUserDTO[] = [];
+    for (const user of this.users.values()) {
+      if (filters.role && user.role !== filters.role) continue;
+      if (filters.status && user.status !== filters.status) continue;
+      if (
+        query &&
+        !user.name.toLowerCase().includes(query) &&
+        !user.email.toLowerCase().includes(query) &&
+        !user.username.toLowerCase().includes(query)
+      ) {
+        continue;
+      }
+      list.push(user.toPublicDTO());
+    }
+    return list;
+  }
+
+  async getDashboardStats(): Promise<AccountDashboardStats> {
+    let superAdminCount = 0;
+    let adminLtmnuCount = 0;
+    let pengurusMasjidCount = 0;
+    for (const user of this.users.values()) {
+      if (user.role === "SUPER_ADMIN") superAdminCount += 1;
+      if (user.role === "ADMIN_LTMNU") adminLtmnuCount += 1;
+      if (user.role === "PENGURUS_MASJID") pengurusMasjidCount += 1;
+    }
+    return {
+      totalAccounts: this.users.size,
+      superAdminCount,
+      adminLtmnuCount,
+      pengurusMasjidCount,
+    };
+  }
+
+  async create(input: CreateUserPersistenceInput): Promise<UserEntity> {
+    const now = new Date();
+    const entity = UserEntity.reconstitute(`user-${this.users.size + 1}`, {
+      ...input,
+      sessionVersion: 1,
+      mosqueName: input.mosqueId ? "Masjid Al-Ittihad" : null,
+      lastLoginAt: null,
+      createdAt: now,
+      updatedAt: now,
+    });
+    this.users.set(entity.id, entity);
+    return entity;
+  }
+
+  async update(user: UserEntity): Promise<UserEntity> {
+    this.users.set(user.id, user);
+    return user;
+  }
+
+  async updateLastLogin(): Promise<void> {}
+
+  async mosqueExists(mosqueId: string): Promise<boolean> {
+    return this.validMosqueIds.has(mosqueId);
+  }
+}
+
+describe("Account Management Use Cases (Super Admin)", () => {
+  const superAdminActor: AuthenticatedActor = {
+    userId: "sa-1",
+    role: "SUPER_ADMIN",
+    mosqueId: null,
+    sessionVersion: 1,
+    name: "Super Admin",
+    email: "superadmin@ltmnu.or.id",
+  };
+
+  const adminLtmnuActor: AuthenticatedActor = {
+    userId: "al-1",
+    role: "ADMIN_LTMNU",
+    mosqueId: null,
+    sessionVersion: 1,
+    name: "Admin LTMNU",
+    email: "admin@ltmnu.or.id",
+  };
+
+  const mockHasher: PasswordHasherPort = {
+    async hash(plain) {
+      return `$argon2id$hashed:${plain}`;
+    },
+    async verify(hash, plain) {
+      return hash === `$argon2id$hashed:${plain}`;
+    },
+  };
+
+  it("forbids ADMIN_LTMNU or PENGURUS_MASJID from creating accounts", async () => {
+    // Arrange
+    const repo = new InMemoryUserRepo();
+    const auditLogs: AuditLogEntry[] = [];
+    const logger: AuditLoggerPort = {
+      async log(entry) {
+        auditLogs.push(entry);
+      },
+    };
+    const useCase = new AdminCreateAccountUseCase(repo, mockHasher, logger);
+
+    // Act
+    const result = await useCase.execute(
+      adminLtmnuActor,
+      {
+        name: "Baru",
+        email: "baru@ltmnu.or.id",
+        username: "baru_user",
+        password: "StrongPassword#2026",
+        role: "ADMIN_LTMNU",
+        status: "AKTIF",
+      },
+      { ipAddress: "127.0.0.1", userAgent: "Vitest" },
+    );
+
+    // Assert
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.error).toBeInstanceOf(ForbiddenError);
+    }
+    expect(auditLogs).toHaveLength(0);
+  });
+
+  it("rejects PENGURUS_MASJID creation without mosqueId", async () => {
+    // Arrange
+    const repo = new InMemoryUserRepo();
+    const logger: AuditLoggerPort = { async log() {} };
+    const useCase = new AdminCreateAccountUseCase(repo, mockHasher, logger);
+
+    // Act
+    const result = await useCase.execute(
+      superAdminActor,
+      {
+        name: "Pengurus Tanpa Masjid",
+        email: "pengurus@masjid.or.id",
+        username: "pengurus_01",
+        password: "StrongPassword#2026",
+        role: "PENGURUS_MASJID",
+        status: "AKTIF",
+        mosqueId: null,
+      },
+      { ipAddress: "127.0.0.1", userAgent: "Vitest" },
+    );
+
+    // Assert
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.error).toBeInstanceOf(ValidationError);
+      if (result.error instanceof ValidationError) {
+        expect(result.error.fieldErrors.mosqueId).toBeDefined();
+      }
+    }
+  });
+
+  it("creates account, reads dashboard stats, updates status with sessionVersion increment, and writes audit logs", async () => {
+    // Arrange
+    const repo = new InMemoryUserRepo();
+    const auditLogs: AuditLogEntry[] = [];
+    const logger: AuditLoggerPort = {
+      async log(entry) {
+        auditLogs.push(entry);
+      },
+    };
+    const createUseCase = new AdminCreateAccountUseCase(repo, mockHasher, logger);
+    const dashboardUseCase = new GetAccountDashboardUseCase(repo);
+    const updateUseCase = new AdminUpdateAccountUseCase(repo, logger);
+
+    // Act
+    const created = await createUseCase.execute(
+      superAdminActor,
+      {
+        name: "Takmir Al-Ittihad",
+        email: "takmir@alittihad.or.id",
+        username: "takmir_ittihad",
+        phone: "081234567890",
+        password: "StrongPassword#2026",
+        role: "PENGURUS_MASJID",
+        status: "AKTIF",
+        mosqueId: "mosque-01",
+      },
+      { ipAddress: "127.0.0.1", userAgent: "Vitest" },
+    );
+
+    const dashboard = await dashboardUseCase.execute(superAdminActor, {
+      search: "ittihad",
+    });
+
+    if (!created.ok) {
+      throw new Error("Expected account creation to succeed");
+    }
+
+    const updated = await updateUseCase.execute(
+      superAdminActor,
+      {
+        userId: created.value.id,
+        name: "Takmir Al-Ittihad Updated",
+        phone: "081234567891",
+        role: "PENGURUS_MASJID",
+        status: "NONAKTIF",
+        mosqueId: "mosque-01",
+      },
+      { ipAddress: "127.0.0.1", userAgent: "Vitest" },
+    );
+
+    // Assert
+    expect(dashboard.ok).toBe(true);
+    if (dashboard.ok) {
+      expect(dashboard.value.stats).toEqual({
+        totalAccounts: 1,
+        superAdminCount: 0,
+        adminLtmnuCount: 0,
+        pengurusMasjidCount: 1,
+      });
+      expect(dashboard.value.users).toHaveLength(1);
+    }
+
+    expect(updated.ok).toBe(true);
+    if (updated.ok) {
+      expect(updated.value.status).toBe("NONAKTIF");
+    }
+    const persisted = await repo.findById(created.value.id);
+    expect(persisted?.sessionVersion).toBe(2);
+    expect(auditLogs).toHaveLength(2);
+  });
+
+  it("handles duplicate email/username, missing mosque, missing target user, and unauthorized dashboard access", async () => {
+    // Arrange
+    const repo = new InMemoryUserRepo();
+    const logger: AuditLoggerPort = { async log() {} };
+    const createUseCase = new AdminCreateAccountUseCase(repo, mockHasher, logger);
+    const dashboardUseCase = new GetAccountDashboardUseCase(repo);
+    const updateUseCase = new AdminUpdateAccountUseCase(repo, logger);
+
+    // Act & Assert
+    const deniedDash = await dashboardUseCase.execute(adminLtmnuActor, {});
+    expect(deniedDash.ok).toBe(false);
+
+    const missingMosque = await createUseCase.execute(
+      superAdminActor,
+      {
+        name: "Pengurus",
+        email: "p1@masjid.or.id",
+        username: "pengurus_p1",
+        password: "StrongPassword#2026",
+        role: "PENGURUS_MASJID",
+        status: "AKTIF",
+        mosqueId: "mosque-unknown",
+      },
+      { ipAddress: null, userAgent: null },
+    );
+    expect(missingMosque.ok).toBe(false);
+
+    await createUseCase.execute(
+      superAdminActor,
+      {
+        name: "Admin Satu",
+        email: "satu@ltmnu.or.id",
+        username: "admin_satu",
+        password: "StrongPassword#2026",
+        role: "ADMIN_LTMNU",
+        status: "AKTIF",
+      },
+      { ipAddress: null, userAgent: null },
+    );
+
+    const dupEmail = await createUseCase.execute(
+      superAdminActor,
+      {
+        name: "Admin Dua",
+        email: "satu@ltmnu.or.id",
+        username: "admin_dua",
+        password: "StrongPassword#2026",
+        role: "ADMIN_LTMNU",
+        status: "AKTIF",
+      },
+      { ipAddress: null, userAgent: null },
+    );
+    const dupUser = await createUseCase.execute(
+      superAdminActor,
+      {
+        name: "Admin Dua",
+        email: "dua@ltmnu.or.id",
+        username: "admin_satu",
+        password: "StrongPassword#2026",
+        role: "ADMIN_LTMNU",
+        status: "AKTIF",
+      },
+      { ipAddress: null, userAgent: null },
+    );
+    const notFoundUpdate = await updateUseCase.execute(
+      superAdminActor,
+      {
+        userId: "non-existent",
+        name: "X",
+        role: "ADMIN_LTMNU",
+        status: "AKTIF",
+      },
+      { ipAddress: null, userAgent: null },
+    );
+
+    expect(dupEmail.ok).toBe(false);
+    expect(dupUser.ok).toBe(false);
+    expect(notFoundUpdate.ok).toBe(false);
+  });
+});

@@ -1,0 +1,55 @@
+import { err, ok, type Result } from "@/core/base/Result";
+import { type DomainError, NotFoundError } from "@/core/errors/DomainError";
+import { ValidationError } from "@/core/errors/ValidationError";
+import { UserRole } from "@/libs/enums";
+import type { RequestMetadata } from "@/modules/auth/application/usecases/RegisterPengurusUseCase";
+import type { MosqueVerificationRepositoryPort } from "@/modules/mosques/domain/interfaces/MosqueVerificationRepositoryPort";
+import { getAuditIpSalt } from "@/security/auditIpSalt";
+import { hashIpAddress } from "@/security/auditLogger";
+import { type AuthenticatedActor, assertRole } from "@/security/Permissions";
+
+export class DecideRegistrationAccountUseCase {
+  constructor(
+    private readonly repo: MosqueVerificationRepositoryPort,
+    private readonly ipSalt = getAuditIpSalt(),
+  ) {}
+
+  async execute(
+    actor: AuthenticatedActor | null,
+    input: {
+      readonly userId: string;
+      readonly decision: "AKTIF" | "DITOLAK";
+      readonly notes: string;
+    },
+    meta: RequestMetadata,
+  ): Promise<Result<{ readonly id: string; readonly status: string }, DomainError>> {
+    const roleCheck = assertRole(actor, [UserRole.ADMIN_LTMNU, UserRole.SUPER_ADMIN]);
+    if (!roleCheck.ok) return err(roleCheck.error);
+
+    if (input.decision === "DITOLAK" && !input.notes.trim()) {
+      return err(
+        new ValidationError("Alasan penolakan pendaftaran wajib diisi.", {
+          notes: ["Alasan penolakan wajib diisi"],
+        }),
+      );
+    }
+
+    const trimmedIp = meta.ipAddress?.trim() ?? "";
+    const updated = await this.repo.decideRegistrationAccount({
+      userId: input.userId,
+      decision: input.decision,
+      notes: input.notes.trim(),
+      audit: {
+        userId: roleCheck.value.userId,
+        ipHash: trimmedIp ? hashIpAddress(trimmedIp, this.ipSalt) : null,
+        userAgent: meta.userAgent,
+      },
+    });
+
+    if (!updated) {
+      return err(new NotFoundError("Akun pendaftaran tidak ditemukan."));
+    }
+
+    return ok(updated);
+  }
+}

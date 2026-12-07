@@ -1,0 +1,528 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ============================================================================
+// ENUMS (design.md Section 3.1)
+// ============================================================================
+
+enum UserRole {
+  SUPER_ADMIN
+  ADMIN_LTMNU
+  PENGURUS_MASJID
+}
+
+enum AccountStatus {
+  MENUNGGU_VERIFIKASI_EMAIL
+  MENUNGGU_PERSETUJUAN
+  AKTIF
+  NONAKTIF
+  DITOLAK
+}
+
+enum AuthTokenType {
+  EMAIL_VERIFICATION
+  PASSWORD_RESET
+}
+
+enum WorshipPlaceType {
+  MASJID
+  MUSHOLLA
+}
+
+enum DataCompletionStatus {
+  BELUM_MENGISI
+  DRAFT
+  LENGKAP
+}
+
+enum VerificationStatus {
+  BELUM_MENGISI
+  DRAFT
+  DIAJUKAN
+  DALAM_PEMERIKSAAN
+  DIREKOMENDASIKAN
+  PERLU_REVISI
+  TERVERIFIKASI
+  DITOLAK
+  NONAKTIF
+}
+
+enum PublicationStatus {
+  BELUM_DIAJUKAN
+  MENUNGGU_PERSETUJUAN
+  DISETUJUI
+  DITOLAK
+}
+
+enum DocumentCategory {
+  FOTO_UTAMA
+  LOGO_MASJID
+  FOTO_RUANG_UTAMA
+  FOTO_WUDU
+  FOTO_RUANG_PEREMPUAN
+  FOTO_FASILITAS_LAIN
+  SK_PENGURUS
+  LEGALITAS
+  LAINNYA
+}
+
+enum NuOrgType {
+  NU
+  BANOM
+  LEMBAGA
+}
+
+enum BrandingRequestType {
+  QR_CODE_LTMNU
+  PLANG_PAPANISASI
+}
+
+enum BrandingRequestStatus {
+  DIAJUKAN
+  DIPROSES
+  SELESAI
+  DITOLAK
+}
+
+// ============================================================================
+// MASTER WILAYAH & REFERENSI
+// ============================================================================
+
+model District {
+  code         String        @id @db.VarChar(16)
+  name         String        @unique @db.VarChar(100)
+  subDistricts SubDistrict[]
+  mosques      Mosque[]
+  createdAt    DateTime      @default(now()) @map("created_at")
+  updatedAt    DateTime      @updatedAt @map("updated_at")
+
+  @@map("districts")
+}
+
+model SubDistrict {
+  code         String   @id @db.VarChar(16)
+  districtCode String   @map("district_code") @db.VarChar(16)
+  name         String   @db.VarChar(100)
+  district     District @relation(fields: [districtCode], references: [code], onDelete: Restrict)
+  mosques      Mosque[]
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  @@unique([districtCode, name])
+  @@index([districtCode])
+  @@map("sub_districts")
+}
+
+model ReferenceItem {
+  id        String   @id @default(uuid()) @db.Uuid
+  type      String   @db.VarChar(64)
+  code      String   @db.VarChar(64)
+  label     String   @db.VarChar(150)
+  sortOrder Int      @default(0) @map("sort_order")
+  isActive  Boolean  @default(true) @map("is_active")
+  metadata  Json?
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([type, code])
+  @@index([type, isActive])
+  @@map("reference_items")
+}
+
+model FacilityMaster {
+  id          String   @id @default(uuid()) @db.Uuid
+  code        String   @unique @db.VarChar(64)
+  category    String   @db.VarChar(100)
+  name        String   @db.VarChar(150)
+  defaultUnit String   @map("default_unit") @db.VarChar(32)
+  sortOrder   Int      @default(0) @map("sort_order")
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@index([category, isActive])
+  @@map("facility_masters")
+}
+
+// ============================================================================
+// IDENTITY & ACCESS MANAGEMENT (IAM)
+// ============================================================================
+
+model User {
+  id             String        @id @default(uuid()) @db.Uuid
+  name           String        @db.VarChar(150)
+  email          String        @unique @db.VarChar(255)
+  username       String        @unique @db.VarChar(50)
+  phone          String?       @db.VarChar(32)
+  passwordHash   String        @map("password_hash") @db.Text
+  role           UserRole      @default(PENGURUS_MASJID)
+  status         AccountStatus @default(MENUNGGU_VERIFIKASI_EMAIL)
+  sessionVersion Int           @default(1) @map("session_version")
+  mosqueId       String?       @map("mosque_id") @db.Uuid
+  emailVerifiedAt DateTime?    @map("email_verified_at")
+  lastLoginAt    DateTime?     @map("last_login_at")
+  createdAt      DateTime      @default(now()) @map("created_at")
+  updatedAt      DateTime      @updatedAt @map("updated_at")
+
+  mosque             Mosque?                @relation(fields: [mosqueId], references: [id], onDelete: SetNull)
+  authTokens         AuthToken[]
+  versionHistories   MosqueVersionHistory[] @relation("VersionChangedBy")
+  adminVerifications VerificationLog[]      @relation("VerificationAdmin")
+  superVerifications VerificationLog[]      @relation("VerificationSuperAdmin")
+  brandingRequests   BrandingRequest[]      @relation("BrandingRequestedBy")
+  auditLogs          AuditLog[]
+
+  @@index([role, status])
+  @@index([mosqueId])
+  @@map("users")
+}
+
+model AuthToken {
+  id          String        @id @default(uuid()) @db.Uuid
+  userId      String        @map("user_id") @db.Uuid
+  type        AuthTokenType
+  tokenHash   String        @map("token_hash") @db.VarChar(128)
+  expiresAt   DateTime      @map("expires_at")
+  attempts    Int           @default(0)
+  lockUntil   DateTime?     @map("lock_until")
+  consumedAt  DateTime?     @map("consumed_at")
+  createdAt   DateTime      @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, type])
+  @@index([expiresAt])
+  @@map("auth_tokens")
+}
+
+// ============================================================================
+// MOSQUE PROFILE, VERSIONING & VERIFICATION
+// ============================================================================
+
+model Mosque {
+  id                     String               @id @default(uuid()) @db.Uuid
+  ltmnuCode              String               @unique @map("ltmnu_code") @db.VarChar(32)
+  name                   String               @db.VarChar(200)
+  popularName            String?              @map("popular_name") @db.VarChar(200)
+  type                   WorshipPlaceType     @default(MASJID)
+  foundedYear            Int?                 @map("founded_year")
+  simasRegistered        Boolean              @default(false) @map("simas_registered")
+  simasNumber            String?              @map("simas_number") @db.VarChar(64)
+  shortDescription       String?              @map("short_description") @db.Text
+
+  // Alamat & Lokasi
+  districtCode           String               @map("district_code") @db.VarChar(16)
+  subDistrictCode        String               @map("sub_district_code") @db.VarChar(16)
+  fullAddress            String               @map("full_address") @db.Text
+  postalCode             String?              @map("postal_code") @db.VarChar(10)
+  googleMapsUrl          String?              @map("google_maps_url") @db.Text
+  latitude               Float?
+  longitude              Float?
+
+  // Kontak
+  phone                  String?              @db.VarChar(32)
+  email                  String?              @db.VarChar(255)
+
+  // Sejarah & Tanah/Aset
+  founders               String?              @db.Text
+  history                String?              @db.Text
+  landStatus             String?              @map("land_status") @db.VarChar(100)
+  landAreaSqm            Float?               @map("land_area_sqm")
+  buildingStatus         String?              @map("building_status") @db.VarChar(100)
+  aiwCertificateNumber   String?              @map("aiw_certificate_number") @db.VarChar(100)
+
+  // Ke-NU-an & Pedoman Keagamaan
+  keNuanIdentity         String?              @map("ke_nuan_identity") @db.VarChar(120)
+  fiqhMadzhab            String?              @map("fiqh_madzhab") @db.VarChar(120)
+  aqidahGuideline        String?              @map("aqidah_guideline") @db.VarChar(120)
+  tasawufReference       String?              @map("tasawuf_reference") @db.VarChar(120)
+
+  // Tipologi & Kapasitas
+  typology               String?              @db.VarChar(120)
+  capacity               Int?
+
+  // Status & Versioning
+  completionPercentage   Int                  @default(0) @map("completion_percentage")
+  dataCompletionStatus   DataCompletionStatus @default(BELUM_MENGISI) @map("data_completion_status")
+  verificationStatus     VerificationStatus   @default(BELUM_MENGISI) @map("verification_status")
+  publicationStatus      PublicationStatus    @default(BELUM_DIAJUKAN) @map("publication_status")
+  version                Int                  @default(1)
+  submittedAt            DateTime?            @map("submitted_at")
+  verifiedAt             DateTime?            @map("verified_at")
+  publishedAt            DateTime?            @map("published_at")
+  createdAt              DateTime             @default(now()) @map("created_at")
+  updatedAt              DateTime             @updatedAt @map("updated_at")
+
+  district               District                   @relation(fields: [districtCode], references: [code], onDelete: Restrict)
+  subDistrict            SubDistrict                @relation(fields: [subDistrictCode], references: [code], onDelete: Restrict)
+  users                  User[]
+  keNuanItems            MosqueKeNuanItem[]
+  characteristics        MosqueCharacteristic[]
+  documents              MosqueDocument[]
+  socialMediaAccounts    MosqueSocialMedia[]
+  versionHistories       MosqueVersionHistory[]
+  verificationLogs       VerificationLog[]
+  takmirs                Takmir[]
+  takmirPositions        TakmirPosition[]
+  facilities             MosqueFacility[]
+  brandingRequests       BrandingRequest[]
+  activityAssessments    MosqueActivityAssessment[]
+  auditLogs              AuditLog[]
+
+  @@index([verificationStatus, publicationStatus])
+  @@index([districtCode, subDistrictCode])
+  @@map("mosques")
+}
+
+model MosqueKeNuanItem {
+  id        String   @id @default(uuid()) @db.Uuid
+  mosqueId  String   @map("mosque_id") @db.Uuid
+  category  String   @db.VarChar(64)
+  name      String   @db.VarChar(150)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  mosque Mosque @relation(fields: [mosqueId], references: [id], onDelete: Cascade)
+
+  @@unique([mosqueId, category, name])
+  @@map("mosque_ke_nuan_items")
+}
+
+model MosqueCharacteristic {
+  id        String   @id @default(uuid()) @db.Uuid
+  mosqueId  String   @map("mosque_id") @db.Uuid
+  category  String   @db.VarChar(64)
+  name      String   @db.VarChar(150)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  mosque Mosque @relation(fields: [mosqueId], references: [id], onDelete: Cascade)
+
+  @@unique([mosqueId, category, name])
+  @@map("mosque_characteristics")
+}
+
+model MosqueDocument {
+  id         String           @id @default(uuid()) @db.Uuid
+  mosqueId   String           @map("mosque_id") @db.Uuid
+  category   DocumentCategory
+  fileName   String           @map("file_name") @db.VarChar(255)
+  storageKey String           @map("storage_key") @db.VarChar(255)
+  mimeType   String           @map("mime_type") @db.VarChar(120)
+  sizeBytes  Int              @map("size_bytes")
+  isPublic   Boolean          @default(false) @map("is_public")
+  createdAt  DateTime         @default(now()) @map("created_at")
+
+  mosque Mosque @relation(fields: [mosqueId], references: [id], onDelete: Cascade)
+
+  @@index([mosqueId, category])
+  @@map("mosque_documents")
+}
+
+model MosqueSocialMedia {
+  id        String   @id @default(uuid()) @db.Uuid
+  mosqueId  String   @map("mosque_id") @db.Uuid
+  platform  String   @db.VarChar(32)
+  handleOrUrl String @map("handle_or_url") @db.VarChar(255)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  mosque Mosque @relation(fields: [mosqueId], references: [id], onDelete: Cascade)
+
+  @@unique([mosqueId, platform])
+  @@map("mosque_social_media")
+}
+
+model MosqueVersionHistory {
+  id          String   @id @default(uuid()) @db.Uuid
+  mosqueId    String   @map("mosque_id") @db.Uuid
+  version     Int
+  changedById String   @map("changed_by_id") @db.Uuid
+  reason      String?  @db.VarChar(255)
+  oldData     Json     @map("old_data")
+  newData     Json     @map("new_data")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  mosque    Mosque @relation(fields: [mosqueId], references: [id], onDelete: Cascade)
+  changedBy User   @relation("VersionChangedBy", fields: [changedById], references: [id], onDelete: Restrict)
+
+  @@index([mosqueId, version])
+  @@map("mosque_version_histories")
+}
+
+model VerificationLog {
+  id           String             @id @default(uuid()) @db.Uuid
+  mosqueId     String             @map("mosque_id") @db.Uuid
+  fromStatus   VerificationStatus @map("from_status")
+  toStatus     VerificationStatus @map("to_status")
+  adminId      String?            @map("admin_id") @db.Uuid
+  superAdminId String?            @map("super_admin_id") @db.Uuid
+  notes        String             @db.Text
+  createdAt    DateTime           @default(now()) @map("created_at")
+
+  mosque     Mosque @relation(fields: [mosqueId], references: [id], onDelete: Cascade)
+  admin      User?  @relation("VerificationAdmin", fields: [adminId], references: [id], onDelete: SetNull)
+  superAdmin User?  @relation("VerificationSuperAdmin", fields: [superAdminId], references: [id], onDelete: SetNull)
+
+  @@index([mosqueId, createdAt])
+  @@map("verification_logs")
+}
+
+// ============================================================================
+// TAKMIR & AMANAH NU
+// ============================================================================
+
+model Takmir {
+  id                  String    @id @default(uuid()) @db.Uuid
+  mosqueId            String    @map("mosque_id") @db.Uuid
+  fullName            String    @map("full_name") @db.VarChar(150)
+  gender              String?   @db.VarChar(24)
+  birthPlace          String?   @map("birth_place") @db.VarChar(100)
+  birthDate           DateTime? @map("birth_date")
+  lastEducation       String?   @map("last_education") @db.VarChar(64)
+  pesantrenEducation  Boolean   @default(false) @map("pesantren_education")
+  pesantrenName       String?   @map("pesantren_name") @db.VarChar(150)
+  phone               String    @db.VarChar(32)
+  address             String?   @db.Text
+  deletedAt           DateTime? @map("deleted_at")
+  createdAt           DateTime  @default(now()) @map("created_at")
+  updatedAt           DateTime  @updatedAt @map("updated_at")
+
+  mosque    Mosque           @relation(fields: [mosqueId], references: [id], onDelete: Cascade)
+  positions TakmirPosition[]
+  nuAmanahs TakmirNuAmanah[]
+
+  @@index([mosqueId, deletedAt])
+  @@map("takmirs")
+}
+
+model TakmirPosition {
+  id              String   @id @default(uuid()) @db.Uuid
+  takmirId        String   @map("takmir_id") @db.Uuid
+  mosqueId        String   @map("mosque_id") @db.Uuid
+  primaryRole     String   @map("primary_role") @db.VarChar(100)
+  bidang          String[]
+  additionalTasks String?  @map("additional_tasks") @db.Text
+  servicePeriod   String?  @map("service_period") @db.VarChar(64)
+  isActive        Boolean  @default(true) @map("is_active")
+  competencies    String[]
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  takmir Takmir @relation(fields: [takmirId], references: [id], onDelete: Cascade)
+  mosque Mosque @relation(fields: [mosqueId], references: [id], onDelete: Cascade)
+
+  @@index([mosqueId, isActive])
+  @@index([takmirId])
+  @@map("takmir_positions")
+}
+
+model TakmirNuAmanah {
+  id            String    @id @default(uuid()) @db.Uuid
+  takmirId      String    @map("takmir_id") @db.Uuid
+  orgType       NuOrgType @map("org_type")
+  orgName       String    @map("org_name") @db.VarChar(120)
+  orgLevel      String    @map("org_level") @db.VarChar(64)
+  position      String    @db.VarChar(120)
+  servicePeriod String?   @map("service_period") @db.VarChar(64)
+  notes         String?   @db.Text
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  takmir Takmir @relation(fields: [takmirId], references: [id], onDelete: Cascade)
+
+  @@index([takmirId])
+  @@map("takmir_nu_amanahs")
+}
+
+// ============================================================================
+// FACILITIES & BRANDING REQUESTS
+// ============================================================================
+
+model MosqueFacility {
+  id        String   @id @default(uuid()) @db.Uuid
+  mosqueId  String   @map("mosque_id") @db.Uuid
+  category  String   @db.VarChar(100)
+  name      String   @db.VarChar(150)
+  unit      String   @db.VarChar(32)
+  qty       Int      @default(0)
+  condition String?   @db.VarChar(64)
+  notes     String?   @db.Text
+  deletedAt DateTime? @map("deleted_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+
+  mosque Mosque @relation(fields: [mosqueId], references: [id], onDelete: Cascade)
+
+  @@index([mosqueId, category])
+  @@index([mosqueId, deletedAt])
+  @@map("mosque_facilities")
+}
+
+model BrandingRequest {
+  id            String                @id @default(uuid()) @db.Uuid
+  mosqueId      String                @map("mosque_id") @db.Uuid
+  requestedById String                @map("requested_by_id") @db.Uuid
+  type          BrandingRequestType
+  status        BrandingRequestStatus @default(DIAJUKAN)
+  notes         String?               @db.Text
+  adminNotes    String?               @map("admin_notes") @db.Text
+  processedAt   DateTime?             @map("processed_at")
+  createdAt     DateTime              @default(now()) @map("created_at")
+  updatedAt     DateTime              @updatedAt @map("updated_at")
+
+  mosque      Mosque @relation(fields: [mosqueId], references: [id], onDelete: Cascade)
+  requestedBy User   @relation("BrandingRequestedBy", fields: [requestedById], references: [id], onDelete: Restrict)
+
+  @@index([mosqueId, status])
+  @@map("branding_requests")
+}
+
+// ============================================================================
+// ACTIVITY ASSESSMENT (7 BIDANG / 28 INDIKATOR)
+// ============================================================================
+
+model MosqueActivityAssessment {
+  id           String   @id @default(uuid()) @db.Uuid
+  mosqueId     String   @map("mosque_id") @db.Uuid
+  sectionCode  String   @map("section_code") @db.VarChar(8)
+  questionCode String   @map("question_code") @db.VarChar(16)
+  answer       Boolean
+  notes        String?  @db.Text
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  mosque Mosque @relation(fields: [mosqueId], references: [id], onDelete: Cascade)
+
+  @@unique([mosqueId, questionCode])
+  @@index([mosqueId, sectionCode])
+  @@map("mosque_activity_assessments")
+}
+
+// ============================================================================
+// AUDIT LOG (APPEND-ONLY)
+// ============================================================================
+
+model AuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  action     String   @db.VarChar(100)
+  entityType String   @map("entity_type") @db.VarChar(64)
+  entityId   String?  @map("entity_id") @db.VarChar(64)
+  userId     String?  @map("user_id") @db.Uuid
+  mosqueId   String?  @map("mosque_id") @db.Uuid
+  ipHash     String?  @map("ip_hash") @db.VarChar(128)
+  userAgent  String?  @map("user_agent") @db.VarChar(512)
+  metadata   Json?
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+  mosque Mosque? @relation(fields: [mosqueId], references: [id], onDelete: SetNull)
+
+  @@index([mosqueId, createdAt])
+  @@index([userId, createdAt])
+  @@index([action, createdAt])
+  @@map("audit_logs")
+}
