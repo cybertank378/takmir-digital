@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { PasswordHasherPort } from "@/core/application/ports/PasswordHasherPort";
+import { ChangePasswordUseCase } from "@/modules/auth/application/usecases/ChangePasswordUseCase";
+import { LoginUseCase } from "@/modules/auth/application/usecases/LoginUseCase";
 import { RequestPasswordResetUseCase } from "@/modules/auth/application/usecases/RequestPasswordResetUseCase";
 import { ResetPasswordUseCase } from "@/modules/auth/application/usecases/ResetPasswordUseCase";
 import { AuthTokenEntity } from "@/modules/auth/domain/entities/AuthTokenEntity";
@@ -8,6 +10,7 @@ import type {
   EmailMessage,
   EmailSenderPort,
   OtpGeneratorPort,
+  SessionManagerPort,
 } from "@/modules/auth/domain/interfaces/AuthPorts";
 import { UserEntity } from "@/modules/users/domain/entities/UserEntity";
 import type { UserRepositoryPort } from "@/modules/users/domain/interfaces/UserRepositoryPort";
@@ -46,8 +49,9 @@ describe("RequestPasswordResetUseCase & ResetPasswordUseCase", () => {
       async findByUsername() {
         return null;
       },
-      async findByEmailOrUsername() {
-        return null;
+      async findByEmailOrUsername(identifier) {
+        const normalized = identifier.trim().toLowerCase();
+        return normalized === user.email || normalized === user.username ? user : null;
       },
       async findMany() {
         return [];
@@ -114,11 +118,22 @@ describe("RequestPasswordResetUseCase & ResetPasswordUseCase", () => {
     };
 
     const auditLogger: AuditLoggerPort = { async log() {} };
+    let latestSignedSessionVersion = 0;
+    const sessionManager: SessionManagerPort = {
+      signSession: async (payload) => {
+        latestSignedSessionVersion = payload.sessionVersion;
+        return `jwt-v${payload.sessionVersion}`;
+      },
+      verifySession: async () => null,
+      setSessionCookie: async () => {},
+      clearSessionCookie: async () => {},
+    };
 
     return {
       now,
       sentEmails,
       getUser: () => user,
+      getLatestSessionVersion: () => latestSignedSessionVersion,
       requestUseCase: new RequestPasswordResetUseCase(
         userRepo,
         tokenRepo,
@@ -126,13 +141,9 @@ describe("RequestPasswordResetUseCase & ResetPasswordUseCase", () => {
         emailSender,
         auditLogger,
       ),
-      resetUseCase: new ResetPasswordUseCase(
-        userRepo,
-        tokenRepo,
-        otpGenerator,
-        passwordHasher,
-        auditLogger,
-      ),
+      resetUseCase: new ResetPasswordUseCase(userRepo, tokenRepo, otpGenerator, passwordHasher),
+      changeUseCase: new ChangePasswordUseCase(userRepo, passwordHasher, sessionManager),
+      loginUseCase: new LoginUseCase(userRepo, passwordHasher, sessionManager, auditLogger),
     };
   };
 
@@ -273,5 +284,80 @@ describe("RequestPasswordResetUseCase & ResetPasswordUseCase", () => {
 
     // Assert
     expect(expiredRes.ok).toBe(false);
+  });
+
+  it("allows login with the new password after OTP reset and rejects the old password", async () => {
+    const { requestUseCase, resetUseCase, loginUseCase, now } = setup();
+    const meta = { ipAddress: "127.0.0.1", userAgent: "Vitest" };
+
+    await requestUseCase.execute("ahmad@masjid.or.id", meta, now);
+    const resetRes = await resetUseCase.execute(
+      {
+        email: "ahmad@masjid.or.id",
+        otp: "778899",
+        newPassword: "ResetPassword#2026!",
+        confirmPassword: "ResetPassword#2026!",
+      },
+      meta,
+      now,
+    );
+    expect(resetRes.ok).toBe(true);
+
+    const oldLogin = await loginUseCase.execute(
+      { identifier: "ahmad@masjid.or.id", password: "OldPassword123" },
+      meta,
+    );
+    expect(oldLogin.ok).toBe(false);
+
+    const newLogin = await loginUseCase.execute(
+      { identifier: "ahmad@masjid.or.id", password: "ResetPassword#2026!" },
+      meta,
+    );
+    expect(newLogin.ok).toBe(true);
+  });
+
+  it("verifies ChangePasswordUseCase checks current password, rotates sessionVersion, and allows re-login", async () => {
+    const { changeUseCase, loginUseCase, getUser, getLatestSessionVersion, now } = setup();
+    const meta = { ipAddress: "127.0.0.1", userAgent: "Vitest" };
+    const actor = {
+      userId: "u-1",
+      role: "PENGURUS_MASJID" as const,
+      mosqueId: "mosque-1",
+      sessionVersion: 1,
+      name: "Ahmad",
+      email: "ahmad@masjid.or.id",
+    };
+
+    const wrongCurrent = await changeUseCase.execute(
+      actor,
+      {
+        currentPassword: "WrongPassword123",
+        newPassword: "ChangedPass#2026!",
+        confirmPassword: "ChangedPass#2026!",
+      },
+      meta,
+      now,
+    );
+    expect(wrongCurrent.ok).toBe(false);
+
+    const changed = await changeUseCase.execute(
+      actor,
+      {
+        currentPassword: "OldPassword123",
+        newPassword: "ChangedPass#2026!",
+        confirmPassword: "ChangedPass#2026!",
+      },
+      meta,
+      now,
+    );
+    expect(changed.ok).toBe(true);
+    expect(getUser().sessionVersion).toBe(2);
+    expect(getLatestSessionVersion()).toBe(2);
+
+    const loginNew = await loginUseCase.execute(
+      { identifier: "ahmad", password: "ChangedPass#2026!" },
+      meta,
+    );
+    expect(loginNew.ok).toBe(true);
   });
 });

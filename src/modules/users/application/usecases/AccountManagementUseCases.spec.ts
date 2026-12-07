@@ -349,4 +349,45 @@ describe("Account Management Use Cases (Super Admin)", () => {
     expect(dupUser.ok).toBe(false);
     expect(notFoundUpdate.ok).toBe(false);
   });
+
+  it("hashes optional password and increments sessionVersion when Super Admin updates an account password", async () => {
+    const repo = new InMemoryUserRepo();
+    const logger: AuditLoggerPort = { async log() {} };
+    const createUseCase = new AdminCreateAccountUseCase(repo, mockHasher, logger);
+    const updateUseCase = new AdminUpdateAccountUseCase(repo, mockHasher, logger);
+
+    const created = await createUseCase.execute(
+      superAdminActor,
+      {
+        name: "Admin Test",
+        email: "admintest@ltmnu.or.id",
+        username: "admin_test",
+        password: "InitialPassword#2026",
+        role: "ADMIN_LTMNU",
+        status: "AKTIF",
+      },
+      { ipAddress: "127.0.0.1", userAgent: "Vitest" },
+    );
+
+    if (!created.ok) {
+      throw new Error("Expected creation to succeed");
+    }
+
+    const updated = await updateUseCase.execute(
+      superAdminActor,
+      {
+        userId: created.value.id,
+        name: "Admin Test",
+        password: "UpdatedPassword#2026",
+        role: "ADMIN_LTMNU",
+        status: "AKTIF",
+      },
+      { ipAddress: "127.0.0.1", userAgent: "Vitest" },
+    );
+
+    expect(updated.ok).toBe(true);
+    const persisted = await repo.findById(created.value.id);
+    expect(persisted?.passwordHash).toBe("$argon2id$hashed:UpdatedPassword#2026");
+    expect(persisted?.sessionVersion).toBe(2);
+  });
 });
