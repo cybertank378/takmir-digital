@@ -1,25 +1,13 @@
 "use client";
 
-import {
-  Building2,
-  ChevronDown,
-  ChevronUp,
-  Download,
-  LogIn,
-  MapPin,
-  Menu,
-  Search,
-  X,
-} from "lucide-react";
+import { Building2, ChevronDown, ChevronUp, LogIn, MapPin, Menu, Search, X } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import type {
   PublicDashboardDTO,
   PublicMosqueDTO,
-  PublicWorshipPlaceType,
 } from "@/modules/portal/domain/types/PortalTypes";
-import { usePortalApi } from "@/modules/portal/presentation/hooks/usePortalApi";
 import { PortalNoticeBanner } from "@/sections/portal/atoms/PortalNoticeBanner";
 import { PortalChartsView } from "@/sections/portal/molecules/PortalChartsView";
 import { PortalHeroView } from "@/sections/portal/molecules/PortalHeroView";
@@ -49,7 +37,6 @@ interface PublicPortalWorkspaceProps {
 const INITIAL_DIRECTORY_LIMIT = 6;
 
 export function PublicPortalWorkspace({ dashboard, initialDirectory }: PublicPortalWorkspaceProps) {
-  const { buildExportCsvUrl } = usePortalApi();
   const [search, setSearch] = useState("");
   const [districtFilter, setDistrictFilter] = useState("ALL");
   const [typeFilter, setTypeFilter] = useState("ALL");
@@ -84,19 +71,6 @@ export function PublicPortalWorkspace({ dashboard, initialDirectory }: PublicPor
     }
     return filteredDirectory.slice(0, INITIAL_DIRECTORY_LIMIT);
   }, [filteredDirectory, hasActiveFilters, showAllDirectory]);
-
-  const exportUrl = useMemo(
-    () =>
-      buildExportCsvUrl({
-        search: search.trim() || undefined,
-        districtCode: districtFilter !== "ALL" ? districtFilter : undefined,
-        type:
-          typeFilter === "MASJID" || typeFilter === "MUSHOLLA"
-            ? (typeFilter as PublicWorshipPlaceType)
-            : undefined,
-      }),
-    [buildExportCsvUrl, districtFilter, search, typeFilter],
-  );
 
   const { summary } = dashboard;
   const totalPublished = summary.totalPublishedMosques + summary.totalPublishedMushollas;
@@ -216,7 +190,8 @@ export function PublicPortalWorkspace({ dashboard, initialDirectory }: PublicPor
           </h1>
           <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[#eaf5ef] sm:text-base">
             Direktori resmi, peta sebaran geospasial, dan rekapitulasi pendataan masjid serta
-            musholla terverifikasi oleh Lembaga Takmir Masjid Nahdlatul Ulama (LTMNU).
+            musholla terverifikasi oleh Lembaga Takmir Masjid Nahdlatul Ulama (LTMNU) Kota
+            Tangerang.
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
             <a
@@ -292,15 +267,6 @@ export function PublicPortalWorkspace({ dashboard, initialDirectory }: PublicPor
           <Card
             title="Direktori Masjid & Musholla Terverifikasi"
             subtitle={`Menampilkan ${visibleDirectory.length} dari ${filteredDirectory.length} masjid terpublikasi`}
-            headerAction={
-              <a
-                href={exportUrl}
-                className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#064d36] px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-[#16734f]"
-              >
-                <Download className="h-4 w-4" strokeWidth={1.75} />
-                <span>Unduh Laporan CSV</span>
-              </a>
-            }
           >
             <div className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-3">
               <div className="relative">
