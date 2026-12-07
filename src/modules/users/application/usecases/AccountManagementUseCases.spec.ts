@@ -100,7 +100,7 @@ class InMemoryUserRepo implements UserRepositoryPort {
     return user;
   }
 
-  async updateLastLogin(): Promise<void> { }
+  async updateLastLogin(): Promise<void> {}
 
   async mosqueExists(mosqueId: string): Promise<boolean> {
     return this.validMosqueIds.has(mosqueId);
@@ -171,7 +171,7 @@ describe("Account Management Use Cases (Super Admin)", () => {
   it("rejects PENGURUS_MASJID creation without mosqueId", async () => {
     // Arrange
     const repo = new InMemoryUserRepo();
-    const logger: AuditLoggerPort = { async log() { } };
+    const logger: AuditLoggerPort = { async log() {} };
     const useCase = new AdminCreateAccountUseCase(repo, mockHasher, logger);
 
     // Act
@@ -273,7 +273,7 @@ describe("Account Management Use Cases (Super Admin)", () => {
   it("handles duplicate email/username, missing mosque, missing target user, and unauthorized dashboard access", async () => {
     // Arrange
     const repo = new InMemoryUserRepo();
-    const logger: AuditLoggerPort = { async log() { } };
+    const logger: AuditLoggerPort = { async log() {} };
     const createUseCase = new AdminCreateAccountUseCase(repo, mockHasher, logger);
     const dashboardUseCase = new GetAccountDashboardUseCase(repo);
     const updateUseCase = new AdminUpdateAccountUseCase(repo, mockHasher, logger);

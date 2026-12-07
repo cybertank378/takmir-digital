@@ -39,10 +39,10 @@ function createInMemorySeedClient(): {
         const record = existing
           ? { ...existing, ...update }
           : {
-            code: create.code,
-            name: create.name,
-            districtCode: create.districtCode,
-          };
+              code: create.code,
+              name: create.name,
+              districtCode: create.districtCode,
+            };
         store.subDistricts.set(where.code, record);
         return record;
       },
@@ -64,10 +64,10 @@ function createInMemorySeedClient(): {
         const record = existing
           ? { ...existing, category: update.category, name: update.name }
           : {
-            code: create.code,
-            category: create.category,
-            name: create.name,
-          };
+              code: create.code,
+              category: create.category,
+              name: create.name,
+            };
         store.facilityMasters.set(where.code, record);
         return record;
       },
@@ -77,16 +77,16 @@ function createInMemorySeedClient(): {
         const existing = store.users.get(where.email);
         const record = existing
           ? {
-            ...existing,
-            username: update.username,
-            role: update.role,
-          }
+              ...existing,
+              username: update.username,
+              role: update.role,
+            }
           : {
-            email: create.email,
-            username: create.username,
-            passwordHash: create.passwordHash,
-            role: create.role,
-          };
+              email: create.email,
+              username: create.username,
+              passwordHash: create.passwordHash,
+              role: create.role,
+            };
         store.users.set(where.email, record);
         return record;
       },

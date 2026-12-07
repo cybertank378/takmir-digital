@@ -24,7 +24,7 @@ export class ResetPasswordUseCase {
     private readonly tokenRepo: AuthTokenRepositoryPort,
     private readonly otpGenerator: OtpGeneratorPort,
     private readonly passwordHasher: PasswordHasherPort,
-  ) { }
+  ) {}
 
   async execute(
     input: ResetPasswordInput,
