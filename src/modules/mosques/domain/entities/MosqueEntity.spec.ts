@@ -32,7 +32,7 @@ function makeBaseProps(overrides: Partial<MosqueProps> = {}): MosqueProps {
     fiqhMadzhab: "Mazhab Syafi'i",
     aqidahGuideline: "Asy'ariyah",
     tasawufReference: "Imam Al-Ghazali",
-    strukturNu: ["PCNU"],
+    strukturNu: ["MWCNU"],
     amaliahAswaja: ["QUNUT_SUBUH"],
     tradisiKegiatan: ["MAULID_NABI"],
     typology: "Masjid Agung",
@@ -78,7 +78,7 @@ describe("MosqueEntity", () => {
     const after2 = after1.applyStep2({
       step: 2,
       keNuanIdentity: "Masjid NU Struktural",
-      strukturNu: ["PCNU"],
+      strukturNu: ["MWCNU"],
       amaliahAswaja: ["QUNUT_SUBUH", "TAHLILAN"],
       tradisiKegiatan: ["MAULID_NABI"],
     });
@@ -167,7 +167,7 @@ describe("MosqueEntity", () => {
     ).applyStep2({
       step: 2,
       keNuanIdentity: "Masjid NU Struktural",
-      strukturNu: ["PCNU"],
+      strukturNu: ["MWCNU"],
       amaliahAswaja: ["QUNUT_SUBUH"],
       tradisiKegiatan: [],
     });
@@ -248,7 +248,7 @@ describe("MosqueEntity", () => {
     const rev2 = verifiedBase.applyStep2({
       step: 2,
       keNuanIdentity: "Masjid NU Struktural",
-      strukturNu: ["PCNU"],
+      strukturNu: ["MWCNU"],
       amaliahAswaja: ["QUNUT_SUBUH"],
       tradisiKegiatan: ["MAULID_NABI"],
     });

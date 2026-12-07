@@ -2,7 +2,7 @@ import { BaseValueObject } from "@/core/base/BaseValueObject";
 import { err, ok, type Result } from "@/core/base/Result";
 import { ValidationError } from "@/core/errors/ValidationError";
 
-const MIN_PASSWORD_LENGTH = 12;
+const MIN_PASSWORD_LENGTH = 8;
 const MAX_PASSWORD_LENGTH = 128;
 
 export class PlainPassword extends BaseValueObject<string> {

@@ -132,7 +132,7 @@ describe("Activities Application Use Cases", () => {
         mosqueId: "mosque-a",
         sectionCode: "A",
         answers: [
-          { questionCode: "A1", answer: true, notes: "Ada SK PCNU" },
+          { questionCode: "A1", answer: true, notes: "Ada SK kepengurusan" },
           { questionCode: "A2", answer: true },
           { questionCode: "A3", answer: false },
         ],

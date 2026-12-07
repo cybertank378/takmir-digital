@@ -97,7 +97,7 @@ function createInMemorySeedClient(): {
 }
 
 describe("Master Seeder Idempotency & Data Integrity", () => {
-  it("seeds 13 districts, 104 sub-districts, 120 references, 56 facility masters, and 1 super admin idempotently across two consecutive runs", async () => {
+  it("seeds 13 districts, 104 sub-districts, 118 references, 56 facility masters, and 1 super admin idempotently across two consecutive runs", async () => {
     // Arrange
     const { client, store } = createInMemorySeedClient();
     const testPlainPassword = "TestSuperAdminPassword#2026";
@@ -117,14 +117,14 @@ describe("Master Seeder Idempotency & Data Integrity", () => {
     expect(firstRun).toEqual({
       districts: 13,
       subDistricts: 104,
-      references: 120,
+      references: 118,
       facilityMasters: 56,
       superAdminSeeded: true,
     });
     expect(secondRun).toEqual(firstRun);
     expect(store.districts.size).toBe(13);
     expect(store.subDistricts.size).toBe(104);
-    expect(store.referenceItems.size).toBe(120);
+    expect(store.referenceItems.size).toBe(118);
     expect(store.facilityMasters.size).toBe(56);
     expect(store.users.size).toBe(1);
 

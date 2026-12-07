@@ -35,10 +35,10 @@ describe("Users Domain Value Objects", () => {
     expect(badChars.ok).toBe(false);
   });
 
-  it("enforces 12 to 128 characters on PlainPassword", () => {
+  it("enforces 8 to 128 characters on PlainPassword", () => {
     // Act
     const valid = PlainPassword.create("AmanahMasjid#2026");
-    const tooShort = PlainPassword.create("12345678901");
+    const tooShort = PlainPassword.create("1234567");
     const tooLong = PlainPassword.create("A".repeat(129));
 
     // Assert
@@ -46,7 +46,7 @@ describe("Users Domain Value Objects", () => {
     expect(tooShort.ok).toBe(false);
     expect(tooLong.ok).toBe(false);
     if (!tooShort.ok) {
-      expect(tooShort.error.fieldErrors.password?.[0]).toContain("12 karakter");
+      expect(tooShort.error.fieldErrors.password?.[0]).toContain("8 karakter");
     }
   });
 

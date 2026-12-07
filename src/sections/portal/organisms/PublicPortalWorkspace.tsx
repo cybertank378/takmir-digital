@@ -113,9 +113,7 @@ export function PublicPortalWorkspace({ dashboard, initialDirectory }: PublicPor
               <p className="truncate font-display text-sm font-bold leading-tight text-[#064d36]">
                 TakmirDigital
               </p>
-              <p className="truncate text-[11px] text-[#64748b] sm:text-xs">
-                LTMNU Kota Tangerang
-              </p>
+              <p className="truncate text-[11px] text-[#64748b] sm:text-xs">LTMNU Kota Tangerang</p>
             </div>
           </Link>
 

@@ -10,7 +10,6 @@ import type {
 import type { UserRepositoryPort } from "@/modules/users/domain/interfaces/UserRepositoryPort";
 import { Email } from "@/modules/users/domain/value-objects/Email";
 import { PlainPassword } from "@/modules/users/domain/value-objects/PlainPassword";
-import type { AuditLoggerPort } from "@/security/auditLogger";
 
 export interface ResetPasswordInput {
   readonly email: string;
@@ -25,12 +24,11 @@ export class ResetPasswordUseCase {
     private readonly tokenRepo: AuthTokenRepositoryPort,
     private readonly otpGenerator: OtpGeneratorPort,
     private readonly passwordHasher: PasswordHasherPort,
-    private readonly auditLogger: AuditLoggerPort,
   ) {}
 
   async execute(
     input: ResetPasswordInput,
-    meta: RequestMetadata,
+    _meta: RequestMetadata,
     now = new Date(),
   ): Promise<Result<{ readonly message: string }, DomainError>> {
     const emailVo = Email.create(input.email);
@@ -43,6 +41,15 @@ export class ResetPasswordUseCase {
       return err(
         new ValidationError("Konfirmasi password tidak cocok", {
           confirmPassword: ["Konfirmasi password harus sama dengan password baru"],
+        }),
+      );
+    }
+
+    const normalizedOtp = input.otp.trim();
+    if (!normalizedOtp) {
+      return err(
+        new ValidationError("Kode OTP wajib diisi", {
+          otp: ["Masukkan kode OTP 6 digit yang telah dikirimkan"],
         }),
       );
     }
@@ -82,7 +89,7 @@ export class ResetPasswordUseCase {
       );
     }
 
-    const isMatch = this.otpGenerator.verifyOtpHash(input.otp.trim(), token.tokenHash);
+    const isMatch = this.otpGenerator.verifyOtpHash(normalizedOtp, token.tokenHash);
 
     if (!isMatch) {
       const updatedToken = token.recordFailedAttempt(now);
@@ -99,17 +106,6 @@ export class ResetPasswordUseCase {
 
     await this.userRepo.update(updatedUser);
     await this.tokenRepo.update(token.consume(now));
-
-    await this.auditLogger.log({
-      action: "AUTH_PASSWORD_RESET_COMPLETED",
-      entityType: "User",
-      entityId: user.id,
-      userId: user.id,
-      mosqueId: user.mosqueId,
-      ipAddress: meta.ipAddress,
-      userAgent: meta.userAgent,
-      metadata: { sessionVersion: updatedUser.sessionVersion },
-    });
 
     return ok({
       message:

@@ -1,6 +1,9 @@
 import { z } from "zod";
 import { WorshipPlaceType } from "@/libs/enums";
 
+const MIN_PASSWORD_LENGTH = 8;
+const MAX_PASSWORD_LENGTH = 128;
+
 export const registerPengurusSchema = z.object({
   managerName: z.string().trim().min(2, "Nama pengurus minimal 2 karakter").max(150),
   email: z.string().trim().email("Format email tidak valid"),
@@ -14,8 +17,8 @@ export const registerPengurusSchema = z.object({
     ),
   password: z
     .string()
-    .min(12, "Password minimal 12 karakter")
-    .max(128, "Password maksimal 128 karakter"),
+    .min(MIN_PASSWORD_LENGTH, `Password minimal ${MIN_PASSWORD_LENGTH} karakter`)
+    .max(MAX_PASSWORD_LENGTH, `Password maksimal ${MAX_PASSWORD_LENGTH} karakter`),
   worshipPlaceType: z.nativeEnum(WorshipPlaceType),
   mosqueName: z.string().trim().min(3, "Nama masjid/musholla minimal 3 karakter").max(200),
   districtCode: z.string().trim().min(1, "Kecamatan wajib dipilih"),
@@ -33,7 +36,7 @@ export const verifyEmailOtpSchema = z.object({
 
 export const loginSchema = z.object({
   identifier: z.string().trim().min(3, "Username atau email wajib diisi").max(255),
-  password: z.string().min(1, "Password wajib diisi").max(128),
+  password: z.string().min(1, "Password wajib diisi").max(MAX_PASSWORD_LENGTH),
 });
 
 export const forgotPasswordSchema = z.object({
@@ -48,16 +51,16 @@ export const resetPasswordSchema = z.object({
     .regex(/^\d{6}$/, "Kode OTP harus berupa 6 digit angka"),
   newPassword: z
     .string()
-    .min(12, "Password baru minimal 12 karakter")
-    .max(128, "Password maksimal 128 karakter"),
+    .min(MIN_PASSWORD_LENGTH, `Password baru minimal ${MIN_PASSWORD_LENGTH} karakter`)
+    .max(MAX_PASSWORD_LENGTH, `Password maksimal ${MAX_PASSWORD_LENGTH} karakter`),
   confirmPassword: z.string().min(1, "Konfirmasi password wajib diisi"),
 });
 
 export const changePasswordSchema = z.object({
-  currentPassword: z.string().min(1, "Password saat ini wajib diisi").max(128),
+  currentPassword: z.string().min(1, "Password saat ini wajib diisi").max(MAX_PASSWORD_LENGTH),
   newPassword: z
     .string()
-    .min(12, "Password baru minimal 12 karakter")
-    .max(128, "Password maksimal 128 karakter"),
+    .min(MIN_PASSWORD_LENGTH, `Password baru minimal ${MIN_PASSWORD_LENGTH} karakter`)
+    .max(MAX_PASSWORD_LENGTH, `Password maksimal ${MAX_PASSWORD_LENGTH} karakter`),
   confirmPassword: z.string().min(1, "Konfirmasi password wajib diisi"),
 });

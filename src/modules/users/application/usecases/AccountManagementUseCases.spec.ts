@@ -210,7 +210,7 @@ describe("Account Management Use Cases (Super Admin)", () => {
     };
     const createUseCase = new AdminCreateAccountUseCase(repo, mockHasher, logger);
     const dashboardUseCase = new GetAccountDashboardUseCase(repo);
-    const updateUseCase = new AdminUpdateAccountUseCase(repo, logger);
+    const updateUseCase = new AdminUpdateAccountUseCase(repo, mockHasher, logger);
 
     // Act
     const created = await createUseCase.execute(
@@ -276,7 +276,7 @@ describe("Account Management Use Cases (Super Admin)", () => {
     const logger: AuditLoggerPort = { async log() {} };
     const createUseCase = new AdminCreateAccountUseCase(repo, mockHasher, logger);
     const dashboardUseCase = new GetAccountDashboardUseCase(repo);
-    const updateUseCase = new AdminUpdateAccountUseCase(repo, logger);
+    const updateUseCase = new AdminUpdateAccountUseCase(repo, mockHasher, logger);
 
     // Act & Assert
     const deniedDash = await dashboardUseCase.execute(adminLtmnuActor, {});
