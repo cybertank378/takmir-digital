@@ -9,7 +9,6 @@ export function createPublicPortalController(): PublicPortalController {
   const adapter = new PrismaPublicPortalQueryAdapter();
   const getDashboard = new GetPublicDashboardUseCase(adapter);
   const getDirectory = new GetPublicDirectoryUseCase(adapter);
-  const exportCsv = new ExportPublicDirectoryCsvUseCase(getDirectory);
   const getRegions = new GetPublicRegionsUseCase(adapter);
-  return new PublicPortalController(getDashboard, getDirectory, exportCsv, getRegions);
+  return new PublicPortalController(getDashboard, getDirectory, getRegions);
 }
