@@ -45,8 +45,8 @@ export function PortalNoticeBanner({
           </p>
           <p className="mt-0.5 text-xs leading-relaxed text-[#172b24]/85">
             {hasPublished
-              ? `${totalVerified} entitas telah terverifikasi Admin LTMNU dan Super Admin, dengan ${mapPointCount} titik koordinat aktif pada peta sebaran.`
-              : `Saat ini terdapat ${totalDraft} draf dalam proses pendataan. Hanya masjid berstatus Terverifikasi dan Disetujui Publikasi oleh Super Admin yang tampil di portal publik demi menjaga validitas data.`}
+              ? `${totalVerified} entitas telah terverifikasi Admin LTMNU dan Tim Verifikator, dengan ${mapPointCount} titik koordinat aktif pada peta sebaran.`
+              : `Saat ini terdapat ${totalDraft} draf dalam proses pendataan. Hanya masjid berstatus Terverifikasi dan Disetujui Publikasi oleh Tim Verifikator yang tampil di portal publik demi menjaga validitas data.`}
           </p>
         </div>
       </div>

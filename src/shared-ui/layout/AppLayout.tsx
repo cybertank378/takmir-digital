@@ -1,6 +1,7 @@
 "use client";
 
-import { type ReactNode, useState } from "react";
+import { usePathname } from "next/navigation";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { UserRole } from "@/libs/enums";
 import type { DomainUserRole } from "@/modules/users/domain/types/UserTypes";
 import AppSidebar, { type SidebarUserSummary } from "@/shared-ui/layout/AppSidebar";
@@ -19,7 +20,16 @@ export default function AppLayout({
   hasMosque = false,
   user,
 }: AppLayoutProps) {
+  const pathname = usePathname();
+  const mainRef = useRef<HTMLElement>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  useEffect(() => {
+    void pathname;
+    if (mainRef.current) {
+      mainRef.current.scrollTop = 0;
+    }
+  }, [pathname]);
 
   const handleOpenMobileSidebar = () => {
     setMobileOpen(true);
@@ -41,7 +51,7 @@ export default function AppLayout({
       />
 
       {/* RIGHT LAYOUT */}
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         {/* TOPBAR */}
         <AppTopbar
           role={role}
@@ -51,8 +61,8 @@ export default function AppLayout({
         />
 
         {/* SCROLLABLE CONTENT */}
-        <main className="flex-1 overflow-x-hidden overflow-y-auto">
-          <div className="min-h-full w-full px-4 py-6 md:px-6">{children}</div>
+        <main ref={mainRef} className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto">
+          <div className="w-full px-4 py-6 md:px-6">{children}</div>
         </main>
       </div>
     </div>

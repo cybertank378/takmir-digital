@@ -78,8 +78,6 @@ const FALLBACK_COMPETENCIES = [
   "Pemeliharaan bangunan",
 ];
 
-const PRESET_SERVICE_PERIODS = ["2026-2031", "2021-2026", "2016-2021"] as const;
-
 function toggleItem(list: readonly string[], item: string): string[] {
   return list.includes(item) ? list.filter((x) => x !== item) : [...list, item];
 }
@@ -151,8 +149,7 @@ export function TakmirManagerView({
   const [primaryRole, setPrimaryRole] = useState("");
   const [bidang, setBidang] = useState<string[]>([]);
   const [additionalTasks, setAdditionalTasks] = useState("");
-  const [servicePeriodChoice, setServicePeriodChoice] = useState("2026-2031");
-  const [customServicePeriod, setCustomServicePeriod] = useState("");
+  const [servicePeriod, setServicePeriod] = useState("");
   const [isActive, setIsActive] = useState(true);
   const [competencies, setCompetencies] = useState<string[]>([]);
   const [isSaving, setIsSaving] = useState(false);
@@ -184,8 +181,7 @@ export function TakmirManagerView({
     setPrimaryRole("");
     setBidang([]);
     setAdditionalTasks("");
-    setServicePeriodChoice("2026-2031");
-    setCustomServicePeriod("");
+    setServicePeriod("");
     setIsActive(true);
     setCompetencies([]);
   };
@@ -211,18 +207,7 @@ export function TakmirManagerView({
     setBidang([...(t.position?.bidang ?? [])]);
     setAdditionalTasks(t.position?.additionalTasks ?? "");
 
-    const period = t.position?.servicePeriod ?? "";
-    const normalizedPeriod = period.replaceAll("–", "-");
-    if (
-      normalizedPeriod === "" ||
-      PRESET_SERVICE_PERIODS.includes(normalizedPeriod as (typeof PRESET_SERVICE_PERIODS)[number])
-    ) {
-      setServicePeriodChoice(normalizedPeriod);
-      setCustomServicePeriod("");
-    } else {
-      setServicePeriodChoice("Lainnya");
-      setCustomServicePeriod(period);
-    }
+    setServicePeriod(t.position?.servicePeriod ?? "");
 
     setIsActive(t.position?.isActive ?? true);
     setCompetencies([...(t.position?.competencies ?? [])]);
@@ -256,8 +241,7 @@ export function TakmirManagerView({
     setIsSaving(true);
     setFeedback(null);
 
-    const resolvedPeriod =
-      servicePeriodChoice === "Lainnya" ? customServicePeriod.trim() : servicePeriodChoice;
+    const resolvedPeriod = servicePeriod.trim();
 
     try {
       const savedName = fullName.trim();
@@ -404,10 +388,10 @@ export function TakmirManagerView({
       {/* Header */}
       <header>
         <p className="mb-1.5 text-[11px] font-extrabold tracking-[0.11em] text-[#16734f] uppercase">
-          TakmirDigital · Pendataan Pengurus
+          TakmirDigital · Pendataan Takmir
         </p>
         <h1 className="text-2xl font-bold tracking-tight text-[#172b24] sm:text-[27px]">
-          Formulir Data Pengurus
+          Formulir Data Takmir
         </h1>
         <p className="mt-1.5 text-sm text-[#64748b]">
           Pendataan takmir masjid dan pengurus yang berkhidmah di lingkungan Nahdlatul Ulama.
@@ -462,7 +446,7 @@ export function TakmirManagerView({
               Daftar Takmir ({takmirs.length})
             </span>
             <small className="block truncate text-[11px] font-normal text-[#64748b]">
-              Data pengurus masjid
+              Data takmir masjid
             </small>
           </span>
         </button>
@@ -693,28 +677,12 @@ export function TakmirManagerView({
                 />
 
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <div className="space-y-2">
-                    <SelectField
-                      label="Masa Khidmat"
-                      placeholder="Pilih masa khidmat"
-                      value={servicePeriodChoice}
-                      onChange={(e) => setServicePeriodChoice(e.target.value)}
-                      options={[
-                        { value: "2026-2031", label: "2026-2031" },
-                        { value: "2021-2026", label: "2021-2026" },
-                        { value: "2016-2021", label: "2016-2021" },
-                        { value: "Lainnya", label: "Lainnya" },
-                      ]}
-                    />
-                    {servicePeriodChoice === "Lainnya" ? (
-                      <TextInput
-                        label="Masa Khidmat Lainnya"
-                        placeholder="Contoh: 2024-2029"
-                        value={customServicePeriod}
-                        onChange={(e) => setCustomServicePeriod(e.target.value)}
-                      />
-                    ) : null}
-                  </div>
+                  <TextInput
+                    label="Masa Khidmat"
+                    placeholder="Contoh: 2026-2031"
+                    value={servicePeriod}
+                    onChange={(e) => setServicePeriod(e.target.value)}
+                  />
                   <SelectField
                     label="Status"
                     value={isActive ? "Aktif" : "Nonaktif"}
