@@ -21,17 +21,23 @@ export class PrismaRegistrationTransaction implements RegistrationTransactionPor
 
   async execute(input: RegistrationTransactionInput): Promise<RegistrationTransactionResult> {
     return this.db.$transaction(async (tx) => {
-      const existingCount = await tx.mosque.count({
-        where: {
-          districtCode: input.mosque.districtCode,
-          type: input.mosque.type,
-        },
-      });
-      const ltmnuCode = formatLtmnuRegistrationCode({
+      let nextSequence = (await tx.mosque.count()) + 1;
+      let ltmnuCode = formatLtmnuRegistrationCode({
         type: input.mosque.type,
         districtCode: input.mosque.districtCode,
-        sequence: existingCount + 1,
+        subDistrictCode: input.mosque.subDistrictCode,
+        sequence: nextSequence,
       });
+
+      while (await tx.mosque.findUnique({ where: { ltmnuCode }, select: { id: true } })) {
+        nextSequence += 1;
+        ltmnuCode = formatLtmnuRegistrationCode({
+          type: input.mosque.type,
+          districtCode: input.mosque.districtCode,
+          subDistrictCode: input.mosque.subDistrictCode,
+          sequence: nextSequence,
+        });
+      }
 
       const mosque = await tx.mosque.create({
         data: {

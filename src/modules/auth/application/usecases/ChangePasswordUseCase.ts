@@ -6,7 +6,6 @@ import type { RequestMetadata } from "@/modules/auth/application/usecases/Regist
 import type { SessionManagerPort } from "@/modules/auth/domain/interfaces/AuthPorts";
 import type { UserRepositoryPort } from "@/modules/users/domain/interfaces/UserRepositoryPort";
 import { PlainPassword } from "@/modules/users/domain/value-objects/PlainPassword";
-import type { AuditLoggerPort } from "@/security/auditLogger";
 import { type AuthenticatedActor, assertAuthenticated } from "@/security/Permissions";
 
 export interface ChangePasswordInput {
@@ -20,13 +19,12 @@ export class ChangePasswordUseCase {
     private readonly userRepo: UserRepositoryPort,
     private readonly passwordHasher: PasswordHasherPort,
     private readonly sessionManager: SessionManagerPort,
-    private readonly auditLogger: AuditLoggerPort,
   ) {}
 
   async execute(
     actor: AuthenticatedActor | null,
     input: ChangePasswordInput,
-    meta: RequestMetadata,
+    _meta: RequestMetadata,
     now = new Date(),
   ): Promise<Result<{ readonly message: string }, DomainError>> {
     const authCheck = assertAuthenticated(actor);
@@ -81,17 +79,6 @@ export class ChangePasswordUseCase {
       sessionVersion: updatedUser.sessionVersion,
     });
     await this.sessionManager.setSessionCookie(newToken);
-
-    await this.auditLogger.log({
-      action: "AUTH_PASSWORD_CHANGED",
-      entityType: "User",
-      entityId: updatedUser.id,
-      userId: updatedUser.id,
-      mosqueId: updatedUser.mosqueId,
-      ipAddress: meta.ipAddress,
-      userAgent: meta.userAgent,
-      metadata: { sessionVersion: updatedUser.sessionVersion },
-    });
 
     return ok({
       message: "Password berhasil diubah. Gunakan password baru Anda saat login berikutnya.",
