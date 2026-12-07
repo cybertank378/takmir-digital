@@ -20,3 +20,4 @@ prisma/seed/logs/*.log
 
 # Local uploads
 storage/uploads/
+*.md
