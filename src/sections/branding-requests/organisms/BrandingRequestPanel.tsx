@@ -178,10 +178,10 @@ export function BrandingRequestPanel({
               />
               <span className="grid gap-1">
                 <strong className="text-sm text-[#172b24]">
-                  Opsi 2. Plang/Papanisasi Masjid/Mushollah NU
+                  Opsi 2. QR Code &amp; Plang/Papanisasi Masjid/Mushollah NU
                 </strong>
                 <small className="text-xs text-[#64748b]">
-                  Permohonan plang atau papanisasi identitas Masjid/Mushollah NU.
+                  Permohonan QR Code serta plang atau papanisasi identitas Masjid/Mushollah NU.
                 </small>
               </span>
             </label>

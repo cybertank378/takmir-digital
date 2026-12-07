@@ -340,7 +340,7 @@ export function HelpCenterView() {
   return (
     <div className="flex flex-col gap-6 text-[#17352d]">
       {/* Deep Green Hero Banner */}
-      <section className="grid grid-cols-1 items-center gap-5 rounded-2xl bg-gradient-to-r from-[#064d36] to-[#006b45] p-6 text-white shadow-sm lg:grid-cols-12">
+      <section className="grid grid-cols-1 items-center gap-5 rounded-2xl bg-[#064d36] bg-gradient-to-r from-[#064d36] to-[#006b45] p-6 text-white shadow-sm lg:grid-cols-12">
         <div className="space-y-3 lg:col-span-9">
           <h1 className="text-2xl font-bold tracking-tight sm:text-[28px]">
             Pusat Bantuan &amp; Panduan
