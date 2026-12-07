@@ -360,7 +360,13 @@ export class PrismaMosqueRepository implements MosqueRepositoryPort {
         createdAt: true,
       },
     });
-    return row as (MosqueDocumentStorageRecord & { category: DomainDocumentCategory }) | null;
+    if (!row) {
+      return null;
+    }
+    return {
+      ...row,
+      category: row.category as DomainDocumentCategory,
+    };
   }
 
   async submitForVerification(input: {
@@ -399,6 +405,5 @@ export class PrismaMosqueRepository implements MosqueRepositoryPort {
         publicationStatus: PublicationStatus.MENUNGGU_PERSETUJUAN,
       },
     });
-    void input.actorId;
   }
 }
