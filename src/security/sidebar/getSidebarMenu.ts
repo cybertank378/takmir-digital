@@ -166,7 +166,7 @@ export function getSidebarMenu(role: UserRole, hasMosque: boolean): SidebarGroup
             permission: "mosque:profile:manage",
           },
           {
-            label: "Data Pengurus",
+            label: "Data Takmir",
             path: "/dashboard/takmirs",
             icon: Users,
             permission: "takmir:manage",
@@ -223,7 +223,7 @@ export function getSidebarMenu(role: UserRole, hasMosque: boolean): SidebarGroup
         permission: "mosque:profile:manage",
       },
       {
-        label: "Data Pengurus",
+        label: "Data Takmir",
         path: "/dashboard/takmirs",
         icon: Users,
         permission: "takmir:manage",

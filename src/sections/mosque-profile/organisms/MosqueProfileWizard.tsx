@@ -543,9 +543,9 @@ export function MosqueProfileWizard({
         <Card title="Bagian 2: Afiliasi & Ke-NU-an">
           <form onSubmit={handleSaveStep2} className="flex flex-col gap-5">
             <SelectField
-              label="Identitas Ke-NU-an"
+              label="1. Identitas dan Karakteristik Ke-NU-an"
               required
-              placeholder="Pilih identitas Ke-NU-an"
+              placeholder="Pilih identitas dan karakteristik Ke-NU-an"
               value={keNuanIdentity}
               onChange={(e) => setKeNuanIdentity(e.target.value)}
               options={references.keNuanIdentity.map((v) => ({
@@ -574,8 +574,11 @@ export function MosqueProfileWizard({
             </div>
 
             <div>
-              <p className="mb-2 text-sm font-medium text-[#172b24]">
-                Amaliah Aswaja <span className="text-[#b91c1c]">*</span>
+              <p className="mb-0.5 text-sm font-medium text-[#172b24]">
+                3. Amaliah ibadah Ahlussunnah wal Jamaah <span className="text-[#b91c1c]">*</span>
+              </p>
+              <p className="mb-2 text-xs text-[#64748b]">
+                Pilih semua yang sesuai. Tidak menanyakan frekuensi pelaksanaan.
               </p>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-4">
                 {references.amaliahAswaja.map((item) => (
@@ -595,8 +598,9 @@ export function MosqueProfileWizard({
             </div>
 
             <div>
-              <p className="mb-2 text-sm font-medium text-[#172b24]">
-                Tradisi & Kegiatan Keagamaan
+              <p className="mb-0.5 text-sm font-medium text-[#172b24]">4. Tradisi dan Kegiatan</p>
+              <p className="mb-2 text-xs text-[#64748b]">
+                Pilih semua tradisi atau kegiatan yang ada di masjid.
               </p>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {references.tradisiKegiatan.map((item) => (
@@ -627,8 +631,8 @@ export function MosqueProfileWizard({
                 }))}
               />
               <SelectField
-                label="Pedoman Akidah"
-                placeholder="Pilih pedoman akidah"
+                label="Pedoman Aqodah"
+                placeholder="Pilih pedoman aqodah"
                 value={aqidahGuideline}
                 onChange={(e) => setAqidahGuideline(e.target.value)}
                 options={references.aqidahGuideline.map((v) => ({

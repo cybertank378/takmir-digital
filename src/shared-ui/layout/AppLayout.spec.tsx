@@ -38,7 +38,7 @@ describe("AppLayout (AppSidebar + AppTopbar)", () => {
 
     expect(screen.getByText("Data Fasilitas & Pengajuan LTMNU")).toBeTruthy();
     expect(screen.getByText("Profil Masjid")).toBeTruthy();
-    expect(screen.getByText("Data Pengurus")).toBeTruthy();
+    expect(screen.getByText("Data Takmir")).toBeTruthy();
     expect(screen.getByText("Data Fasilitas")).toBeTruthy();
     expect(screen.getByText("Data Kegiatan")).toBeTruthy();
     expect(screen.queryByText("Manajemen Akun")).toBeNull();

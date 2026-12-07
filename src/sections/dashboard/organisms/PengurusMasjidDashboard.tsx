@@ -161,7 +161,7 @@ export function PengurusMasjidDashboard({ dashboard }: PengurusMasjidDashboardPr
       {/* Header */}
       <div>
         <h1 className="text-2xl font-bold tracking-tight text-[#172b24] sm:text-[28px]">
-          Dashboard Pengurus Masjid
+          Dashboard Masjid
         </h1>
         <p className="mt-1 text-sm text-[#64748b]">
           Kelola data profil, pengurus, fasilitas, dan dokumen masjid Anda di TakmirDigital.
@@ -355,7 +355,7 @@ export function PengurusMasjidDashboard({ dashboard }: PengurusMasjidDashboardPr
             },
             {
               href: "/dashboard/takmirs",
-              title: "Data Pengurus",
+              title: "Data Takmir",
               desc: "Susunan takmir dan pengurus",
               icon: Users,
             },

@@ -48,7 +48,7 @@ function resolvePageHeader(pathname: string): PageHeaderMeta {
 
   if (pathname === "/dashboard/takmirs") {
     return {
-      title: "Data Pengurus (Takmir) & Amanah NU",
+      title: "Data Takmir & Amanah NU",
       subtitle: "Kelola susunan takmir masjid dan riwayat khidmah organisasi NU",
     };
   }
