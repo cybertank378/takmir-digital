@@ -27,7 +27,6 @@ export const REFERENCE_SEED_ITEMS: readonly ReferenceSeedItem[] = [
   ...buildGroup("STRUKTUR_NU", [
     ["PBNU", "PBNU"],
     ["PWNU", "PWNU"],
-    ["PCNU", "PCNU"],
     ["MWCNU", "MWCNU"],
     ["RANTING_NU", "Ranting NU"],
     ["LEMBAGA_NU", "Lembaga NU"],
@@ -152,7 +151,6 @@ export const REFERENCE_SEED_ITEMS: readonly ReferenceSeedItem[] = [
   ...buildGroup("ORG_NU", [
     ["PBNU", "PBNU (Pengurus Besar NU)"],
     ["PWNU", "PWNU Banten"],
-    ["PCNU", "PCNU Kota Tangerang"],
     ["MWCNU", "MWCNU Kecamatan"],
     ["PRNU", "PRNU (Pengurus Ranting NU)"],
   ]),

@@ -49,7 +49,7 @@ function createMosqueProps(overrides: Partial<MosqueProps> = {}): MosqueProps {
     fiqhMadzhab: null,
     aqidahGuideline: null,
     tasawufReference: null,
-    strukturNu: ["PCNU"],
+    strukturNu: ["MWCNU"],
     amaliahAswaja: ["QUNUT_SUBUH"],
     tradisiKegiatan: [],
     typology: "Masjid Agung",
@@ -389,7 +389,7 @@ describe("Mosques Application Use Cases", () => {
       {
         step: 2,
         keNuanIdentity: "Masjid NU Struktural",
-        strukturNu: ["PCNU"],
+        strukturNu: ["MWCNU"],
         amaliahAswaja: ["QUNUT_SUBUH"],
         tradisiKegiatan: [],
       },

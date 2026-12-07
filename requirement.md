@@ -43,7 +43,7 @@
    - Sejarah: Pendiri/Tokoh Perintis, Sejarah Singkat.
    - Tanah & Aset: Status Tanah*, Luas Tanah (m²), Status Bangunan, Nomor Sertifikat AIW.
 3. **FR-02.3 Bagian 2 — Afiliasi & Ke-NU-an:**
-   - Identitas Ke-NU-an* (dropdown), Keterlibatan Struktur NU (checkbox multi-select: PBNU, PWNU, PCNU, MWCNU, Ranting NU, Lembaga NU, Banom NU, Lainnya), Amaliah Aswaja* (checkbox multi-select: Qunut Subuh, Zikir berjamaah, Doa bersama, Tahlilan, Yasinan, Istighatsah, Wirid, Lainnya), Tradisi & Kegiatan (10 pilihan checkbox), Pedoman Keagamaan (Mazhab Fikih, Pedoman Akidah, Rujukan Tasawuf).
+   - Identitas Ke-NU-an* (dropdown), Keterlibatan Struktur NU (checkbox multi-select: PBNU, PWNU, MWCNU, Ranting NU, Lembaga NU, Banom NU, Lainnya), Amaliah Aswaja* (checkbox multi-select: Qunut Subuh, Zikir berjamaah, Doa bersama, Tahlilan, Yasinan, Istighatsah, Wirid, Lainnya), Tradisi & Kegiatan (10 pilihan checkbox), Pedoman Keagamaan (Mazhab Fikih, Pedoman Akidah, Rujukan Tasawuf).
 4. **FR-02.4 Bagian 3 — Tipologi & Karakteristik:** Tipologi Masjid*, Kapasitas Jamaah*, Karakteristik Lingkungan* (10 pilihan checkbox), Fungsi Utama Masjid (8 pilihan checkbox).
 5. **FR-02.5 Bagian 4 — Dokumentasi:** Unggah Foto Utama Masjid* (JPG/PNG/WebP), Logo Masjid* (JPG/PNG/WebP/SVG), serta foto fasilitas opsional (Ruang utama, Tempat wudu, Ruang perempuan, dan multiple foto fasilitas lain).
 6. **FR-02.6 Bagian 5 — Media Sosial:** Website (validasi URL), nama akun YouTube, Facebook, Instagram, X, Threads, dan TikTok (opsional).
