@@ -22,13 +22,7 @@ export type DomainPublicationStatus =
 export type DomainDocumentCategory =
   | "FOTO_UTAMA"
   | "LOGO_MASJID"
-  | "FOTO_RUANG_UTAMA"
-  | "FOTO_WUDU"
-  | "FOTO_RUANG_PEREMPUAN"
-  | "FOTO_FASILITAS_LAIN"
-  | "SK_PENGURUS"
-  | "LEGALITAS"
-  | "LAINNYA";
+  | "FOTO_PENGURUS_TAKMIR";
 
 export interface MosqueDocumentDTO {
   readonly id: string;

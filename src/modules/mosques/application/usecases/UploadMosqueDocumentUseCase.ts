@@ -17,13 +17,6 @@ import {
 } from "@/security/Permissions";
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
-const MAX_PDF_BYTES = 10 * 1024 * 1024;
-
-const PDF_ALLOWED_CATEGORIES: readonly DomainDocumentCategory[] = [
-  "SK_PENGURUS",
-  "LEGALITAS",
-  "LAINNYA",
-];
 
 const PUBLIC_IMAGE_CATEGORIES: readonly DomainDocumentCategory[] = ["FOTO_UTAMA", "LOGO_MASJID"];
 
@@ -62,31 +55,19 @@ export class UploadMosqueDocumentUseCase {
     }
 
     const detected = detectMagicFileType(input.bytes);
-    if (!detected) {
+    if (!detected || detected.mimeType === "application/pdf") {
       return err(
         new ValidationError(
-          "Format file tidak diizinkan atau magic bytes tidak valid. Gunakan JPG, PNG, WebP, atau PDF.",
-          { file: ["Format file tidak valid"] },
+          "Format file tidak diizinkan atau magic bytes tidak valid. Gunakan JPG, PNG, atau WebP.",
+          { file: ["Format file harus berupa gambar (JPG, PNG, WebP)"] },
         ),
       );
     }
 
-    const isPdf = detected.mimeType === "application/pdf";
-    if (isPdf && !PDF_ALLOWED_CATEGORIES.includes(input.category)) {
+    if (input.bytes.byteLength === 0 || input.bytes.byteLength > MAX_IMAGE_BYTES) {
       return err(
-        new ValidationError(
-          "Kategori dokumentasi foto hanya menerima file gambar (JPG, PNG, WebP).",
-          { file: ["File PDF tidak diizinkan untuk kategori foto"] },
-        ),
-      );
-    }
-
-    const maxAllowedBytes = isPdf ? MAX_PDF_BYTES : MAX_IMAGE_BYTES;
-    if (input.bytes.byteLength === 0 || input.bytes.byteLength > maxAllowedBytes) {
-      const limitLabel = isPdf ? "10 MB" : "5 MB";
-      return err(
-        new ValidationError(`Ukuran file melebihi batas maksimal ${limitLabel}.`, {
-          file: [`Ukuran file maksimal ${limitLabel}`],
+        new ValidationError("Ukuran file melebihi batas maksimal 5 MB.", {
+          file: ["Ukuran file maksimal 5 MB"],
         }),
       );
     }
@@ -96,6 +77,7 @@ export class UploadMosqueDocumentUseCase {
       contentType: detected.mimeType,
       folder: `${safeLtmnuCode}/${input.category.toLowerCase()}`,
     });
+
     const savedDoc = await this.mosqueRepo.addDocument({
       mosqueId: input.mosqueId,
       category: input.category,

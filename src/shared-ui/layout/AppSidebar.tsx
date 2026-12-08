@@ -1,6 +1,6 @@
 "use client";
 
-import { Building2, ChevronsLeft, ChevronsRight, LogOut } from "lucide-react";
+import { ChevronsLeft, ChevronsRight, LogOut } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { UserRole } from "@/libs/enums";
@@ -12,6 +12,8 @@ import {
   type SidebarGroup,
   type SidebarItem,
 } from "@/security/sidebar/getSidebarMenu";
+import { Button } from "@/shared-ui/components/Button";
+import { NahdlatulUlamaLogo } from "@/shared-ui/components/Icons";
 import { RecursiveSidebarItem } from "@/shared-ui/layout/sidebar/RecursiveSidebarItem";
 
 export interface SidebarUserSummary {
@@ -86,61 +88,64 @@ export default function AppSidebar({
 
     return (
       <div
-        className={`flex h-screen flex-col border-r border-slate-200/90 bg-white transition-all duration-200 ${
-          isCollapsedView ? "w-20" : "w-[264px]"
-        }`}
+        className={`flex h-screen flex-col border-r border-[#115a3d] bg-[#16734f] text-white transition-all duration-200 ${isCollapsedView ? "w-20" : "w-[264px]"
+          }`}
       >
         {/* 1. HEADER */}
-        <div className={`border-b border-slate-100 ${isCollapsedView ? "px-3 py-4" : "px-4 py-4"}`}>
+        <div
+          className={`border-b border-white/15 ${isCollapsedView ? "px-3 py-4" : "px-3.5 py-4"}`}
+        >
           {isCollapsedView ? (
             <div className="flex flex-col items-center gap-2.5">
-              <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-[#16734f]/20 bg-[#eaf5ef] text-[#16734f] shadow-xs">
-                <Building2 className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-white/20 bg-[#0f5137] p-1.5 text-white shadow-sm">
+                <NahdlatulUlamaLogo className="h-9 w-9" aria-hidden="true" />
               </div>
 
-              <button
-                type="button"
+              <Button
+                variant="ghost"
+                size="sm"
+                iconOnly
+                leftIcon={ChevronsRight}
                 onClick={handleToggleCollapse}
                 title="Perluas Sidebar"
                 aria-label="Perluas Sidebar"
-                className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200/80 bg-slate-50 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800"
-              >
-                <ChevronsRight size={14} />
-              </button>
+                className="h-8 w-8 border border-white/25 !bg-white/10 !text-white hover:!bg-white/20 active:!bg-white/30 focus:ring-white/40 focus:ring-offset-[#16734f]"
+              />
             </div>
           ) : (
             <div className="flex items-center justify-between gap-2">
-              <div className="flex min-w-0 items-center gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#16734f]/20 bg-[#eaf5ef] text-[#16734f] shadow-xs">
-                  <Building2 className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
+              <div className="flex min-w-0 items-center gap-2.5">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/20 bg-[#0f5137] p-1 text-white shadow-sm">
+                  <NahdlatulUlamaLogo className="h-8 w-8" aria-hidden="true" />
                 </div>
 
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5">
-                    <span className="truncate text-[15px] font-extrabold tracking-tight text-slate-900">
+                    <span className="truncate text-[14px] font-extrabold tracking-tight text-white">
                       TakmirDigital
                     </span>
-                    <span className="shrink-0 rounded-md border border-[#16734f]/25 bg-[#eaf5ef] px-1.5 py-0.5 text-[10px] font-bold text-[#16734f]">
+                    <span className="shrink-0 rounded-md border border-white/25 bg-white/15 px-1.5 py-0.5 text-[9px] font-bold text-white">
                       LTMNU
                     </span>
                   </div>
 
-                  <p className="truncate text-[11px] font-medium text-slate-400">
+                  <p className="truncate text-[11px] font-medium text-emerald-100/85">
                     Sistem Takmir Masjid Digital
                   </p>
                 </div>
               </div>
 
               {!isMobileDrawer ? (
-                <button
-                  type="button"
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  iconOnly
+                  leftIcon={ChevronsLeft}
                   onClick={handleToggleCollapse}
                   title="Ringkas Sidebar"
                   aria-label="Ringkas Sidebar"
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200/80 bg-slate-50 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800"
-                >
-                  <ChevronsLeft size={15} />
-                </button>
+                  className="h-8 w-8 shrink-0 border border-white/25 !bg-white/10 !text-white hover:!bg-white/20 active:!bg-white/30 focus:ring-white/40 focus:ring-offset-[#16734f]"
+                />
               ) : null}
             </div>
           )}
@@ -149,17 +154,17 @@ export default function AppSidebar({
         {/* 2. NAVIGATION */}
         <nav
           aria-label="Navigasi Sidebar"
-          className={`flex-1 overflow-y-auto bg-white py-4 ${isCollapsedView ? "px-2" : "px-3.5"}`}
+          className={`flex-1 overflow-y-auto bg-[#16734f] py-4 ${isCollapsedView ? "px-2" : "px-3.5"}`}
         >
           <div className="space-y-5">
             {groups.map((group: SidebarGroup, index: number) => (
               <div
                 key={`group-${group.label ?? index}`}
-                className={index > 0 ? "border-t border-slate-100 pt-4" : ""}
+                className={index > 0 ? "border-t border-white/15 pt-4" : ""}
               >
                 {!isCollapsedView && group.label ? (
                   <div className="mb-2 px-3">
-                    <p className="text-[10px] font-extrabold tracking-[0.12em] text-slate-400 uppercase">
+                    <p className="text-[10px] font-extrabold tracking-[0.12em] text-emerald-200/75 uppercase">
                       {group.label}
                     </p>
                   </div>
@@ -185,68 +190,71 @@ export default function AppSidebar({
 
         {/* 3. FOOTER */}
         <div
-          className={`border-t border-slate-100 bg-white ${
-            isCollapsedView ? "p-2.5" : "space-y-2.5 p-3.5"
-          }`}
+          className={`border-t border-white/15 bg-[#16734f] ${isCollapsedView ? "p-2.5" : "space-y-2.5 p-3.5"
+            }`}
         >
           {isCollapsedView ? (
             <div className="flex flex-col items-center gap-2.5">
               <div
                 title="Sistem TakmirDigital Aktif (Online)"
-                className="flex h-9 w-9 items-center justify-center rounded-xl border border-emerald-200/80 bg-emerald-50/70"
+                className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/15 bg-[#115a3d]/70"
               >
-                <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" />
+                <span className="h-2.5 w-2.5 rounded-full bg-emerald-300" />
               </div>
 
-              <button
-                type="button"
+              <Button
+                variant="filled"
+                color="success"
+                size="sm"
+                isLoading={isLoggingOut}
                 onClick={handleLogout}
-                disabled={isLoggingOut}
                 title={`${displayName} (${displaySubtitle}) - Klik untuk Keluar`}
                 aria-label="Keluar dari Sesi"
-                className="relative flex h-11 w-11 items-center justify-center rounded-2xl bg-[#16734f] text-xs font-extrabold text-white shadow-xs transition-transform hover:scale-105 disabled:opacity-60"
+                className="relative h-11 w-11 rounded-2xl !bg-white p-0 text-xs font-extrabold !text-[#16734f] shadow-xs hover:scale-105 hover:!bg-emerald-50 active:!bg-emerald-100 focus:ring-white/60 focus:ring-offset-[#16734f]"
               >
                 {userInitials}
-                <span className="absolute -right-0.5 -bottom-0.5 h-3 w-3 rounded-full border-2 border-white bg-emerald-500" />
-              </button>
+                <span className="absolute -right-0.5 -bottom-0.5 h-3 w-3 rounded-full border-2 border-[#16734f] bg-emerald-400" />
+              </Button>
             </div>
           ) : (
             <>
-              <div className="flex items-center justify-between rounded-xl border border-emerald-200/90 bg-emerald-50/75 px-3.5 py-2">
+              <div className="flex items-center justify-between rounded-xl border border-white/15 bg-[#115a3d]/70 px-3.5 py-2">
                 <div className="flex items-center gap-2">
-                  <span className="h-2 w-2 rounded-full bg-emerald-500" />
-                  <span className="text-[11px] font-bold text-emerald-800">
+                  <span className="h-2 w-2 rounded-full bg-emerald-300" />
+                  <span className="text-[11px] font-bold text-white">
                     Sistem TakmirDigital Aktif
                   </span>
                 </div>
-                <span className="text-[11px] font-extrabold text-emerald-600">Online</span>
+                <span className="text-[11px] font-extrabold text-emerald-300">Online</span>
               </div>
 
-              <div className="flex items-center justify-between gap-2.5 rounded-2xl border border-slate-200/90 bg-white p-2.5 shadow-2xs">
+              <div className="flex items-center justify-between gap-2.5 rounded-2xl border border-white/15 bg-[#115a3d]/70 p-2.5 shadow-2xs">
                 <div className="flex min-w-0 items-center gap-2.5">
-                  <div className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#16734f] text-xs font-extrabold text-white">
+                  <div className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-xs font-extrabold text-[#16734f]">
                     {userInitials}
-                    <span className="absolute -right-0.5 -bottom-0.5 h-3 w-3 rounded-full border-2 border-white bg-emerald-500" />
+                    <span className="absolute -right-0.5 -bottom-0.5 h-3 w-3 rounded-full border-2 border-[#115a3d] bg-emerald-400" />
                   </div>
 
                   <div className="min-w-0">
-                    <p className="truncate text-xs font-bold text-slate-900">{displayName}</p>
-                    <p className="truncate text-[11px] font-medium text-slate-500">
+                    <p className="truncate text-xs font-bold text-white">{displayName}</p>
+                    <p className="truncate text-[11px] font-medium text-emerald-100/75">
                       {displaySubtitle}
                     </p>
                   </div>
                 </div>
 
-                <button
-                  type="button"
+                <Button
+                  variant="ghost"
+                  color="error"
+                  size="lg"
+                  iconOnly
+                  isLoading={isLoggingOut}
+                  leftIcon={LogOut}
                   onClick={handleLogout}
-                  disabled={isLoggingOut}
                   title="Keluar dari Sesi"
                   aria-label="Keluar dari Sesi"
-                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-red-100 bg-red-50/80 text-red-500 transition-colors hover:bg-red-100 hover:text-red-600 disabled:opacity-60"
-                >
-                  <LogOut size={16} />
-                </button>
+                  className="rounded-xl border border-red-300/35 !bg-red-500/20 !text-red-100 hover:!bg-red-500/35 hover:!text-white active:!bg-red-500/50 focus:ring-red-300 focus:ring-offset-[#115a3d]"
+                />
               </div>
             </>
           )}

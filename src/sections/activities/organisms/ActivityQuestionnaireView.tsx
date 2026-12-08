@@ -17,8 +17,15 @@ import { ActivitiesHeroView } from "@/sections/activities/molecules/ActivitiesHe
 import Badge from "@/shared-ui/components/Badge";
 import Button from "@/shared-ui/components/Button";
 import Card from "@/shared-ui/components/Card";
-import Radio from "@/shared-ui/components/Radio";
+import CheckboxGroup from "@/shared-ui/components/CheckboxGroup";
 import TextField from "@/shared-ui/components/TextField";
+
+type YesNoValue = "YES" | "NO";
+
+const YES_NO_OPTIONS: { label: string; value: YesNoValue }[] = [
+  { label: "Ya", value: "YES" },
+  { label: "Tidak", value: "NO" },
+];
 
 interface ActivityQuestionnaireViewProps {
   readonly initialAssessment: MosqueActivityAssessmentDTO;
@@ -46,7 +53,6 @@ export function ActivityQuestionnaireView({ initialAssessment }: ActivityQuestio
     readonly text: string;
   } | null>(null);
 
-  // Real-time progress recalculation from current in-memory answers
   const liveProgress = useMemo(() => {
     const now = new Date();
     const list: ActivityAnswerDTO[] = Object.entries(answersMap).map(([questionCode, val]) => ({
@@ -67,11 +73,22 @@ export function ActivityQuestionnaireView({ initialAssessment }: ActivityQuestio
 
   const sectionIndex = ACTIVITY_SECTIONS.findIndex((s) => s.code === activeSection);
 
-  const setQuestionAnswer = (questionCode: string, answer: boolean) => {
+  const handleAnswerChange = (questionCode: string, nextValues: YesNoValue[]) => {
+    const latest = nextValues[nextValues.length - 1];
+
+    if (!latest) {
+      setAnswersMap((prev) => {
+        const next = { ...prev };
+        delete next[questionCode];
+        return next;
+      });
+      return;
+    }
+
     setAnswersMap((prev) => ({
       ...prev,
       [questionCode]: {
-        answer,
+        answer: latest === "YES",
         notes: prev[questionCode]?.notes ?? "",
       },
     }));
@@ -210,20 +227,22 @@ export function ActivityQuestionnaireView({ initialAssessment }: ActivityQuestio
       {feedback ? (
         <div
           role="alert"
-          className={`rounded-lg border px-4 py-3 text-sm ${
-            feedback.ok
+          className={`rounded-lg border px-4 py-3 text-sm ${feedback.ok
               ? "border-[#16734f]/30 bg-[#eaf5ef] text-[#16734f]"
               : "border-[#fecaca] bg-[#fef2f2] text-[#b91c1c]"
-          }`}
+            }`}
         >
           {feedback.text}
         </div>
       ) : null}
 
       <Card title={currentSectionDef?.title} subtitle={currentSectionDef?.description}>
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           {currentQuestions.map((q) => {
             const current = answersMap[q.questionCode];
+            const selectedValue: YesNoValue[] =
+              current?.answer === true ? ["YES"] : current?.answer === false ? ["NO"] : [];
+
             return (
               <div
                 key={q.questionCode}
@@ -237,35 +256,13 @@ export function ActivityQuestionnaireView({ initialAssessment }: ActivityQuestio
                 </div>
 
                 <div className="flex flex-col gap-3">
-                  <div className="grid grid-cols-2 gap-2">
-                    <div
-                      className={`flex min-h-11 items-center justify-center rounded-lg border px-3 text-sm font-medium ${
-                        current?.answer === true
-                          ? "border-[#16734f] bg-[#eaf5ef] text-[#16734f]"
-                          : "border-[#e2e8f0] bg-white text-[#172b24]"
-                      }`}
-                    >
-                      <Radio
-                        label="Ya"
-                        name={`q-${q.questionCode}`}
-                        checked={current?.answer === true}
-                        onChange={() => setQuestionAnswer(q.questionCode, true)}
-                      />
-                    </div>
-                    <div
-                      className={`flex min-h-11 items-center justify-center rounded-lg border px-3 text-sm font-medium ${
-                        current?.answer === false
-                          ? "border-[#b91c1c] bg-[#fef2f2] text-[#b91c1c]"
-                          : "border-[#e2e8f0] bg-white text-[#172b24]"
-                      }`}
-                    >
-                      <Radio
-                        label="Tidak"
-                        name={`q-${q.questionCode}`}
-                        checked={current?.answer === false}
-                        onChange={() => setQuestionAnswer(q.questionCode, false)}
-                      />
-                    </div>
+                  <div className="rounded-lg border border-[#e2e8f0] bg-[#f8fafc] px-3 py-2.5">
+                    <CheckboxGroup
+                      direction="horizontal"
+                      options={YES_NO_OPTIONS}
+                      value={selectedValue}
+                      onChange={(vals) => handleAnswerChange(q.questionCode, vals)}
+                    />
                   </div>
 
                   {current ? (
