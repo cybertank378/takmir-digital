@@ -9,3 +9,8 @@ export function buildPortalDirectoryQuery(
     type: filter.type,
   };
 }
+
+
+export function buildPublicMosqueProfileQuery(ltmnuCode: string): string {
+  return ltmnuCode.trim();
+}

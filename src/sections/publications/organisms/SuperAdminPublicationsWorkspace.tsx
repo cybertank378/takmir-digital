@@ -212,10 +212,9 @@ export function SuperAdminPublicationsWorkspace({
 
   const shareText = selected
     ? encodeURIComponent(
-        `Profil Resmi ${selected.name} (${selected.ltmnuCode}) - LTMNU Kota Tangerang: ${
-          typeof window !== "undefined" ? window.location.origin : "https://takmir.ltmnu.or.id"
-        }/?search=${encodeURIComponent(selected.ltmnuCode)}`,
-      )
+      `Profil Resmi ${selected.name} (${selected.ltmnuCode}) - LTMNU Kota Tangerang: ${typeof window !== "undefined" ? window.location.origin : "https://takmir.ltmnu.or.id"
+      }/?search=${encodeURIComponent(selected.ltmnuCode)}`,
+    )
     : "";
 
   return (
@@ -336,11 +335,10 @@ export function SuperAdminPublicationsWorkspace({
                       setSelectedId(mosque.id);
                       setErrorMessage(null);
                     }}
-                    className={`w-full rounded-xl border p-3.5 text-left transition-colors ${
-                      isActive
+                    className={`w-full rounded-xl border p-3.5 text-left transition-colors ${isActive
                         ? "border-[#16734f] bg-[#eef8f2]"
                         : "border-[#e2e8f0] bg-white hover:bg-[#f8fafc]"
-                    }`}
+                      }`}
                   >
                     <p className="truncate text-sm font-bold text-[#172b24]">
                       {mosque.ltmnuCode} · {mosque.name}
@@ -400,9 +398,8 @@ export function SuperAdminPublicationsWorkspace({
                 </div>
 
                 <span
-                  className={`inline-flex shrink-0 items-center rounded-full px-3 py-1 text-xs font-semibold ${
-                    getPubPill(selected.publicationStatus).className
-                  }`}
+                  className={`inline-flex shrink-0 items-center rounded-full px-3 py-1 text-xs font-semibold ${getPubPill(selected.publicationStatus).className
+                    }`}
                 >
                   {getPubPill(selected.publicationStatus).label}
                 </span>
@@ -571,7 +568,7 @@ export function SuperAdminPublicationsWorkspace({
 
                     <footer className="flex flex-wrap items-center justify-between gap-2 bg-[#064d36] px-4 py-2 text-[10px] font-medium text-white">
                       <span className="italic">
-                        &ldquo;Memakmurkan Masjid, Dimakmurkan Masjid&rdquo;
+                        &ldquo;Bersama Takmir; Menjaga Tradisi, Menggerakkan Peradaban&rdquo;
                       </span>
                       <span className="font-semibold">www.ltmnukotatangerang.com</span>
                     </footer>

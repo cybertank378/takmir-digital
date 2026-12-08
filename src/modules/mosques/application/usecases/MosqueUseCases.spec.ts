@@ -369,7 +369,7 @@ describe("Mosques Application Use Cases", () => {
     }
   });
 
-  it("handles Step 2/3 saves, PDF rules, and unauthenticated/missing mosque guards", async () => {
+  it("handles Step 2/3 saves, rejects PDF uploads, and enforces unauthenticated/missing mosque guards", async () => {
     // Arrange
     const {
       saveStepUseCase,
@@ -381,6 +381,7 @@ describe("Mosques Application Use Cases", () => {
       pengurusB,
     } = setup();
     const pdfBytes = new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d]);
+    const validPng = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
     // Act & Assert — Step 2 & 3
     const step2 = await saveStepUseCase.execute(
@@ -410,29 +411,40 @@ describe("Mosques Application Use Cases", () => {
     expect(step2.ok).toBe(true);
     expect(step3.ok).toBe(true);
 
-    // PDF rejected for FOTO_UTAMA, allowed for SK_PENGURUS
+    // PDF rejected for all image-only document slots, valid image accepted for FOTO_PENGURUS_TAKMIR
     const pdfPhoto = await uploadDocUseCase.execute(
       pengurusA,
       {
         mosqueId: "mosque-a",
         category: "FOTO_UTAMA",
-        fileName: "sk.pdf",
+        fileName: "dokumen.pdf",
         bytes: pdfBytes,
       },
       { ipAddress: null, userAgent: null },
     );
-    const pdfSk = await uploadDocUseCase.execute(
+    const pdfPengurus = await uploadDocUseCase.execute(
       pengurusA,
       {
         mosqueId: "mosque-a",
-        category: "SK_PENGURUS",
-        fileName: "sk.pdf",
+        category: "FOTO_PENGURUS_TAKMIR",
+        fileName: "pengurus.pdf",
         bytes: pdfBytes,
+      },
+      { ipAddress: null, userAgent: null },
+    );
+    const validPengurus = await uploadDocUseCase.execute(
+      pengurusA,
+      {
+        mosqueId: "mosque-a",
+        category: "FOTO_PENGURUS_TAKMIR",
+        fileName: "pengurus.png",
+        bytes: validPng,
       },
       { ipAddress: null, userAgent: null },
     );
     expect(pdfPhoto.ok).toBe(false);
-    expect(pdfSk.ok).toBe(true);
+    expect(pdfPengurus.ok).toBe(false);
+    expect(validPengurus.ok).toBe(true);
 
     // Unauthenticated & IDOR guards
     expect((await dashboardUseCase.execute(null)).ok).toBe(false);
