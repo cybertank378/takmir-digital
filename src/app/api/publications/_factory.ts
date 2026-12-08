@@ -1,0 +1,50 @@
+import type { NextRequest } from "next/server";
+import { createFileStorageService } from "@/core/utils/createFileStorageService";
+import type { UserRole } from "@/libs/enums";
+import { PublicationService } from "@/modules/publication/application/services/PublicationService";
+import { CreatePublicationUseCase } from "@/modules/publication/application/usecases/CreatePublicationUseCase";
+import { GetPublicationByIdUseCase } from "@/modules/publication/application/usecases/GetPublicationByIdUseCase";
+import { GetPublicationEvidenceUseCase } from "@/modules/publication/application/usecases/GetPublicationEvidenceUseCase";
+import { PaginatePublicationsUseCase } from "@/modules/publication/application/usecases/PaginatePublicationsUseCase";
+import { ReviewPublicationUseCase } from "@/modules/publication/application/usecases/ReviewPublicationUseCase";
+import type { PublicationActor } from "@/modules/publication/domain/types/PublicationMetadata";
+import { PublicationController } from "@/modules/publication/infrastructure/http/PublicationController";
+import { PublicationRepository } from "@/modules/publication/infrastructure/repo/PublicationRepository";
+
+async function resolvePublicationActor(
+    request: NextRequest,
+): Promise<PublicationActor | null> {
+    const userId = request.headers.get("x-user-id");
+    const role = request.headers.get("x-user-role") as UserRole | null;
+
+    if (!userId || !role) {
+        return null;
+    }
+
+    return { userId, role };
+}
+
+export function createPublicationController(): PublicationController {
+    const repository = new PublicationRepository();
+    const fileStorage = createFileStorageService();
+
+    const createUseCase = new CreatePublicationUseCase(repository, fileStorage);
+    const paginateUseCase = new PaginatePublicationsUseCase(repository);
+    const getByIdUseCase = new GetPublicationByIdUseCase(repository);
+    const reviewUseCase = new ReviewPublicationUseCase(repository);
+    const getEvidenceUseCase = new GetPublicationEvidenceUseCase(repository);
+
+    const service = new PublicationService(
+        createUseCase,
+        paginateUseCase,
+        getByIdUseCase,
+        reviewUseCase,
+        getEvidenceUseCase,
+    );
+
+    return new PublicationController(
+        service,
+        fileStorage,
+        resolvePublicationActor,
+    );
+}

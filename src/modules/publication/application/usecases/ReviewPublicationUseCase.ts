@@ -1,0 +1,54 @@
+import { err, ok, type Result } from "@/core/base/Result";
+import { DomainError } from "@/core/errors/DomainError";
+import type { ReviewPublicationRequestDTO } from "@/modules/publication/domain/dto/PublicationRequestDTO";
+import type { PublicationResponseDTO } from "@/modules/publication/domain/dto/PublicationResponseDTO";
+import { PublicationEntity } from "@/modules/publication/domain/entities/PublicationEntity";
+import type { PublicationRepositoryPort } from "@/modules/publication/domain/interfaces/PublicationInterfaces";
+import { mapPublicationToDTO } from "@/modules/publication/domain/mappers/PublicationMapper";
+import { assertCanReviewPublication } from "@/modules/publication/domain/policies/PublicationAuthorizationPolicy";
+import type { PublicationActor } from "@/modules/publication/domain/types/PublicationMetadata";
+
+export class ReviewPublicationUseCase {
+    constructor(private readonly repository: PublicationRepositoryPort) { }
+
+    async execute(
+        actor: PublicationActor,
+        dto: ReviewPublicationRequestDTO,
+    ): Promise<Result<PublicationResponseDTO, DomainError>> {
+        const authResult = assertCanReviewPublication(actor);
+        if (!authResult.ok) {
+            return authResult;
+        }
+
+        const existing = await this.repository.findById(dto.publicationRequestId);
+        if (!existing) {
+            return err(
+                new DomainError(
+                    "NOT_FOUND",
+                    "Data pengajuan publikasi tidak ditemukan.",
+                    404,
+                ),
+            );
+        }
+
+        const transitionResult = PublicationEntity.validateReviewTransition(
+            existing.status,
+            dto.decision,
+            dto.reviewNotes,
+        );
+        if (!transitionResult.ok) {
+            return transitionResult;
+        }
+
+        const updated = await this.repository.reviewAndSyncMosque({
+            id: existing.id,
+            mosqueId: existing.mosqueId,
+            decision: dto.decision,
+            reviewedById: actor.userId,
+            reviewedAt: new Date(),
+            reviewNotes: dto.reviewNotes?.trim() || null,
+        });
+
+        return ok(mapPublicationToDTO(updated));
+    }
+}
