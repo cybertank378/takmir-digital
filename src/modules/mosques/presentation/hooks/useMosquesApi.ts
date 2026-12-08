@@ -13,6 +13,25 @@ import type {
 } from "@/modules/mosques/domain/types/MosqueTypes";
 import { showErrorToast, showSuccessToast } from "@/shared-ui/components/Toast";
 
+export interface EligibleMosqueDTO {
+  readonly id: string;
+  readonly ltmnuCode: string;
+  readonly name: string;
+  readonly districtName?: string;
+}
+
+interface MosqueListItemRaw {
+  readonly id: string;
+  readonly ltmnuCode: string;
+  readonly name: string;
+  readonly publicationStatus?: string;
+  readonly district?: { readonly name?: string };
+}
+
+type MosqueListPayload =
+  | readonly MosqueListItemRaw[]
+  | { readonly items?: readonly MosqueListItemRaw[] };
+
 export function useMosquesApi() {
   const [loading, setLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);

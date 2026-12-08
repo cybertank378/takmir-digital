@@ -1,12 +1,16 @@
 "use client";
 
-import { ArrowLeft, Calendar, Check, IdCard, MapPin, Printer, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Calendar, Check, FileDown, IdCard, MapPin, ShieldCheck } from "lucide-react";
 import Image from "next/image";
-import Link from "next/link";
+import { useRouter } from "next/navigation";
 import QRCode from "qrcode";
 import { useEffect, useState } from "react";
 import { VerificationStatus } from "@/libs/enums";
 import type { MosqueProfileDTO } from "@/modules/mosques/domain/types/MosqueTypes";
+import { downloadQrCardPdf } from "@/modules/mosques/presentation/utils/qrCardPdfGenerator";
+import { Button } from "@/shared-ui/components/Button";
+import { LtmnuLogo, NahdlatulUlamaLogo } from "@/shared-ui/components/Icons";
+import { showErrorToast, showSuccessToast } from "@/shared-ui/components/Toast";
 
 interface MosqueQrCardViewProps {
   readonly mosque: MosqueProfileDTO;
@@ -14,7 +18,9 @@ interface MosqueQrCardViewProps {
 }
 
 export function MosqueQrCardView({ mosque, backHref }: MosqueQrCardViewProps) {
+  const router = useRouter();
   const [qrDataUrl, setQrDataUrl] = useState<string>("");
+  const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -22,7 +28,7 @@ export function MosqueQrCardView({ mosque, backHref }: MosqueQrCardViewProps) {
       process.env.NEXT_PUBLIC_APP_URL ||
       (typeof window !== "undefined" ? window.location.origin : "https://takmir.ltmnu.or.id");
     const origin = rawOrigin.replace(/\/+$/, "");
-    const verifyUrl = `${origin}/?search=${encodeURIComponent(mosque.ltmnuCode)}`;
+    const verifyUrl = `${origin}/profil/${encodeURIComponent(mosque.ltmnuCode)}`;
 
     QRCode.toDataURL(verifyUrl, {
       errorCorrectionLevel: "H",
@@ -54,37 +60,64 @@ export function MosqueQrCardView({ mosque, backHref }: MosqueQrCardViewProps) {
     ? new Date(mosque.verifiedAt).getFullYear()
     : new Date().getFullYear();
 
+  const handleDownloadPdf = async () => {
+    if (!qrDataUrl || isGeneratingPdf) {
+      return;
+    }
+
+    setIsGeneratingPdf(true);
+    try {
+      await downloadQrCardPdf({
+        mosqueName: mosque.name,
+        districtName: mosque.districtName,
+        ltmnuCode: mosque.ltmnuCode,
+        isVerified,
+        registrationYear,
+        qrDataUrl,
+      });
+      showSuccessToast(`Kartu QR Code ${mosque.ltmnuCode} berhasil diunduh sebagai PDF.`);
+    } catch {
+      showErrorToast("Gagal membuat file PDF Kartu QR Code.");
+    } finally {
+      setIsGeneratingPdf(false);
+    }
+  };
+
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-5">
-      {/* Toolbar (hidden on print) */}
-      <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
+      {/* Toolbar */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <Link
-            href={backHref}
-            className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[#e2e8f0] bg-white px-3.5 py-2 text-sm font-medium text-[#172b24] transition-colors hover:bg-[#f4f7f5]"
+          <Button
+            type="button"
+            variant="outline"
+            color="secondary"
+            leftIcon={ArrowLeft}
+            onClick={() => router.push(backHref)}
           >
-            <ArrowLeft className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-            <span>Kembali</span>
-          </Link>
+            Kembali
+          </Button>
           <p className="text-sm font-medium text-[#475569]">
             TakmirDigital · Kartu QR Code Registrasi Masjid
           </p>
         </div>
 
-        <button
+        <Button
           type="button"
-          onClick={() => window.print()}
-          className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#064d36] px-4 py-2 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#16734f]"
+          variant="filled"
+          color="primary"
+          leftIcon={FileDown}
+          disabled={!qrDataUrl || isGeneratingPdf}
+          onClick={() => void handleDownloadPdf()}
         >
-          <Printer className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-          <span>Cetak / Simpan PDF</span>
-        </button>
+          {isGeneratingPdf ? "Membuat PDF..." : "Unduh PDF"}
+        </Button>
       </div>
 
-      {/* Printable Landscape QR Card (zero overlap flex-col architecture) */}
+      {/* Landscape QR Card Preview */}
       <article
         aria-label="Kartu QR Code Registrasi Masjid LTMNU"
-        className="flex flex-col overflow-hidden rounded-[24px] border-4 border-[#064d36] bg-white shadow-md print:w-full print:shadow-none"
+        className="flex flex-col overflow-hidden rounded-[24px] border-4 border-[#064d36] bg-white shadow-md"
       >
         {/* Main 2-Column Content */}
         <div className="grid grid-cols-1 gap-6 p-6 sm:grid-cols-12 sm:p-7">
@@ -92,11 +125,8 @@ export function MosqueQrCardView({ mosque, backHref }: MosqueQrCardViewProps) {
           <div className="flex min-w-0 flex-col justify-between gap-4 sm:col-span-7">
             {/* LTM NU Header */}
             <div className="flex items-center gap-3.5">
-              <div className="flex h-14 w-16 shrink-0 flex-col items-center justify-center rounded-xl bg-[#064d36] px-2 text-white">
-                <span className="text-[10px] font-bold tracking-widest">LTM</span>
-                <span className="font-display text-lg font-extrabold leading-none tracking-wider">
-                  NU
-                </span>
+              <div className="flex h-16 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#064d36]/20 bg-white p-0.5">
+                <LtmnuLogo className="h-full w-full object-contain" />
               </div>
               <div className="h-12 w-0.5 shrink-0 bg-[#064d36]" aria-hidden="true" />
               <div className="min-w-0">
@@ -107,7 +137,7 @@ export function MosqueQrCardView({ mosque, backHref }: MosqueQrCardViewProps) {
                   KOTA TANGERANG
                 </p>
                 <p className="text-[10px] font-medium tracking-wide text-[#475569] uppercase">
-                  LEMBAGA TA'MIR MASJID NAHDLATUL ULAMA
+                  LEMBAGA TAK&apos;MIR MASJID NAHDLATUL ULAMA
                 </p>
               </div>
             </div>
@@ -181,7 +211,7 @@ export function MosqueQrCardView({ mosque, backHref }: MosqueQrCardViewProps) {
           <div className="flex flex-col overflow-hidden rounded-2xl border-2 border-[#064d36] bg-white sm:col-span-5">
             <div className="bg-[#064d36] px-4 py-3 text-center">
               <p className="text-sm font-extrabold tracking-wide text-white uppercase">
-                SCAN UNTUK VERIFIKASI
+                SCAN DI SINI
               </p>
             </div>
 
@@ -203,9 +233,9 @@ export function MosqueQrCardView({ mosque, backHref }: MosqueQrCardViewProps) {
                 )}
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute flex h-10 w-10 items-center justify-center rounded-lg border-2 border-white bg-[#064d36] text-[11px] font-extrabold text-white shadow-xs"
+                  className="pointer-events-none absolute flex h-11 w-11 items-center justify-center rounded-lg border-2 border-white bg-[#064d36] p-1.5 text-white shadow-xs"
                 >
-                  NU
+                  <NahdlatulUlamaLogo className="h-full w-full text-white [&_circle]:!fill-white [&_path]:!fill-white [&_polygon]:!fill-white [&_rect]:!fill-white" />
                 </div>
               </div>
 
@@ -218,14 +248,14 @@ export function MosqueQrCardView({ mosque, backHref }: MosqueQrCardViewProps) {
           </div>
         </div>
 
-        {/* Bottom Footer Bar (separate flex row, guaranteed zero overlap) */}
+        {/* Bottom Footer Bar */}
         <footer className="bg-[#064d36] px-6 py-3 text-center text-xs font-medium text-white sm:text-sm">
-          &ldquo;Memakmurkan Masjid, Dimakmurkan Masjid&rdquo; &nbsp;|&nbsp;
+          &ldquo;Bersama Takmir; Menjaga Tradisi, Menggerakkan Peradaban&rdquo; &nbsp;|&nbsp;
           www.ltmnukotatangerang.com
         </footer>
       </article>
 
-      <p className="text-center text-xs text-[#64748b] print:hidden">
+      <p className="text-center text-xs text-[#64748b]">
         Kartu QR Code terhubung ke profil publik TakmirDigital menggunakan ID registrasi{" "}
         <span className="font-mono font-semibold text-[#172b24]">{mosque.ltmnuCode}</span>.
       </p>

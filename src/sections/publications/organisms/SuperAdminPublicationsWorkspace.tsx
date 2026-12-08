@@ -17,7 +17,6 @@ import {
   X,
 } from "lucide-react";
 import Image from "next/image";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import QRCode from "qrcode";
 import { useEffect, useMemo, useState } from "react";
@@ -29,6 +28,7 @@ import SearchField from "@/shared-ui/components/SearchField";
 import { SelectField } from "@/shared-ui/components/SelectField";
 import TextAreaField from "@/shared-ui/components/TextAreaField";
 import { showErrorToast, showSuccessToast } from "@/shared-ui/components/Toast";
+import { LtmnuLogo, NahdlatulUlamaLogo } from "@/shared-ui/components/Icons";
 
 interface SuperAdminPublicationsWorkspaceProps {
   readonly initialMosques: readonly AdminMosqueSummaryDTO[];
@@ -111,17 +111,23 @@ export function SuperAdminPublicationsWorkspace({
     [filtered, selectedId],
   );
 
+  const profileUrl = useMemo(() => {
+    if (!selected) return "";
+    const rawOrigin =
+      process.env.NEXT_PUBLIC_APP_URL ||
+      (typeof window !== "undefined" ? window.location.origin : "https://takmir.ltmnu.or.id");
+    const origin = rawOrigin.replace(/\/+$/, "");
+    return `${origin}/profil/${encodeURIComponent(selected.ltmnuCode)}`;
+  }, [selected]);
+
   useEffect(() => {
-    if (!selected) {
+    if (!profileUrl) {
       setQrDataUrl("");
       return;
     }
     let active = true;
-    const origin =
-      typeof window !== "undefined" ? window.location.origin : "https://takmir.ltmnu.or.id";
-    const verifyUrl = `${origin}/?search=${encodeURIComponent(selected.ltmnuCode)}`;
 
-    QRCode.toDataURL(verifyUrl, {
+    QRCode.toDataURL(profileUrl, {
       errorCorrectionLevel: "H",
       margin: 1,
       width: 320,
@@ -140,7 +146,7 @@ export function SuperAdminPublicationsWorkspace({
     return () => {
       active = false;
     };
-  }, [selected]);
+  }, [profileUrl]);
 
   const handleDownloadPng = () => {
     if (!selected || !qrDataUrl) return;
@@ -151,10 +157,7 @@ export function SuperAdminPublicationsWorkspace({
   };
 
   const handleCopyProfileLink = async () => {
-    if (!selected) return;
-    const origin =
-      typeof window !== "undefined" ? window.location.origin : "https://takmir.ltmnu.or.id";
-    const profileUrl = `${origin}/?search=${encodeURIComponent(selected.ltmnuCode)}`;
+    if (!profileUrl) return;
     try {
       await navigator.clipboard.writeText(profileUrl);
       showSuccessToast("Tautan profil masjid berhasil disalin.");
@@ -212,10 +215,11 @@ export function SuperAdminPublicationsWorkspace({
 
   const shareText = selected
     ? encodeURIComponent(
-      `Profil Resmi ${selected.name} (${selected.ltmnuCode}) - LTMNU Kota Tangerang: ${typeof window !== "undefined" ? window.location.origin : "https://takmir.ltmnu.or.id"
-      }/?search=${encodeURIComponent(selected.ltmnuCode)}`,
+      `Profil Resmi ${selected.name} (${selected.ltmnuCode}) - LTMNU Kota Tangerang: ${profileUrl}`,
     )
     : "";
+
+  const isApproved = selected?.publicationStatus === "DISETUJUI";
 
   return (
     <div className="space-y-5">
@@ -336,8 +340,8 @@ export function SuperAdminPublicationsWorkspace({
                       setErrorMessage(null);
                     }}
                     className={`w-full rounded-xl border p-3.5 text-left transition-colors ${isActive
-                        ? "border-[#16734f] bg-[#eef8f2]"
-                        : "border-[#e2e8f0] bg-white hover:bg-[#f8fafc]"
+                      ? "border-[#16734f] bg-[#eef8f2]"
+                      : "border-[#e2e8f0] bg-white hover:bg-[#f8fafc]"
                       }`}
                   >
                     <p className="truncate text-sm font-bold text-[#172b24]">
@@ -363,13 +367,16 @@ export function SuperAdminPublicationsWorkspace({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-base font-bold text-[#172b24]">Detail Publikasi Masjid</h2>
             {selected ? (
-              <Link
-                href={`/dashboard/mosques/${selected.id}`}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#e2e8f0] bg-white px-3 py-1.5 text-xs font-semibold text-[#064d36] transition-colors hover:bg-[#eaf5ef]"
+              <Button
+                type="button"
+                variant="outline"
+                color="primary"
+                size="sm"
+                leftIcon={ExternalLink}
+                onClick={() => router.push(`/dashboard/mosques/${selected.id}`)}
               >
-                <span>Lihat Profil</span>
-                <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-              </Link>
+                Lihat Profil
+              </Button>
             ) : null}
           </div>
 
@@ -448,11 +455,8 @@ export function SuperAdminPublicationsWorkspace({
                       {/* Left Column */}
                       <div className="flex min-w-0 flex-col justify-between gap-3 sm:col-span-7">
                         <div className="flex items-center gap-2.5">
-                          <div className="flex h-11 w-12 shrink-0 flex-col items-center justify-center rounded-lg bg-[#064d36] text-white">
-                            <span className="text-[8px] font-bold tracking-widest">LTM</span>
-                            <span className="font-display text-sm font-extrabold leading-none tracking-wider">
-                              NU
-                            </span>
+                          <div className="flex h-16 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#064d36]/20 bg-white p-0.5">
+                            <LtmnuLogo className="h-full w-full object-contain" />
                           </div>
                           <div className="h-9 w-0.5 shrink-0 bg-[#064d36]" aria-hidden="true" />
                           <div className="min-w-0">
@@ -463,7 +467,7 @@ export function SuperAdminPublicationsWorkspace({
                               KOTA TANGERANG
                             </p>
                             <p className="text-[8px] font-medium text-[#475569] uppercase">
-                              LEMBAGA TA&apos;MIR MASJID NAHDLATUL ULAMA
+                              LEMBAGA TAK&apos;MIR MASJID NAHDLATUL ULAMA
                             </p>
                           </div>
                         </div>
@@ -551,7 +555,7 @@ export function SuperAdminPublicationsWorkspace({
                               aria-hidden="true"
                               className="pointer-events-none absolute flex h-7 w-7 flex-col items-center justify-center rounded border border-white bg-[#064d36] text-[8px] font-extrabold text-white shadow-xs"
                             >
-                              NU
+                              <NahdlatulUlamaLogo className="h-full w-full text-white" />
                             </div>
                           </div>
                           <div className="w-full rounded-full bg-[#064d36] px-2.5 py-1 text-center">
@@ -567,7 +571,7 @@ export function SuperAdminPublicationsWorkspace({
                     </div>
 
                     <footer className="flex flex-wrap items-center justify-between gap-2 bg-[#064d36] px-4 py-2 text-[10px] font-medium text-white">
-                      <span className="italic">
+                      <span>
                         &ldquo;Bersama Takmir; Menjaga Tradisi, Menggerakkan Peradaban&rdquo;
                       </span>
                       <span className="font-semibold">www.ltmnukotatangerang.com</span>
@@ -582,54 +586,66 @@ export function SuperAdminPublicationsWorkspace({
                       Generate &amp; Kelola QR Code
                     </h4>
                     <div className="mt-3 flex flex-col gap-2">
-                      <button
+                      <Button
                         type="button"
+                        variant="filled"
+                        color="primary"
+                        size="sm"
+                        leftIcon={Download}
                         disabled={!qrDataUrl}
                         onClick={handleDownloadPng}
-                        className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-[#16734f] px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#064d36] disabled:cursor-not-allowed disabled:opacity-50"
+                        fullWidth
                       >
-                        <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>Unduh QR Code (PNG)</span>
-                      </button>
+                        Unduh QR Code (PNG)
+                      </Button>
 
-                      {selected.publicationStatus === "DISETUJUI" ? (
-                        <Link
-                          href={`/dashboard/qr-card?mosqueId=${selected.id}`}
-                          className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border border-[#e2e8f0] bg-white px-3 py-2 text-xs font-semibold text-[#172b24] transition-colors hover:bg-[#f1f5f9]"
-                        >
-                          <Printer className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>Unduh PDF / Cetak</span>
-                        </Link>
-                      ) : (
-                        <button
-                          type="button"
-                          disabled
-                          title="Tersedia setelah publikasi disetujui"
-                          className="inline-flex min-h-10 w-full cursor-not-allowed items-center justify-center gap-2 rounded-xl border border-[#e2e8f0] bg-white px-3 py-2 text-xs font-semibold text-[#94a3b8]"
-                        >
-                          <Printer className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>Unduh PDF / Cetak</span>
-                        </button>
-                      )}
-
-                      <button
+                      <Button
                         type="button"
-                        onClick={() => void handleCopyProfileLink()}
-                        className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border border-[#e2e8f0] bg-white px-3 py-2 text-xs font-semibold text-[#172b24] transition-colors hover:bg-[#f1f5f9]"
+                        variant="outline"
+                        color="secondary"
+                        size="sm"
+                        leftIcon={Printer}
+                        disabled={!isApproved}
+                        title={
+                          !isApproved ? "Tersedia setelah publikasi disetujui" : undefined
+                        }
+                        onClick={() =>
+                          router.push(`/dashboard/qr-card?mosqueId=${selected.id}`)
+                        }
+                        fullWidth
                       >
-                        <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>Salin Tautan Profil</span>
-                      </button>
+                        Unduh PDF / Cetak
+                      </Button>
 
-                      <a
-                        href={`https://wa.me/?text=${shareText}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border border-[#e2e8f0] bg-white px-3 py-2 text-xs font-semibold text-[#172b24] transition-colors hover:bg-[#f1f5f9]"
+                      <Button
+                        type="button"
+                        variant="outline"
+                        color="secondary"
+                        size="sm"
+                        leftIcon={Copy}
+                        onClick={() => void handleCopyProfileLink()}
+                        fullWidth
                       >
-                        <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>Bagikan ke WhatsApp</span>
-                      </a>
+                        Salin Tautan Profil
+                      </Button>
+
+                      <Button
+                        type="button"
+                        variant="outline"
+                        color="secondary"
+                        size="sm"
+                        leftIcon={Share2}
+                        onClick={() =>
+                          window.open(
+                            `https://wa.me/?text=${shareText}`,
+                            "_blank",
+                            "noopener,noreferrer",
+                          )
+                        }
+                        fullWidth
+                      >
+                        Bagikan ke WhatsApp
+                      </Button>
                     </div>
                   </div>
 

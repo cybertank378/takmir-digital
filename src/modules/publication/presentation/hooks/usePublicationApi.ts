@@ -22,6 +22,25 @@ interface ApiEnvelope<T> {
     readonly error?: ApiErrorPayload;
 }
 
+interface MosqueListItemRaw {
+    readonly id: string;
+    readonly ltmnuCode: string;
+    readonly name: string;
+    readonly publicationStatus?: string;
+    readonly district?: { readonly name?: string };
+}
+
+type MosqueListPayload =
+    | readonly MosqueListItemRaw[]
+    | { readonly items?: readonly MosqueListItemRaw[] };
+
+export interface EligibleMosqueDTO {
+    readonly id: string;
+    readonly ltmnuCode: string;
+    readonly name: string;
+    readonly districtName?: string;
+}
+
 export interface SubmitPublicationInput {
     readonly mosqueId: string;
     readonly chronology: string;
@@ -122,7 +141,11 @@ export function usePublicationApi() {
         useState<PublicationPaginationMeta>(INITIAL_PAGINATION);
     const [selectedPublication, setSelectedPublication] =
         useState<PublicationResponseDTO | null>(null);
+    const [eligibleMosques, setEligibleMosques] = useState<
+        readonly EligibleMosqueDTO[]
+    >([]);
     const [isLoading, setIsLoading] = useState(false);
+    const [isLoadingMosques, setIsLoadingMosques] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
@@ -132,6 +155,66 @@ export function usePublicationApi() {
 
     const resetSelectedPublication = useCallback(() => {
         setSelectedPublication(null);
+    }, []);
+
+    const fetchEligibleMosques = useCallback(async (): Promise<
+        readonly EligibleMosqueDTO[]
+    > => {
+        setIsLoadingMosques(true);
+        setError(null);
+        try {
+            const response = await fetch(
+                "/api/mosques?verificationStatus=TERVERIFIKASI&limit=100",
+                {
+                    method: "GET",
+                    credentials: "same-origin",
+                },
+            );
+
+            let payload: ApiEnvelope<MosqueListPayload> | null = null;
+            try {
+                payload = (await response.json()) as ApiEnvelope<MosqueListPayload>;
+            } catch {
+                payload = null;
+            }
+
+            if (!isEnvelopeSuccessful(response.ok, payload)) {
+                setError(
+                    extractApiErrorMessage(
+                        payload,
+                        "Gagal memuat daftar masjid terverifikasi.",
+                    ),
+                );
+                return [];
+            }
+
+            const rawList = Array.isArray(payload.data)
+                ? payload.data
+                : "items" in payload.data && Array.isArray(payload.data.items)
+                    ? payload.data.items
+                    : [];
+
+            const mapped: EligibleMosqueDTO[] = rawList
+                .filter((m) => m.publicationStatus !== "DISETUJUI")
+                .map((m) => ({
+                    id: m.id,
+                    ltmnuCode: m.ltmnuCode,
+                    name: m.name,
+                    districtName: m.district?.name,
+                }));
+
+            setEligibleMosques(mapped);
+            return mapped;
+        } catch (err) {
+            setError(
+                err instanceof Error
+                    ? err.message
+                    : "Terjadi kesalahan jaringan saat memuat daftar masjid.",
+            );
+            return [];
+        } finally {
+            setIsLoadingMosques(false);
+        }
     }, []);
 
     const fetchPublications = useCallback(
@@ -398,11 +481,14 @@ export function usePublicationApi() {
         publications,
         pagination,
         selectedPublication,
+        eligibleMosques,
         isLoading,
+        isLoadingMosques,
         isSubmitting,
         error,
         clearError,
         resetSelectedPublication,
+        fetchEligibleMosques,
         fetchPublications,
         fetchPublicationById,
         submitPublication,
