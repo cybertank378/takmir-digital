@@ -15,7 +15,7 @@ import { Badge } from "@/shared-ui/components/Badge";
 import { Button } from "@/shared-ui/components/Button";
 import { Card } from "@/shared-ui/components/Card";
 import { SelectField } from "@/shared-ui/components/SelectField";
-import { TextInput } from "@/shared-ui/components/TextInput";
+import TextField from "@/shared-ui/components/TextField";
 
 const PublicLeafletMap = dynamic(
   () => import("@/sections/portal/organisms/PublicLeafletMap").then((mod) => mod.PublicLeafletMap),
@@ -270,7 +270,7 @@ export function PublicPortalWorkspace({ dashboard, initialDirectory }: PublicPor
           >
             <div className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-3">
               <div className="relative">
-                <TextInput
+                <TextField
                   label="Cari Masjid / Alamat"
                   placeholder="Nama masjid, kode LTMNU, kelurahan..."
                   value={search}

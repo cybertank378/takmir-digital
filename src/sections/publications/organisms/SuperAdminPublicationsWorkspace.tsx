@@ -24,7 +24,10 @@ import { useEffect, useMemo, useState } from "react";
 import type { AdminMosqueSummaryDTO } from "@/modules/mosques/domain/interfaces/MosqueVerificationRepositoryPort";
 import { useMosquesApi } from "@/modules/mosques/presentation/hooks/useMosquesApi";
 import { Button } from "@/shared-ui/components/Button";
-import { ModalDialog } from "@/shared-ui/components/ModalDialog";
+import { Modal } from "@/shared-ui/components/Modal";
+import SearchField from "@/shared-ui/components/SearchField";
+import { SelectField } from "@/shared-ui/components/SelectField";
+import TextAreaField from "@/shared-ui/components/TextAreaField";
 import { showErrorToast, showSuccessToast } from "@/shared-ui/components/Toast";
 
 interface SuperAdminPublicationsWorkspaceProps {
@@ -294,26 +297,26 @@ export function SuperAdminPublicationsWorkspace({
           <h2 className="text-base font-bold text-[#172b24]">Daftar Masjid Menunggu Publikasi</h2>
 
           <div className="mt-3 flex flex-col gap-2.5 sm:flex-row">
-            <input
-              type="search"
-              aria-label="Cari nama masjid atau ID"
+            <SearchField
               placeholder="Cari nama masjid atau ID..."
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="min-h-10 flex-1 rounded-xl border border-[#e2e8f0] bg-white px-3 py-2 text-xs text-[#172b24] placeholder:text-[#94a3b8] focus:border-[#16734f] focus:outline-none"
+              onChange={setSearch}
+              size="sm"
+              className="flex-1"
             />
-            <select
+            <SelectField
               aria-label="Filter status publikasi"
+              size="sm"
               value={pubFilter}
               onChange={(e) => setPubFilter(e.target.value)}
-              className="min-h-10 rounded-xl border border-[#e2e8f0] bg-white px-3 py-2 text-xs font-medium text-[#172b24] focus:border-[#16734f] focus:outline-none"
-            >
-              <option value="ALL">Semua Status</option>
-              <option value="MENUNGGU_PERSETUJUAN">Menunggu Publikasi</option>
-              <option value="DISETUJUI">Disetujui</option>
-              <option value="DITOLAK">Ditolak</option>
-              <option value="BELUM_DIAJUKAN">Belum Diajukan</option>
-            </select>
+              options={[
+                { value: "ALL", label: "Semua Status" },
+                { value: "MENUNGGU_PERSETUJUAN", label: "Menunggu Publikasi" },
+                { value: "DISETUJUI", label: "Disetujui" },
+                { value: "DITOLAK", label: "Ditolak" },
+                { value: "BELUM_DIAJUKAN", label: "Belum Diajukan" },
+              ]}
+            />
           </div>
 
           <div className="mt-4 max-h-[580px] space-y-2.5 overflow-y-auto pr-1">
@@ -641,33 +644,37 @@ export function SuperAdminPublicationsWorkspace({
 
               {/* Keputusan Publikasi */}
               <div className="rounded-xl border border-[#e2e8f0] bg-white p-4">
-                <h4 className="text-sm font-bold text-[#172b24]">Keputusan Publikasi</h4>
-                <textarea
+                <h4 className="mb-2 text-sm font-bold text-[#172b24]">Keputusan Publikasi</h4>
+                <TextAreaField
                   aria-label="Catatan keputusan publikasi"
                   rows={2}
+                  size="sm"
                   placeholder="Tuliskan catatan persetujuan atau alasan penolakan publikasi (wajib minimal 5 karakter)..."
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
-                  className="mt-2.5 w-full rounded-xl border border-[#e2e8f0] bg-[#f8fafc] px-3 py-2 text-xs text-[#172b24] placeholder:text-[#94a3b8] focus:border-[#16734f] focus:bg-white focus:outline-none"
                 />
 
                 <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                  <button
+                  <Button
                     type="button"
+                    variant="filled"
+                    color="primary"
+                    leftIcon={Check}
                     onClick={() => handleOpenModal("DISETUJUI")}
-                    className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-[#16734f] px-4 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#064d36]"
+                    fullWidth
                   >
-                    <Check className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-                    <span>Setujui &amp; Publikasikan</span>
-                  </button>
-                  <button
+                    Setujui &amp; Publikasikan
+                  </Button>
+                  <Button
                     type="button"
+                    variant="label"
+                    color="error"
+                    leftIcon={X}
                     onClick={() => handleOpenModal("DITOLAK")}
-                    className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-[#fecaca] bg-[#fef2f2] px-4 py-2 text-xs font-semibold text-[#dc2626] transition-colors hover:bg-[#fee2e2]"
+                    fullWidth
                   >
-                    <X className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-                    <span>Tolak Publikasi</span>
-                  </button>
+                    Tolak Publikasi
+                  </Button>
                 </div>
               </div>
             </div>
@@ -679,8 +686,8 @@ export function SuperAdminPublicationsWorkspace({
         </section>
       </div>
 
-      <ModalDialog
-        isOpen={pendingDecision !== null}
+      <Modal
+        open={pendingDecision !== null}
         title={
           pendingDecision === "DISETUJUI"
             ? "Konfirmasi Publikasi Masjid"
@@ -689,31 +696,18 @@ export function SuperAdminPublicationsWorkspace({
         onClose={() => {
           if (!isSubmitting) setPendingDecision(null);
         }}
-        footer={
-          <div className="flex items-center justify-end gap-2">
-            <Button
-              variant="outline"
-              disabled={isSubmitting}
-              onClick={() => setPendingDecision(null)}
-            >
-              Batal
-            </Button>
-            <Button
-              variant={pendingDecision === "DISETUJUI" ? "primary" : "danger"}
-              isLoading={isSubmitting}
-              onClick={() => void handleConfirm()}
-            >
-              Ya, Simpan Keputusan
-            </Button>
-          </div>
-        }
+        onSubmit={() => void handleConfirm()}
+        submitText="Ya, Simpan Keputusan"
+        submitColor={pendingDecision === "DISETUJUI" ? "primary" : "error"}
+        submitLoading={isSubmitting}
+        cancelText="Batal"
       >
         <p className="text-sm text-[#172b24]">
           {pendingDecision === "DISETUJUI"
             ? `Profil ${selected?.name ?? ""} akan ditandai DISETUJUI untuk tampil pada direktori publik TakmirDigital dan Kartu QR Code akan diterbitkan.`
             : `Publikasi untuk ${selected?.name ?? ""} akan ditolak dan dicatat di Audit Log.`}
         </p>
-      </ModalDialog>
+      </Modal>
     </div>
   );
 }

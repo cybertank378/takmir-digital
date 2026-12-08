@@ -5,8 +5,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import { useAuthApi } from "@/modules/auth/presentation/hooks/useAuthApi";
 import { AuthShellCard } from "@/sections/auth/organisms/AuthShellCard";
-import { Button } from "@/shared-ui/components/Button";
-import { TextInput } from "@/shared-ui/components/TextInput";
+import Button from "@/shared-ui/components/Button";
+import TextField from "@/shared-ui/components/TextField";
 
 export function ResetPasswordForm() {
   const authApi = useAuthApi();
@@ -68,7 +68,7 @@ export function ResetPasswordForm() {
           </div>
         ) : null}
 
-        <TextInput
+        <TextField
           label="Email Terdaftar"
           type="email"
           required
@@ -76,7 +76,7 @@ export function ResetPasswordForm() {
           onChange={(e) => setEmail(e.target.value)}
         />
 
-        <TextInput
+        <TextField
           label="Kode OTP (6 Digit)"
           type="text"
           inputMode="numeric"
@@ -86,29 +86,26 @@ export function ResetPasswordForm() {
           onChange={(e) => setOtp(e.target.value)}
         />
 
-        <TextInput
+        <TextField
           label="Password Baru"
           type="password"
           required
+          enablePasswordToggle
           placeholder="Minimal 12 karakter"
           value={newPassword}
           onChange={(e) => setNewPassword(e.target.value)}
         />
 
-        <TextInput
+        <TextField
           label="Konfirmasi Password Baru"
           type="password"
           required
+          enablePasswordToggle
           value={confirmPassword}
           onChange={(e) => setConfirmPassword(e.target.value)}
         />
 
-        <Button
-          type="submit"
-          isLoading={isSubmitting}
-          leftIcon={<KeyRound className="h-4 w-4" strokeWidth={1.75} />}
-          className="w-full"
-        >
+        <Button type="submit" loading={isSubmitting} leftIcon={KeyRound} fullWidth>
           Simpan Password Baru
         </Button>
       </form>

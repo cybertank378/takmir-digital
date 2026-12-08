@@ -1,51 +1,46 @@
-import type { ReactNode } from "react";
+import clsx from "clsx";
+import type React from "react";
 
-export interface CardProps {
-  readonly title?: string;
-  readonly subtitle?: string;
-  readonly headerAction?: ReactNode;
-  readonly footer?: ReactNode;
-  readonly children: ReactNode;
-  readonly className?: string;
-  readonly elevated?: boolean;
+interface Props {
+  children: React.ReactNode;
+  title?: string;
+  subtitle?: string;
+  headerAction?: React.ReactNode;
+  footer?: React.ReactNode;
+  elevated?: boolean;
+  className?: string;
 }
 
 export function Card({
+  children,
   title,
   subtitle,
   headerAction,
   footer,
-  children,
-  className = "",
   elevated = false,
-}: CardProps) {
-  const hasHeader = Boolean(title || subtitle || headerAction);
-
+  className,
+}: Props) {
   return (
-    <section
-      className={`rounded-xl border border-[#e2e8f0] bg-white transition-colors ${
-        elevated ? "shadow-sm" : ""
-      } ${className}`.trim()}
+    <div
+      className={clsx(
+        "rounded-2xl border border-slate-100 bg-white p-6",
+        elevated ? "shadow-md" : "shadow-sm",
+        className,
+      )}
     >
-      {hasHeader ? (
-        <header className="flex flex-wrap items-start justify-between gap-3 border-b border-[#e2e8f0] px-5 py-4">
+      {title || subtitle || headerAction ? (
+        <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
           <div>
-            {title ? (
-              <h2 className="font-display text-base font-semibold tracking-tight text-[#172b24]">
-                {title}
-              </h2>
-            ) : null}
+            {title ? <h2 className="text-lg font-bold text-[#172b24]">{title}</h2> : null}
             {subtitle ? <p className="mt-0.5 text-sm text-[#64748b]">{subtitle}</p> : null}
           </div>
-          {headerAction ? <div>{headerAction}</div> : null}
-        </header>
+          {headerAction ? <div className="shrink-0">{headerAction}</div> : null}
+        </div>
       ) : null}
-      <div className="p-5">{children}</div>
-      {footer ? (
-        <footer className="rounded-b-xl border-t border-[#e2e8f0] bg-[#f4f7f5]/70 px-5 py-3">
-          {footer}
-        </footer>
-      ) : null}
-    </section>
+      {children}
+      {footer ? <div className="mt-4 border-t border-slate-100 pt-4">{footer}</div> : null}
+    </div>
   );
 }
+
+export default Card;

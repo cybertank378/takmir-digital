@@ -10,10 +10,12 @@ import {
 } from "@/modules/takmirs/domain/types/TakmirTypes";
 import { useTakmirsApi } from "@/modules/takmirs/presentation/hooks/useTakmirsApi";
 import { Button } from "@/shared-ui/components/Button";
-import { ModalDialog } from "@/shared-ui/components/ModalDialog";
+import Checkbox from "@/shared-ui/components/Checkbox";
+import { Modal } from "@/shared-ui/components/Modal";
+import Radio from "@/shared-ui/components/Radio";
 import { SelectField } from "@/shared-ui/components/SelectField";
-import { TextArea } from "@/shared-ui/components/TextArea";
-import { TextInput } from "@/shared-ui/components/TextInput";
+import TextAreaField from "@/shared-ui/components/TextAreaField";
+import TextField from "@/shared-ui/components/TextField";
 
 export interface TakmirReferenceLists {
   readonly lastEducation: readonly string[];
@@ -533,7 +535,7 @@ export function TakmirManagerView({
             <div className="mb-4 rounded-xl border border-[#e2e8f0] p-4 sm:p-5">
               <h3 className="mb-4 text-[15px] font-bold text-[#244c39]">A. Data Pribadi</h3>
               <div className="space-y-4">
-                <TextInput
+                <TextField
                   label="Nama Lengkap"
                   required
                   placeholder="Masukkan nama lengkap"
@@ -552,7 +554,7 @@ export function TakmirManagerView({
                       { value: "Perempuan", label: "Perempuan" },
                     ]}
                   />
-                  <TextInput
+                  <TextField
                     label="Tempat Lahir"
                     placeholder="Kota/kabupaten kelahiran"
                     value={birthPlace}
@@ -561,7 +563,7 @@ export function TakmirManagerView({
                 </div>
 
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <TextInput
+                  <TextField
                     label="Tanggal Lahir"
                     type="date"
                     value={birthDate}
@@ -581,31 +583,23 @@ export function TakmirManagerView({
                     Pendidikan Pesantren
                   </span>
                   <div className="flex flex-wrap gap-5 py-1">
-                    <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-[#334155]">
-                      <input
-                        type="radio"
-                        name="pesantrenEducation"
-                        checked={pesantrenEducation}
-                        onChange={() => setPesantrenEducation(true)}
-                        className="accent-[#16734f]"
-                      />
-                      <span>Pernah</span>
-                    </label>
-                    <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-[#334155]">
-                      <input
-                        type="radio"
-                        name="pesantrenEducation"
-                        checked={!pesantrenEducation}
-                        onChange={() => setPesantrenEducation(false)}
-                        className="accent-[#16734f]"
-                      />
-                      <span>Tidak pernah</span>
-                    </label>
+                    <Radio
+                      label="Pernah"
+                      name="pesantrenEducation"
+                      checked={pesantrenEducation}
+                      onChange={() => setPesantrenEducation(true)}
+                    />
+                    <Radio
+                      label="Tidak pernah"
+                      name="pesantrenEducation"
+                      checked={!pesantrenEducation}
+                      onChange={() => setPesantrenEducation(false)}
+                    />
                   </div>
                 </div>
 
                 {pesantrenEducation ? (
-                  <TextInput
+                  <TextField
                     label="Nama Pesantren"
                     placeholder="Masukkan nama pesantren"
                     value={pesantrenName}
@@ -614,14 +608,14 @@ export function TakmirManagerView({
                 ) : null}
 
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <TextInput
+                  <TextField
                     label="Nomor Kontak / WhatsApp"
                     required
                     placeholder="08xxxxxxxxxx"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                   />
-                  <TextInput
+                  <TextField
                     label="Alamat"
                     placeholder="Alamat domisili"
                     value={address}
@@ -652,23 +646,21 @@ export function TakmirManagerView({
                   </span>
                   <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
                     {bidangOptions.map((b) => (
-                      <label
+                      <div
                         key={b}
-                        className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-[#e2e8f0] px-3 text-xs text-[#334155] transition-colors hover:bg-slate-50"
+                        className="flex min-h-11 items-center rounded-lg border border-[#e2e8f0] px-3 text-xs text-[#334155] transition-colors hover:bg-slate-50"
                       >
-                        <input
-                          type="checkbox"
+                        <Checkbox
+                          label={b}
                           checked={bidang.includes(b)}
                           onChange={() => setBidang((prev) => toggleItem(prev, b))}
-                          className="accent-[#16734f]"
                         />
-                        <span>{b}</span>
-                      </label>
+                      </div>
                     ))}
                   </div>
                 </div>
 
-                <TextArea
+                <TextAreaField
                   label="Tugas Tambahan"
                   rows={3}
                   placeholder="Tuliskan amanah atau tugas tambahan (jika ada)"
@@ -677,7 +669,7 @@ export function TakmirManagerView({
                 />
 
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <TextInput
+                  <TextField
                     label="Masa Khidmat"
                     placeholder="Contoh: 2026-2031"
                     value={servicePeriod}
@@ -700,18 +692,16 @@ export function TakmirManagerView({
                   </span>
                   <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
                     {competencyOptions.map((c) => (
-                      <label
+                      <div
                         key={c}
-                        className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-[#e2e8f0] px-3 text-xs text-[#334155] transition-colors hover:bg-slate-50"
+                        className="flex min-h-11 items-center rounded-lg border border-[#e2e8f0] px-3 text-xs text-[#334155] transition-colors hover:bg-slate-50"
                       >
-                        <input
-                          type="checkbox"
+                        <Checkbox
+                          label={c}
                           checked={competencies.includes(c)}
                           onChange={() => setCompetencies((prev) => toggleItem(prev, c))}
-                          className="accent-[#16734f]"
                         />
-                        <span>{c}</span>
-                      </label>
+                      </div>
                     ))}
                   </div>
                 </div>
@@ -728,7 +718,7 @@ export function TakmirManagerView({
                     Batal
                   </Button>
                 ) : null}
-                <Button type="submit" isLoading={isSaving}>
+                <Button type="submit" loading={isSaving}>
                   {editingTakmir ? "Simpan Perubahan" : "Simpan Data Takmir"}
                 </Button>
               </div>
@@ -901,14 +891,14 @@ export function TakmirManagerView({
                   </div>
 
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <TextInput
+                    <TextField
                       label="Jabatan"
                       required
                       placeholder="Contoh: Ketua, Sekretaris, Anggota"
                       value={amanahPosition}
                       onChange={(e) => setAmanahPosition(e.target.value)}
                     />
-                    <TextInput
+                    <TextField
                       label="Masa Khidmat"
                       placeholder="Contoh: 2026-2031"
                       value={amanahPeriod}
@@ -916,7 +906,7 @@ export function TakmirManagerView({
                     />
                   </div>
 
-                  <TextArea
+                  <TextAreaField
                     label="Keterangan (opsional)"
                     rows={3}
                     placeholder="Keterangan tambahan"
@@ -933,7 +923,7 @@ export function TakmirManagerView({
               </span>
               <Button
                 type="submit"
-                isLoading={isSaving}
+                loading={isSaving}
                 leftIcon={<Plus className="h-4 w-4" strokeWidth={1.75} />}
               >
                 Tambah Amanah
@@ -992,48 +982,38 @@ export function TakmirManagerView({
       )}
 
       {/* Modal Konfirmasi Hapus Takmir */}
-      <ModalDialog
-        isOpen={Boolean(deletingTakmir)}
+      <Modal
+        open={Boolean(deletingTakmir)}
         title="Konfirmasi Hapus Takmir"
         onClose={() => setDeletingTakmir(null)}
-        footer={
-          <>
-            <Button variant="outline" onClick={() => setDeletingTakmir(null)}>
-              Batal
-            </Button>
-            <Button variant="danger" isLoading={isSaving} onClick={handleConfirmDeleteTakmir}>
-              Ya, Hapus Takmir
-            </Button>
-          </>
-        }
+        onSubmit={handleConfirmDeleteTakmir}
+        submitText="Ya, Hapus Takmir"
+        submitColor="error"
+        submitLoading={isSaving}
+        cancelText="Batal"
       >
         <p>
           Apakah Anda yakin ingin menghapus data pengurus{" "}
           <strong>{deletingTakmir?.fullName}</strong>?
         </p>
-      </ModalDialog>
+      </Modal>
 
       {/* Modal Konfirmasi Hapus Amanah NU */}
-      <ModalDialog
-        isOpen={Boolean(deletingAmanah)}
+      <Modal
+        open={Boolean(deletingAmanah)}
         title="Konfirmasi Hapus Amanah NU"
         onClose={() => setDeletingAmanah(null)}
-        footer={
-          <>
-            <Button variant="outline" onClick={() => setDeletingAmanah(null)}>
-              Batal
-            </Button>
-            <Button variant="danger" isLoading={isSaving} onClick={handleConfirmDeleteAmanah}>
-              Ya, Hapus Amanah
-            </Button>
-          </>
-        }
+        onSubmit={handleConfirmDeleteAmanah}
+        submitText="Ya, Hapus Amanah"
+        submitColor="error"
+        submitLoading={isSaving}
+        cancelText="Batal"
       >
         <p>
           Apakah Anda yakin ingin menghapus amanah <strong>{deletingAmanah?.orgName}</strong> milik{" "}
           <strong>{deletingAmanah?.takmirName}</strong>?
         </p>
-      </ModalDialog>
+      </Modal>
     </div>
   );
 }

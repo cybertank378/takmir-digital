@@ -1,4 +1,3 @@
-import { ExportPublicDirectoryCsvUseCase } from "@/modules/portal/application/usecases/ExportPublicDirectoryCsvUseCase";
 import { GetPublicDashboardUseCase } from "@/modules/portal/application/usecases/GetPublicDashboardUseCase";
 import { GetPublicDirectoryUseCase } from "@/modules/portal/application/usecases/GetPublicDirectoryUseCase";
 import { GetPublicRegionsUseCase } from "@/modules/portal/application/usecases/GetPublicRegionsUseCase";

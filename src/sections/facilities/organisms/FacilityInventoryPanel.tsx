@@ -17,10 +17,10 @@ import type {
   FacilitySummaryDTO,
 } from "@/modules/facilities/domain/types/FacilityTypes";
 import { useFacilitiesApi } from "@/modules/facilities/presentation/hooks/useFacilitiesApi";
-import { Button } from "@/shared-ui/components/Button";
-import { ModalDialog } from "@/shared-ui/components/ModalDialog";
+import Button from "@/shared-ui/components/Button";
+import { Modal } from "@/shared-ui/components/Modal";
 import { SelectField } from "@/shared-ui/components/SelectField";
-import { TextInput } from "@/shared-ui/components/TextInput";
+import TextField from "@/shared-ui/components/TextField";
 
 interface FacilityInventoryPanelProps {
   readonly mosqueId: string;
@@ -253,19 +253,16 @@ export function FacilityInventoryPanel({
         {items.length === 0 ? (
           <Button
             type="button"
-            variant="secondary"
-            isLoading={isBusy}
+            variant="label"
+            color="secondary"
+            loading={isBusy}
             onClick={handleInitializeDefaults}
-            leftIcon={<ListPlus className="h-4 w-4" strokeWidth={1.75} />}
+            leftIcon={ListPlus}
           >
             Inisialisasi 56 Fasilitas Bawaan
           </Button>
         ) : null}
-        <Button
-          type="button"
-          onClick={handleStartAdd}
-          leftIcon={<Plus className="h-4 w-4" strokeWidth={1.75} />}
-        >
+        <Button type="button" onClick={handleStartAdd} leftIcon={Plus}>
           Tambah Data Fasilitas
         </Button>
       </div>
@@ -309,7 +306,7 @@ export function FacilityInventoryPanel({
               onChange={(e) => setCategory(e.target.value)}
               options={FACILITY_CATEGORIES.map((c) => ({ value: c, label: c }))}
             />
-            <TextInput
+            <TextField
               label="Nama Fasilitas"
               required
               placeholder="Contoh: Lemari penyimpanan"
@@ -326,7 +323,7 @@ export function FacilityInventoryPanel({
               onChange={(e) => setUnit(e.target.value)}
               options={UNIT_OPTIONS}
             />
-            <TextInput
+            <TextField
               label="Jumlah"
               type="number"
               required
@@ -343,11 +340,11 @@ export function FacilityInventoryPanel({
           <span className="text-xs text-[#64748b]">Kolom bertanda * wajib diisi.</span>
           <div className="flex flex-wrap gap-2">
             {editingItem ? (
-              <Button type="button" variant="secondary" onClick={resetForm}>
+              <Button type="button" variant="label" color="secondary" onClick={resetForm}>
                 Batal
               </Button>
             ) : null}
-            <Button type="submit" isLoading={isBusy}>
+            <Button type="submit" loading={isBusy}>
               {editingItem ? "Simpan Perubahan" : "Simpan Data Fasilitas"}
             </Button>
           </div>
@@ -363,46 +360,40 @@ export function FacilityInventoryPanel({
 
         {/* Tab Kategori Scrollable */}
         <div className="mb-3 flex gap-2 overflow-x-auto pb-2">
-          <button
+          <Button
             type="button"
+            size="sm"
+            variant={selectedCategory === "" ? "label" : "outline"}
+            color={selectedCategory === "" ? "primary" : "secondary"}
             onClick={() => setSelectedCategory("")}
-            className={`min-h-11 shrink-0 rounded-full border px-3.5 py-2 text-xs font-bold transition-colors ${
-              selectedCategory === ""
-                ? "border-[#16734f] bg-[#eaf5ef] text-[#16734f]"
-                : "border-[#e2e8f0] bg-white text-[#475569] hover:bg-slate-50"
-            }`}
+            className="shrink-0 rounded-full"
           >
             Semua Fasilitas
-          </button>
+          </Button>
           {FACILITY_CATEGORIES.map((cat) => (
-            <button
+            <Button
               key={cat}
               type="button"
+              size="sm"
+              variant={selectedCategory === cat ? "label" : "outline"}
+              color={selectedCategory === cat ? "primary" : "secondary"}
               onClick={() => setSelectedCategory(cat)}
-              className={`min-h-11 shrink-0 rounded-full border px-3.5 py-2 text-xs font-bold transition-colors ${
-                selectedCategory === cat
-                  ? "border-[#16734f] bg-[#eaf5ef] text-[#16734f]"
-                  : "border-[#e2e8f0] bg-white text-[#475569] hover:bg-slate-50"
-              }`}
+              className="shrink-0 rounded-full"
             >
               {cat}
-            </button>
+            </Button>
           ))}
         </div>
 
         {/* Toolbar Pencarian & Filter Satuan */}
         <div className="mb-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <div className="relative sm:col-span-2">
-            <TextInput
+          <div className="sm:col-span-2">
+            <TextField
               label="Cari Fasilitas"
               placeholder="Cari nama fasilitas..."
+              leftIcon={Search}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-            />
-            <Search
-              className="pointer-events-none absolute right-3 bottom-3 h-4 w-4 text-[#64748b]"
-              strokeWidth={1.75}
-              aria-hidden="true"
             />
           </div>
           <SelectField
@@ -440,17 +431,19 @@ export function FacilityInventoryPanel({
                   <div className="flex w-full shrink-0 justify-end gap-2 sm:w-auto">
                     <Button
                       type="button"
-                      variant="secondary"
+                      variant="label"
+                      color="secondary"
                       onClick={() => handleEditItem(item)}
-                      leftIcon={<Pencil className="h-3.5 w-3.5" strokeWidth={1.75} />}
+                      leftIcon={Pencil}
                     >
                       Edit
                     </Button>
                     <Button
                       type="button"
-                      variant="danger"
+                      variant="filled"
+                      color="error"
                       onClick={() => setDeletingItem(item)}
-                      leftIcon={<Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} />}
+                      leftIcon={Trash2}
                     >
                       Hapus
                     </Button>
@@ -463,25 +456,20 @@ export function FacilityInventoryPanel({
       </div>
 
       {/* Modal Konfirmasi Hapus */}
-      <ModalDialog
-        isOpen={Boolean(deletingItem)}
+      <Modal
+        open={Boolean(deletingItem)}
         title="Konfirmasi Hapus Fasilitas"
         onClose={() => setDeletingItem(null)}
-        footer={
-          <>
-            <Button variant="outline" onClick={() => setDeletingItem(null)}>
-              Batal
-            </Button>
-            <Button variant="danger" isLoading={isBusy} onClick={handleConfirmDelete}>
-              Ya, Hapus Fasilitas
-            </Button>
-          </>
-        }
+        onSubmit={handleConfirmDelete}
+        submitText="Ya, Hapus Fasilitas"
+        submitColor="error"
+        submitLoading={isBusy}
+        cancelText="Batal"
       >
         <p>
           Apakah Anda yakin ingin menghapus fasilitas <strong>{deletingItem?.name}</strong>?
         </p>
-      </ModalDialog>
+      </Modal>
     </div>
   );
 }

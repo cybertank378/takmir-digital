@@ -17,6 +17,10 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import type { AdminMosqueSummaryDTO } from "@/modules/mosques/domain/interfaces/MosqueVerificationRepositoryPort";
 import { useMosquesApi } from "@/modules/mosques/presentation/hooks/useMosquesApi";
+import Button from "@/shared-ui/components/Button";
+import SearchField from "@/shared-ui/components/SearchField";
+import { SelectField } from "@/shared-ui/components/SelectField";
+import TextAreaField from "@/shared-ui/components/TextAreaField";
 
 interface AdminMosqueVerificationWorkspaceProps {
   readonly initialMosques: readonly AdminMosqueSummaryDTO[];
@@ -288,26 +292,26 @@ export function AdminMosqueVerificationWorkspace({
           <h2 className="text-base font-bold text-[#172b24]">Daftar Pendaftaran Masjid</h2>
 
           <div className="mt-3 flex flex-col gap-2.5 sm:flex-row">
-            <input
-              type="search"
-              aria-label="Cari nama masjid atau ID"
+            <SearchField
               placeholder="Cari nama masjid atau ID..."
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="min-h-10 flex-1 rounded-xl border border-[#e2e8f0] bg-white px-3 py-2 text-xs text-[#172b24] placeholder:text-[#94a3b8] focus:border-[#16734f] focus:outline-none"
+              onChange={setSearch}
+              size="sm"
+              className="flex-1"
             />
-            <select
+            <SelectField
               aria-label="Filter status pendaftaran"
+              size="sm"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as StatusFilterValue)}
-              className="min-h-10 rounded-xl border border-[#e2e8f0] bg-white px-3 py-2 text-xs font-medium text-[#172b24] focus:border-[#16734f] focus:outline-none"
-            >
-              <option value="ALL">Semua Status</option>
-              <option value="MENUNGGU_VERIFIKASI">Menunggu Verifikasi</option>
-              <option value="PERLU_REVISI">Perlu Perbaikan</option>
-              <option value="TERVERIFIKASI">Terverifikasi</option>
-              <option value="DITOLAK">Ditolak</option>
-            </select>
+              options={[
+                { value: "ALL", label: "Semua Status" },
+                { value: "MENUNGGU_VERIFIKASI", label: "Menunggu Verifikasi" },
+                { value: "PERLU_REVISI", label: "Perlu Perbaikan" },
+                { value: "TERVERIFIKASI", label: "Terverifikasi" },
+                { value: "DITOLAK", label: "Ditolak" },
+              ]}
+            />
           </div>
 
           <div className="mt-4 max-h-[520px] flex-1 space-y-2.5 overflow-y-auto pr-1">
@@ -642,45 +646,46 @@ export function AdminMosqueVerificationWorkspace({
                   <p className="text-xs text-[#64748b]">
                     Mulai pemeriksaan berkas sebelum memberikan rekomendasi verifikasi.
                   </p>
-                  <button
+                  <Button
                     type="button"
-                    disabled={mosquesApi.isSubmitting}
+                    loading={mosquesApi.isSubmitting}
+                    leftIcon={Play}
                     onClick={() => void handleStartReview()}
-                    className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#16734f] px-4 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#064d36] disabled:opacity-50"
                   >
-                    <Play className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Mulai Pemeriksaan</span>
-                  </button>
+                    Mulai Pemeriksaan
+                  </Button>
                 </div>
               ) : selected.verificationStatus === "DALAM_PEMERIKSAAN" ? (
                 <div className="space-y-3 border-t border-[#e2e8f0] pt-4">
-                  <textarea
+                  <TextAreaField
                     aria-label="Catatan pemeriksaan Admin LTMNU"
                     rows={2}
+                    size="sm"
                     placeholder="Catatan pemeriksaan (opsional untuk rekomendasi, wajib minimal 5 karakter jika dikembalikan untuk perbaikan)..."
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
-                    className="w-full rounded-xl border border-[#e2e8f0] bg-[#f8fafc] px-3 py-2 text-xs text-[#172b24] placeholder:text-[#94a3b8] focus:border-[#16734f] focus:bg-white focus:outline-none"
                   />
                   <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                    <button
+                    <Button
                       type="button"
-                      disabled={mosquesApi.isSubmitting}
+                      loading={mosquesApi.isSubmitting}
+                      leftIcon={Check}
                       onClick={() => void handleRecommend("DIREKOMENDASIKAN")}
-                      className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-[#16734f] px-4 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#064d36] disabled:opacity-50"
+                      fullWidth
                     >
-                      <Check className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-                      <span>Setujui &amp; Rekomendasikan</span>
-                    </button>
-                    <button
+                      Setujui &amp; Rekomendasikan
+                    </Button>
+                    <Button
                       type="button"
-                      disabled={mosquesApi.isSubmitting}
+                      variant="label"
+                      color="warning"
+                      loading={mosquesApi.isSubmitting}
+                      leftIcon={RotateCcw}
                       onClick={() => void handleRecommend("PERLU_REVISI")}
-                      className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-[#fde68a] bg-[#fffbeb] px-4 py-2 text-xs font-semibold text-[#b45309] transition-colors hover:bg-[#fef3c7] disabled:opacity-50"
+                      fullWidth
                     >
-                      <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-                      <span>Kembalikan untuk Perbaikan</span>
-                    </button>
+                      Kembalikan untuk Perbaikan
+                    </Button>
                   </div>
                 </div>
               ) : (

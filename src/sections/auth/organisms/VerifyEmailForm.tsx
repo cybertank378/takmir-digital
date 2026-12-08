@@ -5,8 +5,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import { useAuthApi } from "@/modules/auth/presentation/hooks/useAuthApi";
 import { AuthShellCard } from "@/sections/auth/organisms/AuthShellCard";
-import { Button } from "@/shared-ui/components/Button";
-import { TextInput } from "@/shared-ui/components/TextInput";
+import Button from "@/shared-ui/components/Button";
+import TextField from "@/shared-ui/components/TextField";
 
 export function VerifyEmailForm() {
   const authApi = useAuthApi();
@@ -60,7 +60,7 @@ export function VerifyEmailForm() {
           </div>
         ) : null}
 
-        <TextInput
+        <TextField
           label="Email Terdaftar"
           type="email"
           required
@@ -68,7 +68,7 @@ export function VerifyEmailForm() {
           onChange={(e) => setEmail(e.target.value)}
         />
 
-        <TextInput
+        <TextField
           label="Kode OTP (6 Digit)"
           type="text"
           inputMode="numeric"
@@ -79,12 +79,7 @@ export function VerifyEmailForm() {
           onChange={(e) => setOtp(e.target.value)}
         />
 
-        <Button
-          type="submit"
-          isLoading={isSubmitting}
-          leftIcon={<CheckCircle2 className="h-4 w-4" strokeWidth={1.75} />}
-          className="w-full"
-        >
+        <Button type="submit" loading={isSubmitting} leftIcon={CheckCircle2} fullWidth>
           Verifikasi Akun
         </Button>
       </form>

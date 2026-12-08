@@ -17,7 +17,10 @@ import { useMemo, useState } from "react";
 import type { AdminMosqueSummaryDTO } from "@/modules/mosques/domain/interfaces/MosqueVerificationRepositoryPort";
 import { useMosquesApi } from "@/modules/mosques/presentation/hooks/useMosquesApi";
 import { Button } from "@/shared-ui/components/Button";
-import { ModalDialog } from "@/shared-ui/components/ModalDialog";
+import { Modal } from "@/shared-ui/components/Modal";
+import SearchField from "@/shared-ui/components/SearchField";
+import { SelectField } from "@/shared-ui/components/SelectField";
+import TextAreaField from "@/shared-ui/components/TextAreaField";
 
 interface SuperAdminApprovalsWorkspaceProps {
   readonly initialMosques: readonly AdminMosqueSummaryDTO[];
@@ -269,27 +272,27 @@ export function SuperAdminApprovalsWorkspace({
           <h2 className="text-base font-bold text-[#172b24]">Daftar Pengajuan Verifikasi</h2>
 
           <div className="mt-3 flex flex-col gap-2.5 sm:flex-row">
-            <input
-              type="search"
-              aria-label="Cari nama masjid atau ID"
+            <SearchField
               placeholder="Cari nama masjid atau ID..."
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="min-h-10 flex-1 rounded-xl border border-[#e2e8f0] bg-white px-3 py-2 text-xs text-[#172b24] placeholder:text-[#94a3b8] focus:border-[#16734f] focus:outline-none"
+              onChange={setSearch}
+              size="sm"
+              className="flex-1"
             />
-            <select
+            <SelectField
               aria-label="Filter status verifikasi"
+              size="sm"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as StatusFilterValue)}
-              className="min-h-10 rounded-xl border border-[#e2e8f0] bg-white px-3 py-2 text-xs font-medium text-[#172b24] focus:border-[#16734f] focus:outline-none"
-            >
-              <option value="ALL">Semua Status</option>
-              <option value="MENUNGGU_PERSETUJUAN">Menunggu Persetujuan</option>
-              <option value="DIREKOMENDASIKAN">Siap Disahkan</option>
-              <option value="TERVERIFIKASI">Terverifikasi</option>
-              <option value="PERLU_REVISI">Perlu Perbaikan</option>
-              <option value="DITOLAK">Ditolak</option>
-            </select>
+              options={[
+                { value: "ALL", label: "Semua Status" },
+                { value: "MENUNGGU_PERSETUJUAN", label: "Menunggu Persetujuan" },
+                { value: "DIREKOMENDASIKAN", label: "Siap Disahkan" },
+                { value: "TERVERIFIKASI", label: "Terverifikasi" },
+                { value: "PERLU_REVISI", label: "Perlu Perbaikan" },
+                { value: "DITOLAK", label: "Ditolak" },
+              ]}
+            />
           </div>
 
           <div className="mt-4 max-h-[540px] space-y-2.5 overflow-y-auto pr-1">
@@ -470,39 +473,45 @@ export function SuperAdminApprovalsWorkspace({
 
                 {selected.verificationStatus === "DIREKOMENDASIKAN" ? (
                   <div className="mt-3 space-y-3">
-                    <textarea
+                    <TextAreaField
                       aria-label="Catatan keputusan Super Admin"
                       rows={2}
+                      size="sm"
                       placeholder="Catatan pengesahan (opsional untuk persetujuan, wajib minimal 5 karakter untuk revisi/penolakan)..."
                       value={notes}
                       onChange={(e) => setNotes(e.target.value)}
-                      className="w-full rounded-xl border border-[#e2e8f0] bg-[#f8fafc] px-3 py-2 text-xs text-[#172b24] placeholder:text-[#94a3b8] focus:border-[#16734f] focus:bg-white focus:outline-none"
                     />
                     <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-                      <button
+                      <Button
                         type="button"
+                        variant="filled"
+                        color="primary"
+                        leftIcon={Check}
                         onClick={() => handleOpenModal("TERVERIFIKASI")}
-                        className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-[#16734f] px-3 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#064d36]"
+                        fullWidth
                       >
-                        <Check className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-                        <span>Setujui &amp; Verifikasi</span>
-                      </button>
-                      <button
+                        Setujui &amp; Verifikasi
+                      </Button>
+                      <Button
                         type="button"
+                        variant="label"
+                        color="warning"
+                        leftIcon={RotateCcw}
                         onClick={() => handleOpenModal("PERLU_REVISI")}
-                        className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-[#fde68a] bg-[#fffbeb] px-3 py-2 text-xs font-semibold text-[#b45309] transition-colors hover:bg-[#fef3c7]"
+                        fullWidth
                       >
-                        <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-                        <span>Kembalikan untuk Perbaikan</span>
-                      </button>
-                      <button
+                        Kembalikan untuk Perbaikan
+                      </Button>
+                      <Button
                         type="button"
+                        variant="label"
+                        color="error"
+                        leftIcon={X}
                         onClick={() => handleOpenModal("DITOLAK")}
-                        className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-[#fecaca] bg-[#fef2f2] px-3 py-2 text-xs font-semibold text-[#dc2626] transition-colors hover:bg-[#fee2e2]"
+                        fullWidth
                       >
-                        <X className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
-                        <span>Tolak Pengajuan</span>
-                      </button>
+                        Tolak Pengajuan
+                      </Button>
                     </div>
                   </div>
                 ) : selected.verificationStatus === "TERVERIFIKASI" ? (
@@ -551,8 +560,8 @@ export function SuperAdminApprovalsWorkspace({
         </section>
       </div>
 
-      <ModalDialog
-        isOpen={pendingDecision !== null}
+      <Modal
+        open={pendingDecision !== null}
         title={
           pendingDecision === "TERVERIFIKASI"
             ? "Konfirmasi Pengesahan Verifikasi"
@@ -563,24 +572,11 @@ export function SuperAdminApprovalsWorkspace({
         onClose={() => {
           if (!isSubmitting) setPendingDecision(null);
         }}
-        footer={
-          <div className="flex items-center justify-end gap-2">
-            <Button
-              variant="outline"
-              disabled={isSubmitting}
-              onClick={() => setPendingDecision(null)}
-            >
-              Batal
-            </Button>
-            <Button
-              variant={pendingDecision === "TERVERIFIKASI" ? "primary" : "danger"}
-              isLoading={isSubmitting}
-              onClick={() => void handleConfirm()}
-            >
-              Ya, Simpan Keputusan
-            </Button>
-          </div>
-        }
+        onSubmit={() => void handleConfirm()}
+        submitText="Ya, Simpan Keputusan"
+        submitColor={pendingDecision === "TERVERIFIKASI" ? "primary" : "error"}
+        submitLoading={isSubmitting}
+        cancelText="Batal"
       >
         <p className="text-sm text-[#172b24]">
           {pendingDecision === "TERVERIFIKASI"
@@ -589,7 +585,7 @@ export function SuperAdminApprovalsWorkspace({
               ? `Anda akan mengembalikan ${selected?.name ?? ""} kepada pengurus untuk revisi.`
               : `Anda akan menolak pengajuan verifikasi ${selected?.name ?? ""}.`}
         </p>
-      </ModalDialog>
+      </Modal>
     </div>
   );
 }

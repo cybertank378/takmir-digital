@@ -14,9 +14,9 @@ import { UsersHeroView } from "@/sections/users/molecules/UsersHeroView";
 import { Badge, type BadgeVariant } from "@/shared-ui/components/Badge";
 import { Button } from "@/shared-ui/components/Button";
 import { Card } from "@/shared-ui/components/Card";
-import { ModalDialog } from "@/shared-ui/components/ModalDialog";
+import { Modal } from "@/shared-ui/components/Modal";
 import { SelectField } from "@/shared-ui/components/SelectField";
-import { TextInput } from "@/shared-ui/components/TextInput";
+import TextField from "@/shared-ui/components/TextField";
 
 interface UsersManagementViewProps {
   readonly initialStats: AccountDashboardStats;
@@ -198,7 +198,7 @@ export function UsersManagementView({ initialStats, initialUsers }: UsersManagem
       >
         <div className="mb-4 grid grid-cols-1 gap-3 md:grid-cols-3">
           <div className="relative md:col-span-2">
-            <TextInput
+            <TextField
               label="Cari Akun"
               placeholder="Cari nama, email, atau username..."
               value={search}
@@ -269,11 +269,7 @@ export function UsersManagementView({ initialStats, initialUsers }: UsersManagem
       </Card>
 
       {/* Modal Tambah Akun */}
-      <ModalDialog
-        isOpen={isCreateOpen}
-        title="Tambah Akun Baru"
-        onClose={() => setIsCreateOpen(false)}
-      >
+      <Modal open={isCreateOpen} title="Tambah Akun Baru" onClose={() => setIsCreateOpen(false)}>
         <form onSubmit={handleCreateSubmit} className="flex flex-col gap-3">
           {formError ? (
             <div
@@ -284,38 +280,38 @@ export function UsersManagementView({ initialStats, initialUsers }: UsersManagem
             </div>
           ) : null}
 
-          <TextInput
+          <TextField
             label="Nama Lengkap"
             required
             value={name}
             onChange={(e) => setName(e.target.value)}
           />
-          <TextInput
+          <TextField
             label="Email"
             type="email"
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
           />
-          <TextInput
+          <TextField
             label="Username"
             required
             value={username}
             onChange={(e) => setUsername(e.target.value)}
           />
-          <TextInput
+          <TextField
             label="No. HP / WhatsApp"
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
           />
-          <TextInput
+          <TextField
             label="Password Baru (opsional)"
             type="password"
             placeholder="Kosongkan jika tidak mengubah password (min. 12 karakter)"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
           />
-          <TextInput
+          <TextField
             label="Password"
             type="password"
             required
@@ -331,7 +327,7 @@ export function UsersManagementView({ initialStats, initialUsers }: UsersManagem
             options={ROLE_OPTIONS}
           />
           {role === UserRole.PENGURUS_MASJID ? (
-            <TextInput
+            <TextField
               label="ID Masjid (UUID)"
               required
               value={mosqueId}
@@ -349,16 +345,16 @@ export function UsersManagementView({ initialStats, initialUsers }: UsersManagem
             <Button variant="outline" onClick={() => setIsCreateOpen(false)}>
               Batal
             </Button>
-            <Button type="submit" isLoading={isSaving}>
+            <Button type="submit" loading={isSaving}>
               Simpan Akun
             </Button>
           </div>
         </form>
-      </ModalDialog>
+      </Modal>
 
       {/* Modal Edit Akun */}
-      <ModalDialog
-        isOpen={Boolean(editingUser)}
+      <Modal
+        open={Boolean(editingUser)}
         title={`Edit Akun: ${editingUser?.username ?? ""}`}
         onClose={() => setEditingUser(null)}
       >
@@ -372,18 +368,18 @@ export function UsersManagementView({ initialStats, initialUsers }: UsersManagem
             </div>
           ) : null}
 
-          <TextInput
+          <TextField
             label="Nama Lengkap"
             required
             value={name}
             onChange={(e) => setName(e.target.value)}
           />
-          <TextInput
+          <TextField
             label="No. HP / WhatsApp"
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
           />
-          <TextInput
+          <TextField
             label="Password Baru (opsional)"
             type="password"
             placeholder="Kosongkan jika tidak mengubah password (min. 12 karakter)"
@@ -398,7 +394,7 @@ export function UsersManagementView({ initialStats, initialUsers }: UsersManagem
             options={ROLE_OPTIONS}
           />
           {role === UserRole.PENGURUS_MASJID ? (
-            <TextInput
+            <TextField
               label="ID Masjid (UUID)"
               required
               value={mosqueId}
@@ -416,12 +412,12 @@ export function UsersManagementView({ initialStats, initialUsers }: UsersManagem
             <Button variant="outline" onClick={() => setEditingUser(null)}>
               Batal
             </Button>
-            <Button type="submit" isLoading={isSaving}>
+            <Button type="submit" loading={isSaving}>
               Simpan Perubahan
             </Button>
           </div>
         </form>
-      </ModalDialog>
+      </Modal>
     </div>
   );
 }

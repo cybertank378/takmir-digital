@@ -1,74 +1,135 @@
-import { type SelectHTMLAttributes, useId } from "react";
+// Files: src/shared-ui/component/SelectField.tsx
+
+"use client";
+
+import clsx from "clsx";
+import { ChevronDown } from "lucide-react";
+import { forwardRef, type ReactNode, type SelectHTMLAttributes, useId } from "react";
+import FormControl from "@/shared-ui/components/Form/FormControl";
+import FormHelperText from "@/shared-ui/components/Form/FormHelperText";
+import FormLabel from "@/shared-ui/components/Form/FormLabel";
+
+type Variant = "outlined" | "filled" | "custom";
+type Size = "lg" | "md" | "sm";
 
 export interface SelectOption {
   readonly value: string;
   readonly label: string;
 }
 
-export interface SelectFieldProps extends Readonly<SelectHTMLAttributes<HTMLSelectElement>> {
-  readonly label: string;
-  readonly options: readonly SelectOption[];
-  readonly placeholder?: string;
-  readonly error?: string;
-  readonly helperText?: string;
+interface Props extends Omit<SelectHTMLAttributes<HTMLSelectElement>, "size"> {
+  label?: ReactNode;
+  helperText?: string;
+  variant?: Variant;
+  size?: Size;
+  options?: readonly SelectOption[];
+  placeholder?: string;
+
+  // Sama seperti TextField
+  error?: boolean | string;
+
+  success?: boolean;
+  className?: string;
+  wrapperClassName?: string;
 }
 
-export function SelectField({
-  label,
-  options,
-  placeholder,
-  error,
-  helperText,
-  required,
-  id,
-  className = "",
-  ...rest
-}: SelectFieldProps) {
-  const generatedId = useId();
-  const selectId = id ?? generatedId;
-  const errorId = `${selectId}-error`;
-  const helperId = `${selectId}-helper`;
+const sizeMap: Record<Size, string> = {
+  lg: "h-12 px-4 text-base",
+  md: "h-11 px-3 text-sm",
+  sm: "h-9 px-2 text-xs",
+};
 
-  return (
-    <div className="flex flex-col gap-1.5">
-      <label htmlFor={selectId} className="text-sm font-medium text-[#172b24]">
-        {label}
-        {required ? (
-          <span className="ml-1 text-[#b91c1c]" aria-hidden="true">
-            *
-          </span>
-        ) : null}
-      </label>
-      <select
-        id={selectId}
-        required={required}
-        aria-invalid={Boolean(error)}
-        aria-describedby={error ? errorId : helperText ? helperId : undefined}
-        className={`min-h-11 w-full rounded-lg border bg-white px-3.5 py-2 text-sm text-[#172b24] focus:border-[#0b8c87] focus:outline-none focus:ring-2 focus:ring-[#0b8c87]/30 disabled:cursor-not-allowed disabled:bg-[#f4f7f5] ${
-          error ? "border-[#b91c1c]" : "border-[#e2e8f0]"
-        } ${className}`.trim()}
-        {...rest}
+const variantMap: Record<Variant, string> = {
+  outlined: "border bg-white",
+  filled: "border border-transparent bg-gray-100",
+  custom: "rounded-xl border bg-white",
+};
+
+const SelectField = forwardRef<HTMLSelectElement, Props>(
+  (
+    {
+      label,
+      helperText,
+      variant = "outlined",
+      size = "md",
+      error,
+      success,
+      className,
+      wrapperClassName,
+      children,
+      options,
+      placeholder,
+      disabled,
+      name,
+      id,
+      ...props
+    },
+    ref,
+  ) => {
+    const generatedId = useId();
+    const selectId = id ?? generatedId;
+    const externalErrorMessage = typeof error === "string" ? error : null;
+
+    const finalError = typeof error === "boolean" ? error : Boolean(externalErrorMessage);
+
+    return (
+      <FormControl
+        error={finalError}
+        success={success}
+        disabled={disabled}
+        className={wrapperClassName}
       >
-        {placeholder ? (
-          <option value="" disabled>
-            {placeholder}
-          </option>
-        ) : null}
-        {options.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
-      {error ? (
-        <p id={errorId} role="alert" className="text-xs font-medium text-[#b91c1c]">
-          {error}
-        </p>
-      ) : helperText ? (
-        <p id={helperId} className="text-xs text-[#64748b]">
-          {helperText}
-        </p>
-      ) : null}
-    </div>
-  );
-}
+        {label && <FormLabel htmlFor={selectId}>{label}</FormLabel>}
+
+        <div className="relative">
+          <select
+            ref={ref}
+            id={selectId}
+            name={name}
+            data-field={name}
+            disabled={disabled}
+            className={clsx(
+              "w-full appearance-none rounded-lg pr-10 text-gray-800 outline-none transition-all",
+              sizeMap[size],
+              variantMap[variant],
+              finalError && "border-red-500 focus:ring-2 focus:ring-red-200",
+              success && !finalError && "border-green-500 focus:ring-2 focus:ring-green-200",
+              !finalError &&
+                !success &&
+                "border-gray-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200",
+              disabled && "cursor-not-allowed bg-gray-100 text-gray-400",
+              className,
+            )}
+            {...props}
+          >
+            {placeholder ? <option value="">{placeholder}</option> : null}
+            {options
+              ? options.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))
+              : children}
+          </select>
+
+          <div className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-gray-500">
+            <ChevronDown size={16} />
+          </div>
+        </div>
+
+        <div className="mt-1 space-y-1">
+          {externalErrorMessage && <FormHelperText error>{externalErrorMessage}</FormHelperText>}
+
+          {!externalErrorMessage && helperText && (
+            <FormHelperText success={success}>{helperText}</FormHelperText>
+          )}
+        </div>
+      </FormControl>
+    );
+  },
+);
+
+SelectField.displayName = "SelectField";
+
+export { SelectField };
+export default SelectField;

@@ -5,8 +5,8 @@ import Link from "next/link";
 import { type FormEvent, useState } from "react";
 import { useAuthApi } from "@/modules/auth/presentation/hooks/useAuthApi";
 import { AuthShellCard } from "@/sections/auth/organisms/AuthShellCard";
-import { Button } from "@/shared-ui/components/Button";
-import { TextInput } from "@/shared-ui/components/TextInput";
+import Button from "@/shared-ui/components/Button";
+import TextField from "@/shared-ui/components/TextField";
 
 export function ForgotPasswordForm() {
   const authApi = useAuthApi();
@@ -64,7 +64,7 @@ export function ForgotPasswordForm() {
           </div>
         ) : null}
 
-        <TextInput
+        <TextField
           label="Email Akun"
           type="email"
           required
@@ -72,12 +72,7 @@ export function ForgotPasswordForm() {
           onChange={(e) => setEmail(e.target.value)}
         />
 
-        <Button
-          type="submit"
-          isLoading={isSubmitting}
-          leftIcon={<Mail className="h-4 w-4" strokeWidth={1.75} />}
-          className="w-full"
-        >
+        <Button type="submit" loading={isSubmitting} leftIcon={Mail} fullWidth>
           Kirim Kode Reset Password
         </Button>
       </form>

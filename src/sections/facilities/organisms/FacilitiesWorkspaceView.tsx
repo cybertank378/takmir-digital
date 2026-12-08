@@ -8,6 +8,7 @@ import type {
 } from "@/modules/facilities/domain/types/FacilityTypes";
 import { BrandingRequestPanel } from "@/sections/branding-requests/organisms/BrandingRequestPanel";
 import { FacilityInventoryPanel } from "@/sections/facilities/organisms/FacilityInventoryPanel";
+import Button from "@/shared-ui/components/Button";
 
 interface FacilitiesWorkspaceViewProps {
   readonly mosqueId: string;
@@ -45,14 +46,13 @@ export function FacilitiesWorkspaceView({
       </header>
 
       <nav className="mt-6 mb-5 grid grid-cols-2 gap-2.5" aria-label="Menu Fasilitas">
-        <button
+        <Button
           type="button"
+          variant={activeTab === "inventory" ? "label" : "outline"}
+          color={activeTab === "inventory" ? "primary" : "secondary"}
           onClick={() => setActiveTab("inventory")}
-          className={`flex min-h-12 w-full items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left text-xs font-bold transition-colors sm:px-4 sm:text-sm ${
-            activeTab === "inventory"
-              ? "border-[#16734f] bg-[#eaf5ef] text-[#16734f]"
-              : "border-[#e2e8f0] bg-white text-[#475569] hover:bg-slate-50"
-          }`}
+          fullWidth
+          className="justify-start gap-2.5"
         >
           <span
             className={`inline-grid h-6 w-6 shrink-0 place-items-center rounded-full text-xs font-bold ${
@@ -62,16 +62,15 @@ export function FacilitiesWorkspaceView({
             1
           </span>
           <span className="truncate">Data Fasilitas</span>
-        </button>
+        </Button>
 
-        <button
+        <Button
           type="button"
+          variant={activeTab === "branding" ? "label" : "outline"}
+          color={activeTab === "branding" ? "primary" : "secondary"}
           onClick={() => setActiveTab("branding")}
-          className={`flex min-h-12 w-full items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left text-xs font-bold transition-colors sm:px-4 sm:text-sm ${
-            activeTab === "branding"
-              ? "border-[#16734f] bg-[#eaf5ef] text-[#16734f]"
-              : "border-[#e2e8f0] bg-white text-[#475569] hover:bg-slate-50"
-          }`}
+          fullWidth
+          className="justify-start gap-2.5"
         >
           <span
             className={`inline-grid h-6 w-6 shrink-0 place-items-center rounded-full text-xs font-bold ${
@@ -81,7 +80,7 @@ export function FacilitiesWorkspaceView({
             2
           </span>
           <span className="truncate">Pengajuan QR LTMNU &amp; Plang</span>
-        </button>
+        </Button>
       </nav>
 
       {activeTab === "inventory" ? (
