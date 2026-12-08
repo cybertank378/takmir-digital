@@ -39,7 +39,7 @@ export class UploadMosqueDocumentUseCase {
     private readonly mosqueRepo: MosqueRepositoryPort,
     private readonly fileStorage: FileStorageInterface,
     private readonly auditLogger: AuditLoggerPort,
-  ) {}
+  ) { }
 
   async execute(
     actor: AuthenticatedActor | null,
@@ -91,7 +91,7 @@ export class UploadMosqueDocumentUseCase {
       );
     }
 
-    const safeLtmnuCode = mosque.ltmnuCode.replace(/[^a-zA-Z0-9._-]/g, "_");
+    const safeLtmnuCode = mosque.ltmnuCode.replace(/[^a-zA-Z0-9_-]/g, "_");
     const stored = await this.fileStorage.save(input.bytes, detected.extension, {
       contentType: detected.mimeType,
       folder: `${safeLtmnuCode}/${input.category.toLowerCase()}`,

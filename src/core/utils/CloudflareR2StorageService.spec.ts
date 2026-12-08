@@ -60,6 +60,30 @@ describe("CloudflareR2StorageService", () => {
     expect(input.Body).toEqual(bytes);
   });
 
+  it("supports nested folder paths and rejects unsafe folder segments", async () => {
+    const storage = new CloudflareR2StorageService({
+      accountId: "acc-1",
+      accessKeyId: "k",
+      secretAccessKey: "s",
+      bucket: "takmir-bucket",
+      prefix: "mosque-documents",
+      client: createMockS3Client(async () => ({})),
+    });
+
+    const saved = await storage.save(new Uint8Array([0xff, 0xd8]), "jpg", {
+      contentType: "image/jpeg",
+      folder: "LTMNU-DEV-001/foto_utama",
+    });
+
+    expect(saved.storageKey).toMatch(
+      /^mosque-documents\/ltmnu-dev-001\/foto_utama\/[a-f0-9-]+\.jpg$/,
+    );
+
+    await expect(
+      storage.save(new Uint8Array([1]), "jpg", { folder: "../secret/foto_utama" }),
+    ).rejects.toThrow("Invalid folder name");
+  });
+
   it("reads stored bytes via GetObjectCommand and returns null on NoSuchKey", async () => {
     const expected = new Uint8Array([1, 2, 3, 4]);
     const client = createMockS3Client(async (command) => {

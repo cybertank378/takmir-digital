@@ -1,19 +1,30 @@
 "use client";
 
 import {
+  BarChart3,
   Building2,
   Check,
   CheckCircle2,
   Clock,
   ExternalLink,
   Info,
+  PieChart,
   RotateCcw,
   Users,
   X,
 } from "lucide-react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
+import { DataCompletionStatus, VerificationStatus, WorshipPlaceType } from "@/libs/enums";
 import type { AdminMosqueSummaryDTO } from "@/modules/mosques/domain/interfaces/MosqueVerificationRepositoryPort";
 import { useMosquesApi } from "@/modules/mosques/presentation/hooks/useMosquesApi";
 import { Button } from "@/shared-ui/components/Button";
@@ -26,44 +37,71 @@ interface SuperAdminApprovalsWorkspaceProps {
   readonly initialMosques: readonly AdminMosqueSummaryDTO[];
 }
 
-type ApprovalDecision = "TERVERIFIKASI" | "PERLU_REVISI" | "DITOLAK";
+type ApprovalDecision =
+  | typeof VerificationStatus.TERVERIFIKASI
+  | typeof VerificationStatus.PERLU_REVISI
+  | typeof VerificationStatus.DITOLAK;
+
 type StatusFilterValue =
   | "ALL"
   | "MENUNGGU_PERSETUJUAN"
-  | "DIREKOMENDASIKAN"
-  | "TERVERIFIKASI"
-  | "PERLU_REVISI"
-  | "DITOLAK";
+  | typeof VerificationStatus.DIREKOMENDASIKAN
+  | ApprovalDecision;
 
-const PENDING_STATUSES = new Set<string>(["DIREKOMENDASIKAN", "DALAM_PEMERIKSAAN", "DIAJUKAN"]);
+interface DistrictRecapItem {
+  readonly districtName: string;
+  readonly total: number;
+  readonly verified: number;
+  readonly waiting: number;
+  readonly attention: number;
+}
 
-function getStatusPill(status: string): {
+interface CompletionStatItem {
+  readonly status: DataCompletionStatus;
+  readonly label: string;
+  readonly count: number;
+  readonly percentage: number;
+  readonly color: string;
+}
+
+const PENDING_STATUSES = new Set<VerificationStatus>([
+  VerificationStatus.DIREKOMENDASIKAN,
+  VerificationStatus.DALAM_PEMERIKSAAN,
+  VerificationStatus.DIAJUKAN,
+]);
+
+const ATTENTION_STATUSES = new Set<VerificationStatus>([
+  VerificationStatus.PERLU_REVISI,
+  VerificationStatus.DITOLAK,
+]);
+
+function getStatusPill(status: VerificationStatus): {
   readonly label: string;
   readonly className: string;
 } {
   switch (status) {
-    case "DIREKOMENDASIKAN":
+    case VerificationStatus.DIREKOMENDASIKAN:
       return {
         label: "Siap Disahkan",
         className: "bg-[#eaf5ef] text-[#064d36] border border-[#bbf7d0]",
       };
-    case "DALAM_PEMERIKSAAN":
-    case "DIAJUKAN":
+    case VerificationStatus.DALAM_PEMERIKSAAN:
+    case VerificationStatus.DIAJUKAN:
       return {
         label: "Menunggu Persetujuan",
         className: "bg-[#fef3c7] text-[#92400e] border border-[#fde68a]",
       };
-    case "TERVERIFIKASI":
+    case VerificationStatus.TERVERIFIKASI:
       return {
         label: "Terverifikasi",
         className: "bg-[#eaf5ef] text-[#16734f] border border-[#bbf7d0]",
       };
-    case "PERLU_REVISI":
+    case VerificationStatus.PERLU_REVISI:
       return {
         label: "Perlu Perbaikan",
         className: "bg-[#fee2e2] text-[#b91c1c] border border-[#fecaca]",
       };
-    case "DITOLAK":
+    case VerificationStatus.DITOLAK:
       return {
         label: "Ditolak",
         className: "bg-[#fee2e2] text-[#991b1b] border border-[#fecaca]",
@@ -88,8 +126,14 @@ function formatDateShort(raw: Date | string): string {
   }).format(date);
 }
 
-function getWorshipPlaceLabel(type: string): string {
-  return type === "MUSHOLLA" ? "Musholla" : "Masjid";
+function getWorshipPlaceLabel(type: WorshipPlaceType): string {
+  return type === WorshipPlaceType.MUSHOLLA ? "Musholla" : "Masjid";
+}
+
+function resolveCompletionStatus(percentage: number): DataCompletionStatus {
+  if (percentage >= 100) return DataCompletionStatus.LENGKAP;
+  if (percentage > 0) return DataCompletionStatus.DRAFT;
+  return DataCompletionStatus.BELUM_MENGISI;
 }
 
 export function SuperAdminApprovalsWorkspace({
@@ -100,6 +144,7 @@ export function SuperAdminApprovalsWorkspace({
   const [mosques, setMosques] = useState<AdminMosqueSummaryDTO[]>(() => [...initialMosques]);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilterValue>("ALL");
+  const [districtFilter, setDistrictFilter] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string>(initialMosques[0]?.id ?? "");
   const [notes, setNotes] = useState("");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -107,17 +152,105 @@ export function SuperAdminApprovalsWorkspace({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [pendingDecision, setPendingDecision] = useState<ApprovalDecision | null>(null);
 
+  const handleNavigate = (path: string) => () => {
+    router.push(path);
+  };
+
   const kpis = useMemo(() => {
     const total = mosques.length;
     const waiting = mosques.filter((m) => PENDING_STATUSES.has(m.verificationStatus)).length;
-    const verified = mosques.filter((m) => m.verificationStatus === "TERVERIFIKASI").length;
-    const revision = mosques.filter((m) => m.verificationStatus === "PERLU_REVISI").length;
+    const verified = mosques.filter(
+      (m) => m.verificationStatus === VerificationStatus.TERVERIFIKASI,
+    ).length;
+    const revision = mosques.filter(
+      (m) => m.verificationStatus === VerificationStatus.PERLU_REVISI,
+    ).length;
     return { total, waiting, verified, revision };
+  }, [mosques]);
+
+  const districtRecap = useMemo<readonly DistrictRecapItem[]>(() => {
+    const grouped = new Map<
+      string,
+      { total: number; verified: number; waiting: number; attention: number }
+    >();
+
+    for (const mosque of mosques) {
+      const key = mosque.districtName || "Tidak Diketahui";
+      const current = grouped.get(key) ?? {
+        total: 0,
+        verified: 0,
+        waiting: 0,
+        attention: 0,
+      };
+      current.total += 1;
+      if (mosque.verificationStatus === VerificationStatus.TERVERIFIKASI) {
+        current.verified += 1;
+      } else if (PENDING_STATUSES.has(mosque.verificationStatus)) {
+        current.waiting += 1;
+      } else if (ATTENTION_STATUSES.has(mosque.verificationStatus)) {
+        current.attention += 1;
+      }
+      grouped.set(key, current);
+    }
+
+    return Array.from(grouped.entries())
+      .map(([districtName, stats]) => ({
+        districtName,
+        ...stats,
+      }))
+      .sort((a, b) => b.total - a.total || a.districtName.localeCompare(b.districtName));
+  }, [mosques]);
+
+  const completionStats = useMemo<readonly CompletionStatItem[]>(() => {
+    const total = mosques.length;
+    let lengkap = 0;
+    let draft = 0;
+    let belumMengisi = 0;
+
+    for (const mosque of mosques) {
+      const status = resolveCompletionStatus(mosque.completionPercentage);
+      if (status === DataCompletionStatus.LENGKAP) {
+        lengkap += 1;
+      } else if (status === DataCompletionStatus.DRAFT) {
+        draft += 1;
+      } else {
+        belumMengisi += 1;
+      }
+    }
+
+    const toPct = (count: number) => (total > 0 ? Math.round((count / total) * 100) : 0);
+
+    return [
+      {
+        status: DataCompletionStatus.LENGKAP,
+        label: "Data Lengkap (100%)",
+        count: lengkap,
+        percentage: toPct(lengkap),
+        color: "#16734f",
+      },
+      {
+        status: DataCompletionStatus.DRAFT,
+        label: "Sedang Diisi (Draft)",
+        count: draft,
+        percentage: toPct(draft),
+        color: "#f59e0b",
+      },
+      {
+        status: DataCompletionStatus.BELUM_MENGISI,
+        label: "Belum Mengisi (0%)",
+        count: belumMengisi,
+        percentage: toPct(belumMengisi),
+        color: "#cbd5e1",
+      },
+    ];
   }, [mosques]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return mosques.filter((m) => {
+      if (districtFilter && m.districtName !== districtFilter) {
+        return false;
+      }
       if (statusFilter === "MENUNGGU_PERSETUJUAN" && !PENDING_STATUSES.has(m.verificationStatus)) {
         return false;
       }
@@ -135,18 +268,25 @@ export function SuperAdminApprovalsWorkspace({
         m.districtName.toLowerCase().includes(q)
       );
     });
-  }, [mosques, search, statusFilter]);
+  }, [mosques, search, statusFilter, districtFilter]);
 
   const selected = useMemo(
     () => filtered.find((m) => m.id === selectedId) ?? filtered[0] ?? null,
     [filtered, selectedId],
   );
 
+  const handleToggleDistrictFilter = (districtName: string) => {
+    setDistrictFilter((prev) => (prev === districtName ? null : districtName));
+  };
+
   const handleOpenModal = (decision: ApprovalDecision) => {
     setErrorMessage(null);
     setSuccessMessage(null);
     if (!selected) return;
-    if ((decision === "PERLU_REVISI" || decision === "DITOLAK") && notes.trim().length < 5) {
+    if (
+      (decision === VerificationStatus.PERLU_REVISI || decision === VerificationStatus.DITOLAK) &&
+      notes.trim().length < 5
+    ) {
       setErrorMessage(
         "Catatan wajib diisi minimal 5 karakter untuk keputusan revisi atau penolakan.",
       );
@@ -175,9 +315,9 @@ export function SuperAdminApprovalsWorkspace({
         prev.map((m) => (m.id === selected.id ? { ...m, verificationStatus: pendingDecision } : m)),
       );
       setSuccessMessage(
-        pendingDecision === "TERVERIFIKASI"
+        pendingDecision === VerificationStatus.TERVERIFIKASI
           ? `${selected.name} resmi berstatus TERVERIFIKASI.`
-          : pendingDecision === "PERLU_REVISI"
+          : pendingDecision === VerificationStatus.PERLU_REVISI
             ? `${selected.name} dikembalikan untuk revisi.`
             : `${selected.name} ditolak.`,
       );
@@ -194,8 +334,41 @@ export function SuperAdminApprovalsWorkspace({
   const ringCircumference = 2 * Math.PI * ringRadius;
   const ringOffset = ringCircumference * (1 - completionPct / 100);
 
+  const donutRadius = 42;
+  const donutCircumference = 2 * Math.PI * donutRadius;
+  const donutSegments = useMemo(() => {
+    const total = mosques.length;
+    let cumulativeOffset = 0;
+    return completionStats.map((item) => {
+      const fraction = total > 0 ? item.count / total : 0;
+      const strokeLength = fraction * donutCircumference;
+      const segment = {
+        ...item,
+        strokeDasharray: `${strokeLength} ${donutCircumference - strokeLength}`,
+        strokeDashoffset: -cumulativeOffset,
+      };
+      cumulativeOffset += strokeLength;
+      return segment;
+    });
+  }, [completionStats, donutCircumference, mosques.length]);
+
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
+      {/* Page Header */}
+      <div className="flex items-start gap-3.5">
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#16734f] text-white shadow-xs">
+          <Check className="h-5 w-5" strokeWidth={2.25} aria-hidden="true" />
+        </div>
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-[#172b24]">
+            Persetujuan Verifikasi
+          </h1>
+          <p className="mt-0.5 text-sm text-[#64748b]">
+            Tinjau hasil verifikasi dan berikan keputusan persetujuan pendaftaran masjid.
+          </p>
+        </div>
+      </div>
+
       {/* 4 KPI Summary Cards */}
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <div className="flex items-center gap-4 rounded-2xl border border-[#e2e8f0] bg-white p-4 shadow-xs">
@@ -247,6 +420,169 @@ export function SuperAdminApprovalsWorkspace({
         </div>
       </section>
 
+      {/* Analytics Row: Horizontal Stacked Bar Chart + Donut Chart */}
+      <section className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+        {/* Left (8 cols): Horizontal Stacked Bar Chart - Rekapitulasi Masjid per Kecamatan */}
+        <div className="rounded-2xl border border-[#e2e8f0] bg-white p-5 shadow-xs lg:col-span-8">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <BarChart3 className="h-4 w-4 text-[#16734f]" strokeWidth={2} aria-hidden="true" />
+              <h2 className="text-base font-bold text-[#172b24]">
+                Rekapitulasi Masjid per Kecamatan
+              </h2>
+            </div>
+            <div className="flex flex-wrap items-center gap-3 text-[11px] font-medium text-[#64748b]">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-xs bg-[#16734f]" />
+                Terverifikasi
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-xs bg-[#f59e0b]" />
+                Menunggu
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-xs bg-[#ef4444]" />
+                Revisi/Ditolak
+              </span>
+            </div>
+          </div>
+
+          {districtRecap.length === 0 ? (
+            <p className="mt-4 text-sm text-[#64748b]">Belum ada data kecamatan.</p>
+          ) : (
+            <div
+              className="mt-4 w-full"
+              style={{ height: Math.max(240, districtRecap.length * 36) }}
+            >
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart
+                  data={[...districtRecap]}
+                  layout="vertical"
+                  margin={{ top: 4, right: 16, left: 8, bottom: 4 }}
+                  onClick={(state) => {
+                    if (typeof state?.activeLabel === "string") {
+                      handleToggleDistrictFilter(state.activeLabel);
+                    }
+                  }}
+                >
+                  <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#e2e8f0" />
+                  <XAxis
+                    type="number"
+                    allowDecimals={false}
+                    tick={{ fontSize: 11, fill: "#64748b" }}
+                    axisLine={{ stroke: "#e2e8f0" }}
+                    tickLine={false}
+                  />
+                  <YAxis
+                    type="category"
+                    dataKey="districtName"
+                    width={120}
+                    tick={{ fontSize: 11, fill: "#172b24", fontWeight: 500 }}
+                    axisLine={false}
+                    tickLine={false}
+                  />
+                  <Tooltip
+                    cursor={{ fill: "#f8fafc" }}
+                    contentStyle={{
+                      borderRadius: "12px",
+                      border: "1px solid #e2e8f0",
+                      fontSize: "12px",
+                    }}
+                  />
+                  <Bar
+                    dataKey="verified"
+                    name="Terverifikasi"
+                    stackId="a"
+                    fill="#16734f"
+                    barSize={18}
+                    className="cursor-pointer"
+                  />
+                  <Bar
+                    dataKey="waiting"
+                    name="Menunggu"
+                    stackId="a"
+                    fill="#f59e0b"
+                    barSize={18}
+                    className="cursor-pointer"
+                  />
+                  <Bar
+                    dataKey="attention"
+                    name="Revisi/Ditolak"
+                    stackId="a"
+                    fill="#ef4444"
+                    radius={[0, 4, 4, 0]}
+                    barSize={18}
+                    className="cursor-pointer"
+                  />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          )}
+        </div>
+
+        {/* Right (4 cols): Donut Chart - Statistik Status Pendataan */}
+        <div className="flex flex-col justify-between rounded-2xl border border-[#e2e8f0] bg-white p-5 shadow-xs lg:col-span-4">
+          <div className="flex items-center gap-2">
+            <PieChart className="h-4 w-4 text-[#16734f]" strokeWidth={2} aria-hidden="true" />
+            <h2 className="text-base font-bold text-[#172b24]">Statistik Status Pendataan</h2>
+          </div>
+
+          <div className="my-4 flex items-center justify-center">
+            <div className="relative h-36 w-36">
+              <svg className="h-36 w-36 -rotate-90" viewBox="0 0 110 110" aria-hidden="true">
+                <circle
+                  cx="55"
+                  cy="55"
+                  r={donutRadius}
+                  fill="none"
+                  stroke="#f1f5f9"
+                  strokeWidth="14"
+                />
+                {mosques.length > 0
+                  ? donutSegments.map((segment) => (
+                    <circle
+                      key={segment.status}
+                      cx="55"
+                      cy="55"
+                      r={donutRadius}
+                      fill="none"
+                      stroke={segment.color}
+                      strokeWidth="14"
+                      strokeDasharray={segment.strokeDasharray}
+                      strokeDashoffset={segment.strokeDashoffset}
+                    />
+                  ))
+                  : null}
+              </svg>
+              <div className="absolute inset-0 flex flex-col items-center justify-center">
+                <span className="tabular-nums text-2xl font-bold text-[#172b24]">
+                  {mosques.length}
+                </span>
+                <span className="text-[11px] font-medium text-[#64748b]">Total Masjid</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-2 border-t border-[#e2e8f0] pt-3">
+            {completionStats.map((item) => (
+              <div key={item.status} className="flex items-center justify-between text-xs">
+                <span className="inline-flex items-center gap-2 text-[#475569]">
+                  <span
+                    className="h-2.5 w-2.5 shrink-0 rounded-full"
+                    style={{ backgroundColor: item.color }}
+                  />
+                  {item.label}
+                </span>
+                <span className="tabular-nums font-semibold text-[#172b24]">
+                  {item.count}{" "}
+                  <span className="font-normal text-[#64748b]">({item.percentage}%)</span>
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {errorMessage ? (
         <div
           role="alert"
@@ -269,7 +605,21 @@ export function SuperAdminApprovalsWorkspace({
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         {/* Left: Daftar Pengajuan Verifikasi */}
         <section className="rounded-2xl border border-[#e2e8f0] bg-white p-5 shadow-xs lg:col-span-5">
-          <h2 className="text-base font-bold text-[#172b24]">Daftar Pengajuan Verifikasi</h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-base font-bold text-[#172b24]">Daftar Pengajuan Verifikasi</h2>
+            {districtFilter ? (
+              <Button
+                variant="label"
+                color="primary"
+                size="sm"
+                rightIcon={X}
+                onClick={() => setDistrictFilter(null)}
+                className="text-[11px]"
+              >
+                Kec. {districtFilter}
+              </Button>
+            ) : null}
+          </div>
 
           <div className="mt-3 flex flex-col gap-2.5 sm:flex-row">
             <SearchField
@@ -287,10 +637,10 @@ export function SuperAdminApprovalsWorkspace({
               options={[
                 { value: "ALL", label: "Semua Status" },
                 { value: "MENUNGGU_PERSETUJUAN", label: "Menunggu Persetujuan" },
-                { value: "DIREKOMENDASIKAN", label: "Siap Disahkan" },
-                { value: "TERVERIFIKASI", label: "Terverifikasi" },
-                { value: "PERLU_REVISI", label: "Perlu Perbaikan" },
-                { value: "DITOLAK", label: "Ditolak" },
+                { value: VerificationStatus.DIREKOMENDASIKAN, label: "Siap Disahkan" },
+                { value: VerificationStatus.TERVERIFIKASI, label: "Terverifikasi" },
+                { value: VerificationStatus.PERLU_REVISI, label: "Perlu Perbaikan" },
+                { value: VerificationStatus.DITOLAK, label: "Ditolak" },
               ]}
             />
           </div>
@@ -312,11 +662,10 @@ export function SuperAdminApprovalsWorkspace({
                       setSelectedId(mosque.id);
                       setErrorMessage(null);
                     }}
-                    className={`w-full rounded-xl border p-3.5 text-left transition-colors ${
-                      isActive
+                    className={`w-full rounded-xl border p-3.5 text-left transition-colors ${isActive
                         ? "border-[#16734f] bg-[#eef8f2]"
                         : "border-[#e2e8f0] bg-white hover:bg-[#f8fafc]"
-                    }`}
+                      }`}
                   >
                     <p className="truncate text-sm font-bold text-[#172b24]">
                       {mosque.ltmnuCode} · {mosque.name}
@@ -343,13 +692,17 @@ export function SuperAdminApprovalsWorkspace({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-base font-bold text-[#172b24]">Detail Pengajuan Verifikasi</h2>
             {selected ? (
-              <Link
-                href={`/dashboard/mosques/${selected.id}`}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#e2e8f0] bg-white px-3 py-1.5 text-xs font-semibold text-[#064d36] transition-colors hover:bg-[#eaf5ef]"
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleNavigate(`/dashboard/mosques/${selected.id}`)}
+                rightIcon={
+                  <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                }
+                className="border-[#e2e8f0] bg-white font-semibold text-[#064d36] hover:bg-[#eaf5ef]"
               >
-                <span>Lihat Profil Lengkap</span>
-                <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-              </Link>
+                Lihat Profil Lengkap
+              </Button>
             ) : null}
           </div>
 
@@ -378,9 +731,8 @@ export function SuperAdminApprovalsWorkspace({
                 </div>
 
                 <span
-                  className={`inline-flex shrink-0 items-center rounded-full px-3 py-1 text-xs font-semibold ${
-                    getStatusPill(selected.verificationStatus).className
-                  }`}
+                  className={`inline-flex shrink-0 items-center rounded-full px-3 py-1 text-xs font-semibold ${getStatusPill(selected.verificationStatus).className
+                    }`}
                 >
                   {getStatusPill(selected.verificationStatus).label}
                 </span>
@@ -471,7 +823,7 @@ export function SuperAdminApprovalsWorkspace({
                   data ditinjau.
                 </p>
 
-                {selected.verificationStatus === "DIREKOMENDASIKAN" ? (
+                {selected.verificationStatus === VerificationStatus.DIREKOMENDASIKAN ? (
                   <div className="mt-3 space-y-3">
                     <TextAreaField
                       aria-label="Catatan keputusan Super Admin"
@@ -487,17 +839,17 @@ export function SuperAdminApprovalsWorkspace({
                         variant="filled"
                         color="primary"
                         leftIcon={Check}
-                        onClick={() => handleOpenModal("TERVERIFIKASI")}
+                        onClick={() => handleOpenModal(VerificationStatus.TERVERIFIKASI)}
                         fullWidth
                       >
-                        Setujui &amp; Verifikasi
+                        Setujui & Verifikasi
                       </Button>
                       <Button
                         type="button"
                         variant="label"
                         color="warning"
                         leftIcon={RotateCcw}
-                        onClick={() => handleOpenModal("PERLU_REVISI")}
+                        onClick={() => handleOpenModal(VerificationStatus.PERLU_REVISI)}
                         fullWidth
                       >
                         Kembalikan untuk Perbaikan
@@ -507,14 +859,14 @@ export function SuperAdminApprovalsWorkspace({
                         variant="label"
                         color="error"
                         leftIcon={X}
-                        onClick={() => handleOpenModal("DITOLAK")}
+                        onClick={() => handleOpenModal(VerificationStatus.DITOLAK)}
                         fullWidth
                       >
                         Tolak Pengajuan
                       </Button>
                     </div>
                   </div>
-                ) : selected.verificationStatus === "TERVERIFIKASI" ? (
+                ) : selected.verificationStatus === VerificationStatus.TERVERIFIKASI ? (
                   <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#bbf7d0] bg-[#eaf5ef] p-3.5 text-xs text-[#064d36]">
                     <div className="flex items-center gap-2">
                       <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -523,13 +875,16 @@ export function SuperAdminApprovalsWorkspace({
                         Persetujuan Publikasi.
                       </span>
                     </div>
-                    <Link
-                      href="/dashboard/publications"
-                      className="inline-flex items-center gap-1 rounded-lg bg-[#16734f] px-3 py-1.5 font-semibold text-white hover:bg-[#064d36]"
+                    <Button
+                      variant="filled"
+                      color="primary"
+                      size="sm"
+                      onClick={handleNavigate("/dashboard/publications")}
+                      rightIcon={<ExternalLink className="h-3 w-3" aria-hidden="true" />}
+                      className="bg-[#16734f] font-semibold hover:bg-[#064d36]"
                     >
-                      <span>Buka Publikasi</span>
-                      <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                    </Link>
+                      Buka Publikasi
+                    </Button>
                   </div>
                 ) : (
                   <div className="mt-3 rounded-xl border border-[#0b8c87]/30 bg-[#f0fdfa] p-3.5 text-xs text-[#115e59]">
@@ -563,9 +918,9 @@ export function SuperAdminApprovalsWorkspace({
       <Modal
         open={pendingDecision !== null}
         title={
-          pendingDecision === "TERVERIFIKASI"
+          pendingDecision === VerificationStatus.TERVERIFIKASI
             ? "Konfirmasi Pengesahan Verifikasi"
-            : pendingDecision === "PERLU_REVISI"
+            : pendingDecision === VerificationStatus.PERLU_REVISI
               ? "Konfirmasi Permintaan Revisi"
               : "Konfirmasi Penolakan Verifikasi"
         }
@@ -574,14 +929,14 @@ export function SuperAdminApprovalsWorkspace({
         }}
         onSubmit={() => void handleConfirm()}
         submitText="Ya, Simpan Keputusan"
-        submitColor={pendingDecision === "TERVERIFIKASI" ? "primary" : "error"}
+        submitColor={pendingDecision === VerificationStatus.TERVERIFIKASI ? "primary" : "error"}
         submitLoading={isSubmitting}
         cancelText="Batal"
       >
         <p className="text-sm text-[#172b24]">
-          {pendingDecision === "TERVERIFIKASI"
+          {pendingDecision === VerificationStatus.TERVERIFIKASI
             ? `Anda akan mengesahkan ${selected?.name ?? ""} sebagai masjid TERVERIFIKASI sehingga siap diajukan untuk publikasi.`
-            : pendingDecision === "PERLU_REVISI"
+            : pendingDecision === VerificationStatus.PERLU_REVISI
               ? `Anda akan mengembalikan ${selected?.name ?? ""} kepada pengurus untuk revisi.`
               : `Anda akan menolak pengajuan verifikasi ${selected?.name ?? ""}.`}
         </p>

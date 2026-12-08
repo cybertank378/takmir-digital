@@ -130,10 +130,15 @@ export class CloudflareR2StorageService implements FileStorageInterface {
 
     if (options?.folder) {
       const cleanFolder = normalizeSegment(options.folder).toLowerCase();
-      if (!SAFE_SEGMENT_REGEX.test(cleanFolder)) {
+      if (!cleanFolder) {
         throw new Error("Invalid folder name");
       }
-      segments.push(cleanFolder);
+      for (const part of cleanFolder.split("/")) {
+        if (!part || !SAFE_SEGMENT_REGEX.test(part)) {
+          throw new Error("Invalid folder name");
+        }
+        segments.push(part);
+      }
     }
 
     segments.push(`${randomUUID()}.${cleanExt}`);
