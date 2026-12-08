@@ -18,8 +18,10 @@ export function MosqueQrCardView({ mosque, backHref }: MosqueQrCardViewProps) {
 
   useEffect(() => {
     let active = true;
-    const origin =
-      typeof window !== "undefined" ? window.location.origin : "https://takmir.ltmnu.or.id";
+    const rawOrigin =
+      process.env.NEXT_PUBLIC_APP_URL ||
+      (typeof window !== "undefined" ? window.location.origin : "https://takmir.ltmnu.or.id");
+    const origin = rawOrigin.replace(/\/+$/, "");
     const verifyUrl = `${origin}/?search=${encodeURIComponent(mosque.ltmnuCode)}`;
 
     QRCode.toDataURL(verifyUrl, {
@@ -105,7 +107,7 @@ export function MosqueQrCardView({ mosque, backHref }: MosqueQrCardViewProps) {
                   KOTA TANGERANG
                 </p>
                 <p className="text-[10px] font-medium tracking-wide text-[#475569] uppercase">
-                  LEMBAGA TA&apos;MIR MASJID NAHDLATUL ULAMA
+                  LEMBAGA TA'MIR MASJID NAHDLATUL ULAMA
                 </p>
               </div>
             </div>
@@ -219,7 +221,7 @@ export function MosqueQrCardView({ mosque, backHref }: MosqueQrCardViewProps) {
         {/* Bottom Footer Bar (separate flex row, guaranteed zero overlap) */}
         <footer className="bg-[#064d36] px-6 py-3 text-center text-xs font-medium text-white sm:text-sm">
           &ldquo;Memakmurkan Masjid, Dimakmurkan Masjid&rdquo; &nbsp;|&nbsp;
-          www.ltmnukotatangerang.id
+          www.ltmnukotatangerang.com
         </footer>
       </article>
 

@@ -14,10 +14,11 @@ import type {
 } from "@/modules/activities/domain/types/ActivityTypes";
 import { useActivitiesApi } from "@/modules/activities/presentation/hooks/useActivitiesApi";
 import { ActivitiesHeroView } from "@/sections/activities/molecules/ActivitiesHeroView";
-import { Badge } from "@/shared-ui/components/Badge";
-import { Button } from "@/shared-ui/components/Button";
-import { Card } from "@/shared-ui/components/Card";
-import { TextInput } from "@/shared-ui/components/TextInput";
+import Badge from "@/shared-ui/components/Badge";
+import Button from "@/shared-ui/components/Button";
+import Card from "@/shared-ui/components/Card";
+import Radio from "@/shared-ui/components/Radio";
+import TextField from "@/shared-ui/components/TextField";
 
 interface ActivityQuestionnaireViewProps {
   readonly initialAssessment: MosqueActivityAssessmentDTO;
@@ -166,13 +167,13 @@ export function ActivityQuestionnaireView({ initialAssessment }: ActivityQuestio
       <Card>
         <div className="flex flex-col gap-3">
           <div className="flex flex-wrap gap-3 text-xs">
-            <Badge variant="active">
+            <Badge color="success">
               <span className="tabular-nums">Ya: {liveProgress.yesCount}</span>
             </Badge>
-            <Badge variant="warning">
+            <Badge color="warning">
               <span className="tabular-nums">Tidak: {liveProgress.noCount}</span>
             </Badge>
-            <Badge variant="neutral">
+            <Badge color="secondary">
               <span className="tabular-nums">
                 Belum Dijawab: {liveProgress.totalQuestions - liveProgress.answeredCount}
               </span>
@@ -187,24 +188,21 @@ export function ActivityQuestionnaireView({ initialAssessment }: ActivityQuestio
           const secProg = liveProgress.sections.find((s) => s.sectionCode === section.code);
           const isActive = section.code === activeSection;
           return (
-            <button
+            <Button
               key={section.code}
               type="button"
+              size="sm"
+              variant={isActive ? "filled" : "outline"}
+              color={isActive ? "primary" : "secondary"}
               onClick={() => setActiveSection(section.code)}
-              className={`flex min-h-11 shrink-0 items-center gap-2 rounded-lg border px-3.5 py-2 text-xs font-medium transition-colors ${
-                isActive
-                  ? "border-[#16734f] bg-[#16734f] text-white"
-                  : "border-[#e2e8f0] bg-white text-[#172b24] hover:bg-[#eaf5ef]"
-              }`}
+              leftIcon={secProg?.isComplete ? CheckCircle2 : undefined}
+              className="shrink-0"
             >
-              {secProg?.isComplete ? (
-                <CheckCircle2 className="h-4 w-4 shrink-0" strokeWidth={1.75} />
-              ) : null}
               <span>Bidang {section.code}</span>
               <span className="tabular-nums opacity-85">
                 ({secProg?.answeredCount ?? 0}/{secProg?.totalCount ?? 0})
               </span>
-            </button>
+            </Button>
           );
         })}
       </nav>
@@ -240,40 +238,38 @@ export function ActivityQuestionnaireView({ initialAssessment }: ActivityQuestio
 
                 <div className="flex flex-col gap-3">
                   <div className="grid grid-cols-2 gap-2">
-                    <label
-                      className={`flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border text-sm font-medium ${
+                    <div
+                      className={`flex min-h-11 items-center justify-center rounded-lg border px-3 text-sm font-medium ${
                         current?.answer === true
                           ? "border-[#16734f] bg-[#eaf5ef] text-[#16734f]"
                           : "border-[#e2e8f0] bg-white text-[#172b24]"
                       }`}
                     >
-                      <input
-                        type="radio"
+                      <Radio
+                        label="Ya"
                         name={`q-${q.questionCode}`}
                         checked={current?.answer === true}
                         onChange={() => setQuestionAnswer(q.questionCode, true)}
                       />
-                      <span>Ya</span>
-                    </label>
-                    <label
-                      className={`flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border text-sm font-medium ${
+                    </div>
+                    <div
+                      className={`flex min-h-11 items-center justify-center rounded-lg border px-3 text-sm font-medium ${
                         current?.answer === false
                           ? "border-[#b91c1c] bg-[#fef2f2] text-[#b91c1c]"
                           : "border-[#e2e8f0] bg-white text-[#172b24]"
                       }`}
                     >
-                      <input
-                        type="radio"
+                      <Radio
+                        label="Tidak"
                         name={`q-${q.questionCode}`}
                         checked={current?.answer === false}
                         onChange={() => setQuestionAnswer(q.questionCode, false)}
                       />
-                      <span>Tidak</span>
-                    </label>
+                    </div>
                   </div>
 
                   {current ? (
-                    <TextInput
+                    <TextField
                       label="Catatan (Opsional)"
                       placeholder="Contoh: Jadwal setiap malam Jumat"
                       value={current.notes}
@@ -294,7 +290,7 @@ export function ActivityQuestionnaireView({ initialAssessment }: ActivityQuestio
               const prev = ACTIVITY_SECTIONS[sectionIndex - 1];
               if (prev) setActiveSection(prev.code);
             }}
-            leftIcon={<ArrowLeft className="h-4 w-4" strokeWidth={1.75} />}
+            leftIcon={ArrowLeft}
           >
             Sebelumnya
           </Button>
@@ -302,18 +298,18 @@ export function ActivityQuestionnaireView({ initialAssessment }: ActivityQuestio
           <div className="flex flex-wrap gap-2">
             <Button
               variant="outline"
-              isLoading={isSaving}
+              loading={isSaving}
               onClick={() => void saveCurrentSection(false)}
-              leftIcon={<Save className="h-4 w-4" strokeWidth={1.75} />}
+              leftIcon={Save}
             >
               Simpan Bidang {activeSection}
             </Button>
 
             {sectionIndex < ACTIVITY_SECTIONS.length - 1 ? (
               <Button
-                isLoading={isSaving}
+                loading={isSaving}
                 onClick={() => void saveCurrentSection(true)}
-                leftIcon={<ArrowRight className="h-4 w-4" strokeWidth={1.75} />}
+                leftIcon={ArrowRight}
               >
                 Simpan &amp; Berikutnya
               </Button>

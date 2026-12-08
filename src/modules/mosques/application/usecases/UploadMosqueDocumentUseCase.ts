@@ -91,9 +91,10 @@ export class UploadMosqueDocumentUseCase {
       );
     }
 
+    const safeLtmnuCode = mosque.ltmnuCode.replace(/[^a-zA-Z0-9._-]/g, "_");
     const stored = await this.fileStorage.save(input.bytes, detected.extension, {
       contentType: detected.mimeType,
-      folder: input.category.toLowerCase(),
+      folder: `${safeLtmnuCode}/${input.category.toLowerCase()}`,
     });
     const savedDoc = await this.mosqueRepo.addDocument({
       mosqueId: input.mosqueId,

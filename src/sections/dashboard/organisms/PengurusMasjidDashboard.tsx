@@ -21,7 +21,7 @@ import { PublicationStatus, VerificationStatus } from "@/libs/enums";
 import type { PengurusDashboardDTO } from "@/modules/mosques/domain/types/MosqueTypes";
 import { useMosquesApi } from "@/modules/mosques/presentation/hooks/useMosquesApi";
 import { Button } from "@/shared-ui/components/Button";
-import { ModalDialog } from "@/shared-ui/components/ModalDialog";
+import { Modal } from "@/shared-ui/components/Modal";
 
 interface PengurusMasjidDashboardProps {
   readonly dashboard: PengurusDashboardDTO;
@@ -478,26 +478,20 @@ export function PengurusMasjidDashboard({ dashboard }: PengurusMasjidDashboardPr
         </div>
       </section>
 
-      <ModalDialog
-        isOpen={isConfirmOpen}
+      <Modal
+        open={isConfirmOpen}
         title="Konfirmasi Pengajuan Verifikasi"
         onClose={() => setIsConfirmOpen(false)}
-        footer={
-          <>
-            <Button variant="outline" onClick={() => setIsConfirmOpen(false)}>
-              Batal
-            </Button>
-            <Button isLoading={isSubmitting} onClick={handleConfirmSubmit}>
-              Ya, Ajukan Verifikasi
-            </Button>
-          </>
-        }
+        onSubmit={handleConfirmSubmit}
+        submitText="Ya, Ajukan Verifikasi"
+        submitLoading={isSubmitting}
+        cancelText="Batal"
       >
         <p>
           Apakah Anda yakin ingin mengajukan verifikasi untuk{" "}
           <strong>{dashboard.mosqueName}</strong> kepada Admin LTMNU Kota Tangerang?
         </p>
-      </ModalDialog>
+      </Modal>
     </div>
   );
 }

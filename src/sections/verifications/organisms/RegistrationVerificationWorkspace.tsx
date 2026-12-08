@@ -23,10 +23,10 @@ import { VerificationsHeroView } from "@/sections/verifications/molecules/Verifi
 import { Badge } from "@/shared-ui/components/Badge";
 import { Button } from "@/shared-ui/components/Button";
 import { Card } from "@/shared-ui/components/Card";
-import { ModalDialog } from "@/shared-ui/components/ModalDialog";
+import { Modal } from "@/shared-ui/components/Modal";
 import { SelectField } from "@/shared-ui/components/SelectField";
-import { TextArea } from "@/shared-ui/components/TextArea";
-import { TextInput } from "@/shared-ui/components/TextInput";
+import TextAreaField from "@/shared-ui/components/TextAreaField";
+import TextField from "@/shared-ui/components/TextField";
 
 interface RegistrationVerificationWorkspaceProps {
   readonly initialData: PaginatedRegistrationsDTO;
@@ -238,7 +238,7 @@ export function RegistrationVerificationWorkspace({
         {/* Toolbar */}
         <div className="mb-4 grid grid-cols-1 gap-3 md:grid-cols-12">
           <div className="relative md:col-span-6">
-            <TextInput
+            <TextField
               label="Cari Pendaftar atau Masjid"
               placeholder="Nama, email, username, masjid, atau kode LTMNU..."
               value={search}
@@ -415,8 +415,8 @@ export function RegistrationVerificationWorkspace({
       </Card>
 
       {/* Detail & Keputusan Modal */}
-      <ModalDialog
-        isOpen={Boolean(selected)}
+      <Modal
+        open={Boolean(selected)}
         title={selected ? `Tinjau Pendaftaran: ${selected.name}` : "Tinjau Pendaftaran"}
         onClose={closeInspectModal}
       >
@@ -498,7 +498,7 @@ export function RegistrationVerificationWorkspace({
 
             {selected.status === "MENUNGGU_PERSETUJUAN" ? (
               <div className="space-y-3 border-t border-[#e2e8f0] pt-3">
-                <TextArea
+                <TextAreaField
                   label="Catatan Verifikasi Admin"
                   required
                   rows={3}
@@ -563,7 +563,7 @@ export function RegistrationVerificationWorkspace({
             )}
           </div>
         ) : null}
-      </ModalDialog>
+      </Modal>
     </div>
   );
 }

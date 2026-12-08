@@ -8,8 +8,8 @@ import { useAuthApi } from "@/modules/auth/presentation/hooks/useAuthApi";
 import type { DomainUserRole } from "@/modules/users/domain/types/UserTypes";
 import { roleConfig } from "@/security/rbacConfig";
 import { Button } from "@/shared-ui/components/Button";
-import { ModalDialog } from "@/shared-ui/components/ModalDialog";
-import { TextInput } from "@/shared-ui/components/TextInput";
+import { Modal } from "@/shared-ui/components/Modal";
+import TextField from "@/shared-ui/components/TextField";
 
 interface AppTopbarProps {
   readonly role?: DomainUserRole;
@@ -332,8 +332,8 @@ export default function AppTopbar({
         </div>
       </div>
 
-      <ModalDialog
-        isOpen={isPasswordModalOpen}
+      <Modal
+        open={isPasswordModalOpen}
         title="Ganti Password Akun"
         onClose={() => {
           if (!isSavingPassword) setIsPasswordModalOpen(false);
@@ -349,25 +349,28 @@ export default function AppTopbar({
             </div>
           ) : null}
 
-          <TextInput
+          <TextField
             label="Password Saat Ini"
             type="password"
             required
+            enablePasswordToggle
             value={currentPassword}
             onChange={(e) => setCurrentPassword(e.target.value)}
           />
-          <TextInput
+          <TextField
             label="Password Baru"
             type="password"
             required
+            enablePasswordToggle
             placeholder="Minimal 12 karakter"
             value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)}
           />
-          <TextInput
+          <TextField
             label="Konfirmasi Password Baru"
             type="password"
             required
+            enablePasswordToggle
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}
           />
@@ -380,12 +383,12 @@ export default function AppTopbar({
             >
               Batal
             </Button>
-            <Button type="submit" isLoading={isSavingPassword}>
+            <Button type="submit" loading={isSavingPassword}>
               Simpan Password Baru
             </Button>
           </div>
         </form>
-      </ModalDialog>
+      </Modal>
     </header>
   );
 }

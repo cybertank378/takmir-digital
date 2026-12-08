@@ -4,6 +4,7 @@ import { LogOut } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useAuthApi } from "@/modules/auth/presentation/hooks/useAuthApi";
+import Button from "@/shared-ui/components/Button";
 
 export function LogoutButton() {
   const authApi = useAuthApi();
@@ -22,14 +23,15 @@ export function LogoutButton() {
   };
 
   return (
-    <button
+    <Button
       type="button"
-      disabled={isLoading}
+      variant="outline"
+      loading={isLoading}
+      leftIcon={LogOut}
       onClick={handleLogout}
-      className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-white/30 bg-white/10 px-3.5 text-sm font-semibold text-white transition-colors hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-60"
+      className="border-white/30 bg-white/10 text-white hover:bg-white/20"
     >
-      <LogOut className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-      <span>{isLoading ? "Keluar..." : "Keluar"}</span>
-    </button>
+      {isLoading ? "Keluar..." : "Keluar"}
+    </Button>
   );
 }

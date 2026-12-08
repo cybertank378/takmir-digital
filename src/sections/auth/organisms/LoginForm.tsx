@@ -1,24 +1,14 @@
 "use client";
 
-import {
-  AlertCircle,
-  Building2,
-  Eye,
-  EyeOff,
-  Lock,
-  LogIn,
-  ShieldCheck,
-  User,
-  UserCheck,
-} from "lucide-react";
+import { AlertCircle, Building2, Lock, LogIn, ShieldCheck, User, UserCheck } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import { UserRole } from "@/libs/enums";
 import { useAuthApi } from "@/modules/auth/presentation/hooks/useAuthApi";
 import { AuthShellCard } from "@/sections/auth/organisms/AuthShellCard";
-import { Button } from "@/shared-ui/components/Button";
-import { TextInput } from "@/shared-ui/components/TextInput";
+import Button from "@/shared-ui/components/Button";
+import TextField from "@/shared-ui/components/TextField";
 
 const IS_DEV_MODE = process.env.NODE_ENV === "development";
 const DEV_QUICK_ROLES = [
@@ -44,7 +34,6 @@ export function LoginForm() {
   const router = useRouter();
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -105,57 +94,30 @@ export function LoginForm() {
           </div>
         ) : null}
 
-        <div className="relative">
-          <User
-            className="pointer-events-none absolute left-3.5 bottom-3.5 h-4 w-4 text-[#64748b]"
-            strokeWidth={1.75}
-            aria-hidden="true"
-          />
-          <TextInput
-            label="Username atau Email"
-            name="identifier"
-            type="text"
-            required
-            autoComplete="username"
-            placeholder="takmir_alittihad atau email@masjid.or.id"
-            value={identifier}
-            onChange={(e) => setIdentifier(e.target.value)}
-            className="pl-10"
-          />
-        </div>
+        <TextField
+          label="Username atau Email"
+          name="identifier"
+          type="text"
+          required
+          autoComplete="username"
+          leftIcon={User}
+          placeholder="takmir_alittihad atau email@masjid.or.id"
+          value={identifier}
+          onChange={(e) => setIdentifier(e.target.value)}
+        />
 
-        <div className="flex flex-col gap-1.5">
-          <div className="relative">
-            <Lock
-              className="pointer-events-none absolute left-3.5 bottom-3.5 h-4 w-4 text-[#64748b]"
-              strokeWidth={1.75}
-              aria-hidden="true"
-            />
-            <TextInput
-              label="Password"
-              name="password"
-              type={showPassword ? "text" : "password"}
-              required
-              autoComplete="current-password"
-              placeholder="Minimal 12 karakter"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="pr-12 pl-10"
-            />
-            <button
-              type="button"
-              onClick={() => setShowPassword((prev) => !prev)}
-              aria-label={showPassword ? "Sembunyikan password" : "Tampilkan password"}
-              className="absolute right-1 bottom-0.5 inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-[#64748b] transition-colors hover:bg-[#f4f7f5] hover:text-[#172b24]"
-            >
-              {showPassword ? (
-                <EyeOff className="h-4 w-4" strokeWidth={1.75} />
-              ) : (
-                <Eye className="h-4 w-4" strokeWidth={1.75} />
-              )}
-            </button>
-          </div>
-        </div>
+        <TextField
+          label="Password"
+          name="password"
+          type="password"
+          required
+          autoComplete="current-password"
+          leftIcon={Lock}
+          enablePasswordToggle
+          placeholder="Minimal 12 karakter"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+        />
 
         <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
           <Link

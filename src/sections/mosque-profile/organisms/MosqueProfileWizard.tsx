@@ -13,9 +13,10 @@ import { MosqueProfileHeroView } from "@/sections/mosque-profile/molecules/Mosqu
 import { Badge } from "@/shared-ui/components/Badge";
 import { Button } from "@/shared-ui/components/Button";
 import { Card } from "@/shared-ui/components/Card";
+import Checkbox from "@/shared-ui/components/Checkbox";
 import { SelectField } from "@/shared-ui/components/SelectField";
-import { TextArea } from "@/shared-ui/components/TextArea";
-import { TextInput } from "@/shared-ui/components/TextInput";
+import TextAreaField from "@/shared-ui/components/TextAreaField";
+import TextField from "@/shared-ui/components/TextField";
 
 interface DistrictOption {
   readonly code: string;
@@ -59,6 +60,7 @@ const DOCUMENT_SLOTS: readonly {
   readonly category: DomainDocumentCategory;
   readonly label: string;
   readonly required?: boolean;
+  readonly allowPdf?: boolean;
 }[] = [
   { category: "FOTO_UTAMA", label: "Foto Utama Masjid / Musholla", required: true },
   { category: "LOGO_MASJID", label: "Logo Masjid", required: true },
@@ -66,6 +68,9 @@ const DOCUMENT_SLOTS: readonly {
   { category: "FOTO_WUDU", label: "Foto Tempat Wudhu" },
   { category: "FOTO_RUANG_PEREMPUAN", label: "Foto Ruang Shalat Perempuan" },
   { category: "FOTO_FASILITAS_LAIN", label: "Foto Fasilitas Lainnya" },
+  { category: "SK_PENGURUS", label: "SK Pengurus Takmir (PDF / Foto)", allowPdf: true },
+  { category: "LEGALITAS", label: "Dokumen Legalitas / AIW / Wakaf (PDF / Foto)", allowPdf: true },
+  { category: "LAINNYA", label: "Dokumen Pendukung Lainnya (PDF / Foto)", allowPdf: true },
 ];
 
 function toggleArrayItem(list: readonly string[], item: string): string[] {
@@ -310,18 +315,17 @@ export function MosqueProfileWizard({
         {WIZARD_TABS.map((tab) => {
           const isActive = tab.step === activeStep;
           return (
-            <button
+            <Button
               key={tab.step}
               type="button"
+              size="sm"
+              variant={isActive ? "filled" : "outline"}
+              color={isActive ? "primary" : "secondary"}
               onClick={() => setActiveStep(tab.step)}
-              className={`min-h-11 rounded-lg border px-3 py-2 text-left text-sm font-medium transition-colors ${
-                isActive
-                  ? "border-[#16734f] bg-[#16734f] text-white"
-                  : "border-[#e2e8f0] bg-white text-[#172b24] hover:bg-[#eaf5ef]"
-              }`}
+              className="justify-start"
             >
               {tab.label}
-            </button>
+            </Button>
           );
         })}
       </nav>
@@ -344,14 +348,14 @@ export function MosqueProfileWizard({
         <Card title="Bagian 1: Identitas, Lokasi, Kontak & Tanah">
           <form onSubmit={handleSaveStep1} className="flex flex-col gap-4">
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <TextInput label="ID Masjid LTMNU" value={profile.ltmnuCode} disabled />
-              <TextInput
+              <TextField label="ID Masjid LTMNU" value={profile.ltmnuCode} disabled />
+              <TextField
                 label="Nama Masjid / Musholla"
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
               />
-              <TextInput
+              <TextField
                 label="Nama Populer"
                 value={popularName}
                 onChange={(e) => setPopularName(e.target.value)}
@@ -366,7 +370,7 @@ export function MosqueProfileWizard({
                   { value: "MUSHOLLA", label: "Musholla" },
                 ]}
               />
-              <TextInput
+              <TextField
                 label="Tahun Berdiri"
                 type="number"
                 value={foundedYear}
@@ -385,7 +389,7 @@ export function MosqueProfileWizard({
             </div>
 
             {simasRegistered ? (
-              <TextInput
+              <TextField
                 label="Nomor SIMAS Kemenag"
                 required
                 placeholder="Contoh: 01.4.13.71.01.000001"
@@ -394,7 +398,7 @@ export function MosqueProfileWizard({
               />
             ) : null}
 
-            <TextArea
+            <TextAreaField
               label="Deskripsi Singkat"
               rows={3}
               value={shortDescription}
@@ -421,7 +425,7 @@ export function MosqueProfileWizard({
               />
             </div>
 
-            <TextArea
+            <TextAreaField
               label="Alamat Lengkap"
               required
               rows={2}
@@ -430,19 +434,19 @@ export function MosqueProfileWizard({
             />
 
             <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-              <TextInput
+              <TextField
                 label="Kode Pos (5 Digit)"
                 value={postalCode}
                 onChange={(e) => setPostalCode(e.target.value)}
               />
-              <TextInput
+              <TextField
                 label="Latitude"
                 type="number"
                 step="any"
                 value={latitude}
                 onChange={(e) => setLatitude(e.target.value)}
               />
-              <TextInput
+              <TextField
                 label="Longitude"
                 type="number"
                 step="any"
@@ -452,17 +456,17 @@ export function MosqueProfileWizard({
             </div>
 
             <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-              <TextInput
+              <TextField
                 label="Tautan Google Maps"
                 value={googleMapsUrl}
                 onChange={(e) => setGoogleMapsUrl(e.target.value)}
               />
-              <TextInput
+              <TextField
                 label="No. Telepon / WA Masjid"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
               />
-              <TextInput
+              <TextField
                 label="Email Masjid"
                 type="email"
                 value={email}
@@ -481,7 +485,7 @@ export function MosqueProfileWizard({
                   label: v,
                 }))}
               />
-              <TextInput
+              <TextField
                 label="Luas Tanah (m²)"
                 type="number"
                 value={landAreaSqm}
@@ -497,7 +501,7 @@ export function MosqueProfileWizard({
                   label: v,
                 }))}
               />
-              <TextInput
+              <TextField
                 label="Nomor Sertifikat AIW / Wakaf"
                 value={aiwCertificateNumber}
                 onChange={(e) => setAiwCertificateNumber(e.target.value)}
@@ -505,12 +509,12 @@ export function MosqueProfileWizard({
             </div>
 
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <TextInput
+              <TextField
                 label="Pendiri / Tokoh Perintis"
                 value={founders}
                 onChange={(e) => setFounders(e.target.value)}
               />
-              <TextArea
+              <TextAreaField
                 label="Sejarah Singkat"
                 rows={2}
                 value={history}
@@ -521,7 +525,7 @@ export function MosqueProfileWizard({
             <div className="flex flex-wrap justify-between gap-2 pt-2">
               <Button
                 type="submit"
-                isLoading={isSaving}
+                loading={isSaving}
                 leftIcon={<Save className="h-4 w-4" strokeWidth={1.75} />}
               >
                 Simpan Draf Tahap 1
@@ -558,17 +562,16 @@ export function MosqueProfileWizard({
               <p className="mb-2 text-sm font-medium text-[#172b24]">Keterlibatan Struktur NU</p>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-4">
                 {references.strukturNu.map((item) => (
-                  <label
+                  <div
                     key={item}
-                    className="flex min-h-11 items-center gap-2 rounded-lg border border-[#e2e8f0] px-3 text-sm"
+                    className="flex min-h-11 items-center rounded-lg border border-[#e2e8f0] px-3 text-sm"
                   >
-                    <input
-                      type="checkbox"
+                    <Checkbox
+                      label={item}
                       checked={strukturNu.includes(item)}
                       onChange={() => setStrukturNu((prev) => toggleArrayItem(prev, item))}
                     />
-                    <span>{item}</span>
-                  </label>
+                  </div>
                 ))}
               </div>
             </div>
@@ -582,17 +585,16 @@ export function MosqueProfileWizard({
               </p>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-4">
                 {references.amaliahAswaja.map((item) => (
-                  <label
+                  <div
                     key={item}
-                    className="flex min-h-11 items-center gap-2 rounded-lg border border-[#e2e8f0] px-3 text-sm"
+                    className="flex min-h-11 items-center rounded-lg border border-[#e2e8f0] px-3 text-sm"
                   >
-                    <input
-                      type="checkbox"
+                    <Checkbox
+                      label={item}
                       checked={amaliahAswaja.includes(item)}
                       onChange={() => setAmaliahAswaja((prev) => toggleArrayItem(prev, item))}
                     />
-                    <span>{item}</span>
-                  </label>
+                  </div>
                 ))}
               </div>
             </div>
@@ -604,17 +606,16 @@ export function MosqueProfileWizard({
               </p>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {references.tradisiKegiatan.map((item) => (
-                  <label
+                  <div
                     key={item}
-                    className="flex min-h-11 items-center gap-2 rounded-lg border border-[#e2e8f0] px-3 text-sm"
+                    className="flex min-h-11 items-center rounded-lg border border-[#e2e8f0] px-3 text-sm"
                   >
-                    <input
-                      type="checkbox"
+                    <Checkbox
+                      label={item}
                       checked={tradisiKegiatan.includes(item)}
                       onChange={() => setTradisiKegiatan((prev) => toggleArrayItem(prev, item))}
                     />
-                    <span>{item}</span>
-                  </label>
+                  </div>
                 ))}
               </div>
             </div>
@@ -663,7 +664,7 @@ export function MosqueProfileWizard({
               <div className="flex gap-2">
                 <Button
                   type="submit"
-                  isLoading={isSaving}
+                  loading={isSaving}
                   leftIcon={<Save className="h-4 w-4" strokeWidth={1.75} />}
                 >
                   Simpan Draf Tahap 2
@@ -697,7 +698,7 @@ export function MosqueProfileWizard({
                   label: v,
                 }))}
               />
-              <TextInput
+              <TextField
                 label="Kapasitas Jamaah (Orang)"
                 type="number"
                 required
@@ -713,19 +714,18 @@ export function MosqueProfileWizard({
               </p>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {references.karakteristikLingkungan.map((item) => (
-                  <label
+                  <div
                     key={item}
-                    className="flex min-h-11 items-center gap-2 rounded-lg border border-[#e2e8f0] px-3 text-sm"
+                    className="flex min-h-11 items-center rounded-lg border border-[#e2e8f0] px-3 text-sm"
                   >
-                    <input
-                      type="checkbox"
+                    <Checkbox
+                      label={item}
                       checked={karakteristikLingkungan.includes(item)}
                       onChange={() =>
                         setKarakteristikLingkungan((prev) => toggleArrayItem(prev, item))
                       }
                     />
-                    <span>{item}</span>
-                  </label>
+                  </div>
                 ))}
               </div>
             </div>
@@ -734,17 +734,16 @@ export function MosqueProfileWizard({
               <p className="mb-2 text-sm font-medium text-[#172b24]">Fungsi Utama Masjid</p>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {references.fungsiUtama.map((item) => (
-                  <label
+                  <div
                     key={item}
-                    className="flex min-h-11 items-center gap-2 rounded-lg border border-[#e2e8f0] px-3 text-sm"
+                    className="flex min-h-11 items-center rounded-lg border border-[#e2e8f0] px-3 text-sm"
                   >
-                    <input
-                      type="checkbox"
+                    <Checkbox
+                      label={item}
                       checked={fungsiUtama.includes(item)}
                       onChange={() => setFungsiUtama((prev) => toggleArrayItem(prev, item))}
                     />
-                    <span>{item}</span>
-                  </label>
+                  </div>
                 ))}
               </div>
             </div>
@@ -760,7 +759,7 @@ export function MosqueProfileWizard({
               <div className="flex gap-2">
                 <Button
                   type="submit"
-                  isLoading={isSaving}
+                  loading={isSaving}
                   leftIcon={<Save className="h-4 w-4" strokeWidth={1.75} />}
                 >
                   Simpan Draf Tahap 3
@@ -782,7 +781,7 @@ export function MosqueProfileWizard({
       {activeStep === 4 ? (
         <Card
           title="Bagian 4: Dokumentasi Masjid"
-          subtitle="Unggah foto JPG, PNG, atau WebP (maks. 5 MB). File disimpan secara privat."
+          subtitle="Unggah foto JPG, PNG, atau WebP (maks. 5 MB) serta dokumen PDF (maks. 10 MB untuk SK, Legalitas, & Lainnya). File disimpan secara privat."
         >
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {DOCUMENT_SLOTS.map((slot) => {
@@ -819,7 +818,11 @@ export function MosqueProfileWizard({
                     <span>{uploadingCat === slot.category ? "Mengunggah..." : "Pilih File"}</span>
                     <input
                       type="file"
-                      accept="image/jpeg,image/png,image/webp"
+                      accept={
+                        slot.allowPdf
+                          ? "image/jpeg,image/png,image/webp,application/pdf"
+                          : "image/jpeg,image/png,image/webp"
+                      }
                       className="sr-only"
                       disabled={uploadingCat === slot.category}
                       onChange={(e) => {
@@ -857,40 +860,40 @@ export function MosqueProfileWizard({
         <Card title="Bagian 5: Media Sosial Resmi Masjid">
           <form onSubmit={handleSaveStep5} className="flex flex-col gap-4">
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <TextInput
+              <TextField
                 label="Website Resmi"
                 placeholder="https://masjid.or.id"
                 value={website}
                 onChange={(e) => setWebsite(e.target.value)}
               />
-              <TextInput
+              <TextField
                 label="YouTube"
                 placeholder="@namamasjid"
                 value={youtube}
                 onChange={(e) => setYoutube(e.target.value)}
               />
-              <TextInput
+              <TextField
                 label="Facebook"
                 value={facebook}
                 onChange={(e) => setFacebook(e.target.value)}
               />
-              <TextInput
+              <TextField
                 label="Instagram"
                 placeholder="@namamasjid"
                 value={instagram}
                 onChange={(e) => setInstagram(e.target.value)}
               />
-              <TextInput
+              <TextField
                 label="X (Twitter)"
                 value={xHandle}
                 onChange={(e) => setXHandle(e.target.value)}
               />
-              <TextInput
+              <TextField
                 label="Threads"
                 value={threads}
                 onChange={(e) => setThreads(e.target.value)}
               />
-              <TextInput
+              <TextField
                 label="TikTok"
                 value={tiktok}
                 onChange={(e) => setTiktok(e.target.value)}
@@ -907,7 +910,7 @@ export function MosqueProfileWizard({
               </Button>
               <Button
                 type="submit"
-                isLoading={isSaving}
+                loading={isSaving}
                 leftIcon={<Save className="h-4 w-4" strokeWidth={1.75} />}
               >
                 Simpan Draf Tahap 5

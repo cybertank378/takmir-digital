@@ -7,7 +7,7 @@ import { MosquesTableView } from "@/sections/mosques/molecules/MosquesTableView"
 import { Button } from "@/shared-ui/components/Button";
 import { Card } from "@/shared-ui/components/Card";
 import { SelectField } from "@/shared-ui/components/SelectField";
-import { TextInput } from "@/shared-ui/components/TextInput";
+import TextField from "@/shared-ui/components/TextField";
 
 interface AdminMosquesListViewProps {
   initialMosques: readonly AdminMosqueSummaryDTO[];
@@ -56,7 +56,7 @@ export function AdminMosquesListView({ initialMosques }: AdminMosquesListViewPro
       <Card>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
           <div className="relative">
-            <TextInput
+            <TextField
               label="Cari Masjid / Kode LTMNU"
               placeholder="Nama masjid, desa, kode..."
               value={search}

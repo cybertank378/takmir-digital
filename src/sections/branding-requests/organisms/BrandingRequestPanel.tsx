@@ -10,8 +10,9 @@ import type {
 import { useBrandingRequestsApi } from "@/modules/branding-requests/presentation/hooks/useBrandingRequestsApi";
 import { BrandingRequestsDetailCard } from "@/sections/branding-requests/molecules/BrandingRequestsDetailCard";
 import { Button } from "@/shared-ui/components/Button";
-import { TextArea } from "@/shared-ui/components/TextArea";
-import { TextInput } from "@/shared-ui/components/TextInput";
+import Radio from "@/shared-ui/components/Radio";
+import TextAreaField from "@/shared-ui/components/TextAreaField";
+import TextField from "@/shared-ui/components/TextField";
 
 interface BrandingRequestPanelProps {
   readonly mosqueId: string;
@@ -130,25 +131,24 @@ export function BrandingRequestPanel({
           <h3 className="mb-3 text-[15px] font-bold text-[#244c39]">Identitas Pengajuan</h3>
           <p className="mb-3.5 text-sm text-[#475569]">Dengan ini kami Takmir</p>
 
-          <TextInput label="Nama Masjid/Mushollah" required value={mosqueName} readOnly />
+          <TextField label="Nama Masjid/Mushollah" required value={mosqueName} readOnly />
 
           <p className="mt-4 mb-3 text-sm font-semibold text-[#475569]">mengajukan permohonan:</p>
 
           <div className="grid gap-3">
-            <label
-              className={`flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors ${
+            <div
+              className={`flex min-h-11 items-start gap-3 rounded-xl border p-4 transition-colors ${
                 selectedType === "QR_CODE_LTMNU"
                   ? "border-[#16734f] bg-[#f3faf6]"
                   : "border-[#e2e8f0] bg-white hover:bg-slate-50"
               }`}
             >
-              <input
-                type="radio"
+              <Radio
                 name="requestType"
                 value="QR_CODE_LTMNU"
                 checked={selectedType === "QR_CODE_LTMNU"}
                 onChange={() => setSelectedType("QR_CODE_LTMNU")}
-                className="mt-1 accent-[#16734f]"
+                className="mt-1"
               />
               <span className="grid gap-1">
                 <strong className="text-sm text-[#172b24]">
@@ -159,22 +159,21 @@ export function BrandingRequestPanel({
                   Tangerang.
                 </small>
               </span>
-            </label>
+            </div>
 
-            <label
-              className={`flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors ${
+            <div
+              className={`flex min-h-11 items-start gap-3 rounded-xl border p-4 transition-colors ${
                 selectedType === "PLANG_PAPANISASI"
                   ? "border-[#16734f] bg-[#f3faf6]"
                   : "border-[#e2e8f0] bg-white hover:bg-slate-50"
               }`}
             >
-              <input
-                type="radio"
+              <Radio
                 name="requestType"
                 value="PLANG_PAPANISASI"
                 checked={selectedType === "PLANG_PAPANISASI"}
                 onChange={() => setSelectedType("PLANG_PAPANISASI")}
-                className="mt-1 accent-[#16734f]"
+                className="mt-1"
               />
               <span className="grid gap-1">
                 <strong className="text-sm text-[#172b24]">
@@ -184,11 +183,11 @@ export function BrandingRequestPanel({
                   Permohonan QR Code serta plang atau papanisasi identitas Masjid/Mushollah NU.
                 </small>
               </span>
-            </label>
+            </div>
           </div>
 
           <div className="mt-4">
-            <TextArea
+            <TextAreaField
               label="Catatan Tambahan (Opsional)"
               rows={3}
               placeholder="Tuliskan keterangan tambahan jika diperlukan"

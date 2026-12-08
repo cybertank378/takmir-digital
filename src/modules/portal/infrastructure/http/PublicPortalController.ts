@@ -1,4 +1,4 @@
-import { type NextRequest, NextResponse } from "next/server";
+import type { NextRequest, NextResponse } from "next/server";
 import { resultToHttpResponse } from "@/core/utils/HttpResultHandler";
 import { WorshipPlaceType } from "@/libs/enums";
 import type { GetPublicDashboardUseCase } from "@/modules/portal/application/usecases/GetPublicDashboardUseCase";
@@ -29,7 +29,7 @@ export class PublicPortalController {
     private readonly getDashboardUseCase: GetPublicDashboardUseCase,
     private readonly getDirectoryUseCase: GetPublicDirectoryUseCase,
     private readonly getRegionsUseCase: GetPublicRegionsUseCase,
-  ) { }
+  ) {}
 
   async getRegions(): Promise<NextResponse> {
     const result = await this.getRegionsUseCase.execute();

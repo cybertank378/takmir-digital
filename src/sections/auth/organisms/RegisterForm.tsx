@@ -6,8 +6,6 @@ import {
   Building2,
   CheckCircle2,
   Circle,
-  Eye,
-  EyeOff,
   MapPin,
   Send,
   User,
@@ -18,10 +16,10 @@ import type { FormEvent } from "react";
 import { useEffect, useMemo, useState } from "react";
 import { type DistrictOption, useAuthApi } from "@/modules/auth/presentation/hooks/useAuthApi";
 import { AuthShellCard } from "@/sections/auth/organisms/AuthShellCard";
-import { Button } from "@/shared-ui/components/Button";
+import Button from "@/shared-ui/components/Button";
 import { SelectField } from "@/shared-ui/components/SelectField";
-import { TextArea } from "@/shared-ui/components/TextArea";
-import { TextInput } from "@/shared-ui/components/TextInput";
+import TextAreaField from "@/shared-ui/components/TextAreaField";
+import TextField from "@/shared-ui/components/TextField";
 
 type StepNumber = 1 | 2;
 
@@ -46,7 +44,6 @@ export function RegisterForm() {
   const [phone, setPhone] = useState("");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
 
   const [worshipPlaceType, setWorshipPlaceType] = useState<"MASJID" | "MUSHOLLA">("MASJID");
   const [mosqueName, setMosqueName] = useState("");
@@ -273,7 +270,7 @@ export function RegisterForm() {
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
-              <TextInput
+              <TextField
                 label="Nama Pengurus"
                 required
                 autoComplete="name"
@@ -282,7 +279,7 @@ export function RegisterForm() {
                 onChange={(e) => setManagerName(e.target.value)}
                 error={fieldErrors.managerName?.[0]}
               />
-              <TextInput
+              <TextField
                 label="Email Aktif"
                 type="email"
                 required
@@ -295,7 +292,7 @@ export function RegisterForm() {
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
-              <TextInput
+              <TextField
                 label="No. HP / WhatsApp"
                 required
                 autoComplete="tel"
@@ -304,7 +301,7 @@ export function RegisterForm() {
                 onChange={(e) => setPhone(e.target.value)}
                 error={fieldErrors.phone?.[0]}
               />
-              <TextInput
+              <TextField
                 label="Username"
                 required
                 autoComplete="username"
@@ -316,31 +313,17 @@ export function RegisterForm() {
             </div>
 
             <div className="space-y-2">
-              <div className="relative">
-                <TextInput
-                  label="Password"
-                  type={showPassword ? "text" : "password"}
-                  required
-                  autoComplete="new-password"
-                  placeholder="Buat password yang kuat"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  error={fieldErrors.password?.[0]}
-                  className="pr-12"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((prev) => !prev)}
-                  aria-label={showPassword ? "Sembunyikan password" : "Tampilkan password"}
-                  className="absolute top-[29px] right-1 flex min-h-11 min-w-11 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700"
-                >
-                  {showPassword ? (
-                    <EyeOff className="h-4 w-4" aria-hidden="true" />
-                  ) : (
-                    <Eye className="h-4 w-4" aria-hidden="true" />
-                  )}
-                </button>
-              </div>
+              <TextField
+                label="Password"
+                type="password"
+                required
+                enablePasswordToggle
+                autoComplete="new-password"
+                placeholder="Buat password yang kuat"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                error={fieldErrors.password?.[0]}
+              />
 
               <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3">
                 <p className="mb-2 text-xs font-semibold text-slate-600">
@@ -399,19 +382,17 @@ export function RegisterForm() {
                 {(["MASJID", "MUSHOLLA"] as const).map((typeOption) => {
                   const active = worshipPlaceType === typeOption;
                   return (
-                    <button
+                    <Button
                       key={typeOption}
                       type="button"
+                      variant={active ? "label" : "outline"}
+                      color={active ? "primary" : "secondary"}
+                      leftIcon={Building2}
                       onClick={() => setWorshipPlaceType(typeOption)}
-                      className={`flex min-h-11 items-center justify-center gap-2 rounded-xl border px-3 py-2 text-sm font-semibold transition-all ${
-                        active
-                          ? "border-emerald-600 bg-emerald-50 text-emerald-900 shadow-sm"
-                          : "border-slate-300 bg-white text-slate-600 hover:bg-slate-50"
-                      }`}
+                      fullWidth
                     >
-                      <Building2 className="h-4 w-4" aria-hidden="true" />
-                      <span>{typeOption === "MASJID" ? "Masjid" : "Musholla"}</span>
-                    </button>
+                      {typeOption === "MASJID" ? "Masjid" : "Musholla"}
+                    </Button>
                   );
                 })}
               </div>
@@ -420,7 +401,7 @@ export function RegisterForm() {
               ) : null}
             </div>
 
-            <TextInput
+            <TextField
               label="Nama Masjid / Musholla"
               required
               placeholder="Contoh: Masjid Agung Al-Ittihad"
@@ -459,7 +440,7 @@ export function RegisterForm() {
             </div>
 
             <div className="space-y-1">
-              <TextArea
+              <TextAreaField
                 label="Alamat Lengkap"
                 required
                 rows={3}
@@ -489,7 +470,7 @@ export function RegisterForm() {
               <Button
                 type="submit"
                 size="lg"
-                isLoading={isSubmitting}
+                loading={isSubmitting}
                 leftIcon={<Send className="h-4 w-4" aria-hidden="true" />}
                 className="active:scale-[0.99] sm:col-span-2"
               >

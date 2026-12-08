@@ -11,7 +11,6 @@ import {
   Info,
   ListChecks,
   PhoneCall,
-  Search,
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import {
@@ -20,6 +19,8 @@ import {
   HELP_FAQS,
   type HelpArticle,
 } from "@/sections/help/data/helpCatalog";
+import Button from "@/shared-ui/components/Button";
+import SearchField from "@/shared-ui/components/SearchField";
 
 type HelpDetailView =
   | { readonly kind: "home" }
@@ -135,14 +136,14 @@ export function HelpCenterView() {
     return (
       <div className="flex flex-col gap-5 text-[#17352d]">
         <div>
-          <button
+          <Button
             type="button"
+            variant="text"
+            leftIcon={ArrowLeft}
             onClick={() => setView({ kind: "home" })}
-            className="inline-flex min-h-10 items-center gap-2 rounded-lg text-sm font-bold text-[#087447] hover:underline"
           >
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            <span>Kembali ke Pusat Bantuan</span>
-          </button>
+            Kembali ke Pusat Bantuan
+          </Button>
         </div>
 
         {view.kind === "article" ? (
@@ -350,15 +351,12 @@ export function HelpCenterView() {
             panduan pengisian data, dan informasi yang Anda perlukan untuk mengelola data masjid.
           </p>
 
-          <div className="flex max-w-xl items-center gap-2.5 rounded-xl border border-[#d5e4dc] bg-white px-3.5 py-2.5 text-[#17352d]">
-            <Search className="h-4 w-4 shrink-0 text-[#078447]" aria-hidden="true" />
-            <input
-              type="search"
-              aria-label="Cari panduan atau pertanyaan"
+          <div className="max-w-xl rounded-xl bg-white">
+            <SearchField
               placeholder="Cari panduan atau pertanyaan..."
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="w-full bg-transparent text-sm text-[#17352d] placeholder:text-[#64748b] focus:outline-none"
+              onChange={setSearch}
+              className="w-full"
             />
           </div>
         </div>

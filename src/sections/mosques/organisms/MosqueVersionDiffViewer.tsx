@@ -9,10 +9,10 @@ import type { MosqueVersionHistoryEntryDTO } from "@/modules/mosques/domain/inte
 import type { MosqueProfileDTO } from "@/modules/mosques/domain/types/MosqueTypes";
 import { useMosquesApi } from "@/modules/mosques/presentation/hooks/useMosquesApi";
 import { Badge } from "@/shared-ui/components/Badge";
-import { Button } from "@/shared-ui/components/Button";
+import Button from "@/shared-ui/components/Button";
 import { Card } from "@/shared-ui/components/Card";
-import { ModalDialog } from "@/shared-ui/components/ModalDialog";
-import { TextArea } from "@/shared-ui/components/TextArea";
+import { Modal } from "@/shared-ui/components/Modal";
+import TextAreaField from "@/shared-ui/components/TextAreaField";
 
 interface MosqueVersionDiffViewerProps {
   mosque: MosqueProfileDTO;
@@ -244,7 +244,8 @@ export function MosqueVersionDiffViewer({
                   <strong>DALAM_PEMERIKSAAN</strong>.
                 </p>
                 <Button
-                  variant="primary"
+                  variant="filled"
+                  color="primary"
                   onClick={() => setPendingAction({ type: "START_REVIEW" })}
                 >
                   Mulai Pemeriksaan
@@ -254,7 +255,7 @@ export function MosqueVersionDiffViewer({
 
             {canRecommend ? (
               <div className="space-y-4">
-                <TextArea
+                <TextAreaField
                   label="Catatan Hasil Pemeriksaan"
                   rows={3}
                   required
@@ -264,16 +265,18 @@ export function MosqueVersionDiffViewer({
                 />
                 <div className="flex flex-wrap items-center justify-end gap-3">
                   <Button
-                    variant="danger"
+                    variant="filled"
+                    color="error"
                     onClick={() => handleOpenRecommendModal("PERLU_REVISI")}
-                    leftIcon={<RotateCcw className="h-4 w-4" strokeWidth={1.75} />}
+                    leftIcon={RotateCcw}
                   >
                     Kembalikan untuk Revisi
                   </Button>
                   <Button
-                    variant="primary"
+                    variant="filled"
+                    color="primary"
                     onClick={() => handleOpenRecommendModal("DIREKOMENDASIKAN")}
-                    leftIcon={<CheckCircle2 className="h-4 w-4" strokeWidth={1.75} />}
+                    leftIcon={CheckCircle2}
                   >
                     Rekomendasikan ke Super Admin
                   </Button>
@@ -354,8 +357,8 @@ export function MosqueVersionDiffViewer({
         )}
       </Card>
 
-      <ModalDialog
-        isOpen={pendingAction !== null}
+      <Modal
+        open={pendingAction !== null}
         title={
           pendingAction?.type === "START_REVIEW"
             ? "Mulai Pemeriksaan Profil"
@@ -366,28 +369,15 @@ export function MosqueVersionDiffViewer({
         onClose={() => {
           if (!isSubmitting) setPendingAction(null);
         }}
-        footer={
-          <div className="flex items-center justify-end gap-2">
-            <Button
-              variant="outline"
-              disabled={isSubmitting}
-              onClick={() => setPendingAction(null)}
-            >
-              Batal
-            </Button>
-            <Button
-              variant={
-                pendingAction?.type === "RECOMMEND" && pendingAction.decision === "PERLU_REVISI"
-                  ? "danger"
-                  : "primary"
-              }
-              isLoading={isSubmitting}
-              onClick={() => void handleConfirmAction()}
-            >
-              Ya, Lanjutkan
-            </Button>
-          </div>
+        onSubmit={() => void handleConfirmAction()}
+        submitText="Ya, Lanjutkan"
+        submitColor={
+          pendingAction?.type === "RECOMMEND" && pendingAction.decision === "PERLU_REVISI"
+            ? "error"
+            : "primary"
         }
+        submitLoading={isSubmitting}
+        cancelText="Batal"
       >
         <p className="text-sm text-[#172b24]">
           {pendingAction?.type === "START_REVIEW"
@@ -396,7 +386,7 @@ export function MosqueVersionDiffViewer({
               ? `Anda akan merekomendasikan ${mosque.name} kepada Super Admin untuk keputusan verifikasi akhir.`
               : `Anda akan mengembalikan profil ${mosque.name} kepada pengurus agar diperbaiki sesuai catatan.`}
         </p>
-      </ModalDialog>
+      </Modal>
     </div>
   );
 }
