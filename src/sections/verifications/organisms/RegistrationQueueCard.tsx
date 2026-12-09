@@ -1,7 +1,6 @@
 "use client";
 
 import { ChevronLeft, ChevronRight, Eye, Search } from "lucide-react";
-import { useMemo } from "react";
 import type {
     PaginatedRegistrationsDTO,
     PendingRegistrationDTO,
@@ -14,7 +13,14 @@ import { Badge } from "@/shared-ui/components/Badge";
 import { Button } from "@/shared-ui/components/Button";
 import { Card } from "@/shared-ui/components/Card";
 import { SelectField } from "@/shared-ui/components/SelectField";
-import { Table } from "@/shared-ui/components/Table";
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeaderCell,
+    TableRow,
+} from "@/shared-ui/components/Table";
 import TextField from "@/shared-ui/components/TextField";
 
 interface RegistrationQueueCardProps {
@@ -43,86 +49,6 @@ export function RegistrationQueueCard({
     const startIndex = data.total === 0 ? 0 : (data.page - 1) * data.pageSize + 1;
     const endIndex = Math.min(data.page * data.pageSize, data.total);
     const pageNumbers = buildRegistrationPageNumbers(data.page, data.totalPages);
-
-    const columns = useMemo(
-        () => [
-            {
-                key: "pengurus",
-                header: "Pengurus",
-                render: (item: PendingRegistrationDTO) => (
-                    <div>
-                        <p className="font-semibold text-[#172b24]">{item.name}</p>
-                        <p className="text-xs text-[#64748b]">
-                            @{item.username} · {item.email}
-                        </p>
-                    </div>
-                ),
-            },
-            {
-                key: "masjid",
-                header: "Masjid / Musholla",
-                render: (item: PendingRegistrationDTO) =>
-                    item.mosque ? (
-                        <div>
-                            <p className="font-medium text-[#172b24]">{item.mosque.name}</p>
-                            <p className="text-xs text-[#16734f]">
-                                {item.mosque.type} · {item.mosque.ltmnuCode}
-                            </p>
-                        </div>
-                    ) : (
-                        <span className="text-xs text-[#64748b]">Belum terhubung</span>
-                    ),
-            },
-            {
-                key: "wilayah",
-                header: "Wilayah",
-                render: (item: PendingRegistrationDTO) => (
-                    <span className="text-xs text-[#475569]">
-                        {item.mosque
-                            ? `${item.mosque.districtName} / ${item.mosque.subDistrictName}`
-                            : "-"}
-                    </span>
-                ),
-            },
-            {
-                key: "status",
-                header: "Status",
-                render: (item: PendingRegistrationDTO) => {
-                    const badge = getRegistrationStatusBadge(item.status);
-                    return <Badge variant={badge.variant}>{badge.label}</Badge>;
-                },
-            },
-            {
-                key: "createdAt",
-                header: "Tanggal Daftar",
-                render: (item: PendingRegistrationDTO) => (
-                    <span className="tabular-nums text-xs text-[#64748b]">
-                        {new Date(item.createdAt).toLocaleDateString("id-ID", {
-                            day: "2-digit",
-                            month: "short",
-                            year: "numeric",
-                        })}
-                    </span>
-                ),
-            },
-            {
-                key: "aksi",
-                header: "Aksi",
-                align: "right" as const,
-                render: (item: PendingRegistrationDTO) => (
-                    <Button
-                        type="button"
-                        variant="outline"
-                        onClick={() => onInspectItem(item)}
-                        leftIcon={<Eye className="h-3.5 w-3.5" strokeWidth={1.75} />}
-                    >
-                        Tinjau
-                    </Button>
-                ),
-            },
-        ],
-        [onInspectItem],
-    );
 
     return (
         <Card
@@ -172,13 +98,84 @@ export function RegistrationQueueCard({
                 </div>
             </div>
 
-            <Table
-                columns={columns}
-                data={[...data.items]}
-                keyExtractor={(item) => item.userId}
-                loading={isLoadingList}
-                emptyMessage="Tidak ada pendaftaran yang cocok dengan filter atau pencarian saat ini."
-            />
+            <Table>
+                <TableHead>
+                    <TableRow>
+                        <TableHeaderCell>Pengurus</TableHeaderCell>
+                        <TableHeaderCell>Masjid / Musholla</TableHeaderCell>
+                        <TableHeaderCell>Wilayah</TableHeaderCell>
+                        <TableHeaderCell>Status</TableHeaderCell>
+                        <TableHeaderCell>Tanggal Daftar</TableHeaderCell>
+                        <TableHeaderCell className="text-right">Aksi</TableHeaderCell>
+                    </TableRow>
+                </TableHead>
+                <TableBody>
+                    {isLoadingList ? (
+                        <TableRow>
+                            <TableCell colSpan={6} className="py-10 text-center text-sm text-[#64748b]">
+                                Memuat data pendaftaran...
+                            </TableCell>
+                        </TableRow>
+                    ) : data.items.length === 0 ? (
+                        <TableRow>
+                            <TableCell colSpan={6} className="py-10 text-center text-sm text-[#64748b]">
+                                Tidak ada pendaftaran yang cocok dengan filter atau pencarian saat ini.
+                            </TableCell>
+                        </TableRow>
+                    ) : (
+                        data.items.map((item) => {
+                            const badge = getRegistrationStatusBadge(item.status);
+                            return (
+                                <TableRow key={item.userId}>
+                                    <TableCell>
+                                        <p className="font-semibold text-[#172b24]">{item.name}</p>
+                                        <p className="text-xs text-[#64748b]">
+                                            @{item.username} · {item.email}
+                                        </p>
+                                    </TableCell>
+                                    <TableCell>
+                                        {item.mosque ? (
+                                            <div>
+                                                <p className="font-medium text-[#172b24]">{item.mosque.name}</p>
+                                                <p className="text-xs text-[#16734f]">
+                                                    {item.mosque.type} · {item.mosque.ltmnuCode}
+                                                </p>
+                                            </div>
+                                        ) : (
+                                            <span className="text-xs text-[#64748b]">Belum terhubung</span>
+                                        )}
+                                    </TableCell>
+                                    <TableCell className="text-xs text-[#475569]">
+                                        {item.mosque
+                                            ? `${item.mosque.districtName} / ${item.mosque.subDistrictName}`
+                                            : "-"}
+                                    </TableCell>
+                                    <TableCell>
+                                        <Badge variant={badge.variant}>{badge.label}</Badge>
+                                    </TableCell>
+                                    <TableCell className="tabular-nums text-xs text-[#64748b]">
+                                        {new Date(item.createdAt).toLocaleDateString("id-ID", {
+                                            day: "2-digit",
+                                            month: "short",
+                                            year: "numeric",
+                                        })}
+                                    </TableCell>
+                                    <TableCell className="text-right">
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            onClick={() => onInspectItem(item)}
+                                            leftIcon={<Eye className="h-3.5 w-3.5" strokeWidth={1.75} />}
+                                        >
+                                            Tinjau
+                                        </Button>
+                                    </TableCell>
+                                </TableRow>
+                            );
+                        })
+                    )}
+                </TableBody>
+            </Table>
 
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
                 <p className="tabular-nums text-xs text-[#64748b]">
