@@ -50,7 +50,7 @@ function mapRowToEntity(row: UserWithMosqueRow): UserEntity {
 }
 
 export class PrismaUserRepository implements UserRepositoryPort {
-  constructor(private readonly db: PrismaClient = prisma) {}
+  constructor(private readonly db: PrismaClient = prisma) { }
 
   async findSessionAuthById(id: string): Promise<{
     readonly id: string;
@@ -124,12 +124,12 @@ export class PrismaUserRepository implements UserRepositoryPort {
         status: filters.status,
         ...(search
           ? {
-              OR: [
-                { name: { contains: search, mode: "insensitive" } },
-                { email: { contains: search, mode: "insensitive" } },
-                { username: { contains: search, mode: "insensitive" } },
-              ],
-            }
+            OR: [
+              { name: { contains: search, mode: "insensitive" } },
+              { email: { contains: search, mode: "insensitive" } },
+              { username: { contains: search, mode: "insensitive" } },
+            ],
+          }
           : {}),
       },
       select: {
@@ -223,6 +223,12 @@ export class PrismaUserRepository implements UserRepositoryPort {
       include: { mosque: { select: { name: true } } },
     });
     return mapRowToEntity(row);
+  }
+
+  async delete(id: string): Promise<void> {
+    await this.db.user.delete({
+      where: { id },
+    });
   }
 
   async updateLastLogin(userId: string, loggedInAt: Date): Promise<void> {

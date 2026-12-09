@@ -37,15 +37,23 @@ describe("Users DDD Layers", () => {
     const dashUc = { execute: vi.fn().mockResolvedValue({ ok: true }) };
     const createUc = { execute: vi.fn().mockResolvedValue({ ok: true }) };
     const updateUc = { execute: vi.fn().mockResolvedValue({ ok: true }) };
-    const service = new UserService(dashUc as never, createUc as never, updateUc as never);
+    const deleteUc = { execute: vi.fn().mockResolvedValue({ ok: true }) };
+    const service = new UserService(
+      dashUc as never,
+      createUc as never,
+      updateUc as never,
+      deleteUc as never,
+    );
     const meta = { ipAddress: null, userAgent: null };
 
     await service.getDashboard(superAdmin);
     await service.createAccount(superAdmin, {} as never, meta);
     await service.updateAccount(superAdmin, {} as never, meta);
+    await service.deleteAccount(superAdmin, { userId: "u-1" }, meta);
 
     expect(dashUc.execute).toHaveBeenCalledOnce();
     expect(createUc.execute).toHaveBeenCalledOnce();
     expect(updateUc.execute).toHaveBeenCalledOnce();
+    expect(deleteUc.execute).toHaveBeenCalledOnce();
   });
 });

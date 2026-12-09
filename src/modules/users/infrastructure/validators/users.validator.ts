@@ -41,3 +41,7 @@ export const adminUpdateUserSchema = z.object({
   status: accountStatusSchema,
   mosqueId: z.string().uuid("Format ID Masjid tidak valid").optional().nullable(),
 });
+
+export const deleteUserIdSchema = z.object({
+  id: z.string().trim().min(1, "ID pengguna wajib diisi"),
+});

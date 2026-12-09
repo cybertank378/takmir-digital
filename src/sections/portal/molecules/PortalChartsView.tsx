@@ -43,7 +43,6 @@ export function PortalChartsView({ districtRecaps, statusDistribution }: PortalC
         name: d.districtName,
         Masjid: d.totalMosques,
         Musholla: d.totalMushollas,
-        Publik: d.publishedCount,
       })),
     [districtRecaps],
   );
@@ -69,17 +68,16 @@ export function PortalChartsView({ districtRecaps, statusDistribution }: PortalC
       <div className="lg:col-span-8">
         <Card
           title="Sebaran Masjid & Musholla per Kecamatan"
-          subtitle="Visualisasi 13 kecamatan Kota Tangerang (Masjid, Musholla, dan Terpublikasi)"
+          subtitle="Visualisasi 13 kecamatan Kota Tangerang (Masjid dan Musholla)"
           headerAction={
             <div className="inline-flex rounded-xl border border-[#e2e8f0] bg-[#f4f7f5] p-1">
               <button
                 type="button"
                 onClick={() => setDistrictViewMode("chart")}
-                className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
-                  districtViewMode === "chart"
+                className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${districtViewMode === "chart"
                     ? "bg-white font-semibold text-[#064d36] shadow-xs"
                     : "text-[#64748b] hover:text-[#172b24]"
-                }`}
+                  }`}
               >
                 <BarChart3 className="h-4 w-4" strokeWidth={1.75} />
                 <span>Grafik</span>
@@ -87,11 +85,10 @@ export function PortalChartsView({ districtRecaps, statusDistribution }: PortalC
               <button
                 type="button"
                 onClick={() => setDistrictViewMode("table")}
-                className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
-                  districtViewMode === "table"
+                className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${districtViewMode === "table"
                     ? "bg-white font-semibold text-[#064d36] shadow-xs"
                     : "text-[#64748b] hover:text-[#172b24]"
-                }`}
+                  }`}
               >
                 <Table2 className="h-4 w-4" strokeWidth={1.75} />
                 <span>Tabel</span>
@@ -124,7 +121,6 @@ export function PortalChartsView({ districtRecaps, statusDistribution }: PortalC
                     <Legend wrapperStyle={{ fontSize: "12px", paddingTop: "8px" }} />
                     <Bar dataKey="Masjid" fill="#064d36" radius={[4, 4, 0, 0]} maxBarSize={22} />
                     <Bar dataKey="Musholla" fill="#0b8c87" radius={[4, 4, 0, 0]} maxBarSize={22} />
-                    <Bar dataKey="Publik" fill="#078447" radius={[4, 4, 0, 0]} maxBarSize={22} />
                   </BarChart>
                 </ResponsiveContainer>
               ) : null}

@@ -28,6 +28,7 @@ export interface UserRepositoryPort {
   getDashboardStats(): Promise<AccountDashboardStats>;
   create(input: CreateUserPersistenceInput): Promise<UserEntity>;
   update(user: UserEntity): Promise<UserEntity>;
+  delete(id: string): Promise<void>;
   updateLastLogin(userId: string, loggedInAt: Date): Promise<void>;
   mosqueExists(mosqueId: string): Promise<boolean>;
 }

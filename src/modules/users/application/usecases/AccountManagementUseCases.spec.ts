@@ -4,6 +4,7 @@ import { ForbiddenError } from "@/core/errors/DomainError";
 import { ValidationError } from "@/core/errors/ValidationError";
 import { AdminCreateAccountUseCase } from "@/modules/users/application/usecases/AdminCreateAccountUseCase";
 import { AdminUpdateAccountUseCase } from "@/modules/users/application/usecases/AdminUpdateAccountUseCase";
+import { DeleteUserUseCase } from "@/modules/users/application/usecases/DeleteUserUseCase";
 import { GetAccountDashboardUseCase } from "@/modules/users/application/usecases/GetAccountDashboardUseCase";
 import { UserEntity } from "@/modules/users/domain/entities/UserEntity";
 import type {
@@ -100,7 +101,11 @@ class InMemoryUserRepo implements UserRepositoryPort {
     return user;
   }
 
-  async updateLastLogin(): Promise<void> {}
+  async delete(id: string): Promise<void> {
+    this.users.delete(id);
+  }
+
+  async updateLastLogin(): Promise<void> { }
 
   async mosqueExists(mosqueId: string): Promise<boolean> {
     return this.validMosqueIds.has(mosqueId);
@@ -136,7 +141,6 @@ describe("Account Management Use Cases (Super Admin)", () => {
   };
 
   it("forbids ADMIN_LTMNU or PENGURUS_MASJID from creating accounts", async () => {
-    // Arrange
     const repo = new InMemoryUserRepo();
     const auditLogs: AuditLogEntry[] = [];
     const logger: AuditLoggerPort = {
@@ -146,7 +150,6 @@ describe("Account Management Use Cases (Super Admin)", () => {
     };
     const useCase = new AdminCreateAccountUseCase(repo, mockHasher, logger);
 
-    // Act
     const result = await useCase.execute(
       adminLtmnuActor,
       {
@@ -160,7 +163,6 @@ describe("Account Management Use Cases (Super Admin)", () => {
       { ipAddress: "127.0.0.1", userAgent: "Vitest" },
     );
 
-    // Assert
     expect(result.ok).toBe(false);
     if (!result.ok) {
       expect(result.error).toBeInstanceOf(ForbiddenError);
@@ -169,12 +171,10 @@ describe("Account Management Use Cases (Super Admin)", () => {
   });
 
   it("rejects PENGURUS_MASJID creation without mosqueId", async () => {
-    // Arrange
     const repo = new InMemoryUserRepo();
-    const logger: AuditLoggerPort = { async log() {} };
+    const logger: AuditLoggerPort = { async log() { } };
     const useCase = new AdminCreateAccountUseCase(repo, mockHasher, logger);
 
-    // Act
     const result = await useCase.execute(
       superAdminActor,
       {
@@ -189,7 +189,6 @@ describe("Account Management Use Cases (Super Admin)", () => {
       { ipAddress: "127.0.0.1", userAgent: "Vitest" },
     );
 
-    // Assert
     expect(result.ok).toBe(false);
     if (!result.ok) {
       expect(result.error).toBeInstanceOf(ValidationError);
@@ -200,7 +199,6 @@ describe("Account Management Use Cases (Super Admin)", () => {
   });
 
   it("creates account, reads dashboard stats, updates status with sessionVersion increment, and writes audit logs", async () => {
-    // Arrange
     const repo = new InMemoryUserRepo();
     const auditLogs: AuditLogEntry[] = [];
     const logger: AuditLoggerPort = {
@@ -212,7 +210,6 @@ describe("Account Management Use Cases (Super Admin)", () => {
     const dashboardUseCase = new GetAccountDashboardUseCase(repo);
     const updateUseCase = new AdminUpdateAccountUseCase(repo, mockHasher, logger);
 
-    // Act
     const created = await createUseCase.execute(
       superAdminActor,
       {
@@ -249,7 +246,6 @@ describe("Account Management Use Cases (Super Admin)", () => {
       { ipAddress: "127.0.0.1", userAgent: "Vitest" },
     );
 
-    // Assert
     expect(dashboard.ok).toBe(true);
     if (dashboard.ok) {
       expect(dashboard.value.stats).toEqual({
@@ -271,14 +267,12 @@ describe("Account Management Use Cases (Super Admin)", () => {
   });
 
   it("handles duplicate email/username, missing mosque, missing target user, and unauthorized dashboard access", async () => {
-    // Arrange
     const repo = new InMemoryUserRepo();
-    const logger: AuditLoggerPort = { async log() {} };
+    const logger: AuditLoggerPort = { async log() { } };
     const createUseCase = new AdminCreateAccountUseCase(repo, mockHasher, logger);
     const dashboardUseCase = new GetAccountDashboardUseCase(repo);
     const updateUseCase = new AdminUpdateAccountUseCase(repo, mockHasher, logger);
 
-    // Act & Assert
     const deniedDash = await dashboardUseCase.execute(adminLtmnuActor, {});
     expect(deniedDash.ok).toBe(false);
 
@@ -352,7 +346,7 @@ describe("Account Management Use Cases (Super Admin)", () => {
 
   it("hashes optional password and increments sessionVersion when Super Admin updates an account password", async () => {
     const repo = new InMemoryUserRepo();
-    const logger: AuditLoggerPort = { async log() {} };
+    const logger: AuditLoggerPort = { async log() { } };
     const createUseCase = new AdminCreateAccountUseCase(repo, mockHasher, logger);
     const updateUseCase = new AdminUpdateAccountUseCase(repo, mockHasher, logger);
 
@@ -389,5 +383,67 @@ describe("Account Management Use Cases (Super Admin)", () => {
     const persisted = await repo.findById(created.value.id);
     expect(persisted?.passwordHash).toBe("$argon2id$hashed:UpdatedPassword#2026");
     expect(persisted?.sessionVersion).toBe(2);
+  });
+
+  it("prevents self-deletion and deletes another user account", async () => {
+    const repo = new InMemoryUserRepo();
+    const auditLogs: AuditLogEntry[] = [];
+    const logger: AuditLoggerPort = {
+      async log(entry) {
+        auditLogs.push(entry);
+      },
+    };
+    const createUseCase = new AdminCreateAccountUseCase(repo, mockHasher, logger);
+    const deleteUseCase = new DeleteUserUseCase(repo, logger);
+
+    const selfEntity = UserEntity.reconstitute(superAdminActor.userId, {
+      name: superAdminActor.name,
+      email: superAdminActor.email,
+      username: "superadmin",
+      phone: null,
+      passwordHash: "$argon2id$super",
+      role: "SUPER_ADMIN",
+      status: "AKTIF",
+      sessionVersion: 1,
+      mosqueId: null,
+      mosqueName: null,
+      emailVerifiedAt: new Date(),
+      lastLoginAt: null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+    repo.users.set(selfEntity.id, selfEntity);
+
+    const created = await createUseCase.execute(
+      superAdminActor,
+      {
+        name: "Admin Sementara",
+        email: "sementara@ltmnu.or.id",
+        username: "admin_sementara",
+        password: "StrongPassword#2026",
+        role: "ADMIN_LTMNU",
+        status: "AKTIF",
+      },
+      { ipAddress: "127.0.0.1", userAgent: "Vitest" },
+    );
+    if (!created.ok) {
+      throw new Error("Expected account creation to succeed");
+    }
+
+    const selfDelete = await deleteUseCase.execute(
+      superAdminActor,
+      { userId: superAdminActor.userId },
+      { ipAddress: "127.0.0.1", userAgent: "Vitest" },
+    );
+    const deleted = await deleteUseCase.execute(
+      superAdminActor,
+      { userId: created.value.id },
+      { ipAddress: "127.0.0.1", userAgent: "Vitest" },
+    );
+
+    expect(selfDelete.ok).toBe(false);
+    expect(deleted.ok).toBe(true);
+    expect(await repo.findById(created.value.id)).toBeNull();
+    expect(auditLogs).toHaveLength(2);
   });
 });

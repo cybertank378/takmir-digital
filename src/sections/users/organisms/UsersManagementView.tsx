@@ -1,27 +1,46 @@
 "use client";
 
-import { Pencil, Plus, Search } from "lucide-react";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { UserRole } from "@/libs/enums";
 import type {
   AccountDashboardStats,
-  DomainAccountStatus,
   DomainUserRole,
   PublicUserDTO,
 } from "@/modules/users/domain/types/UserTypes";
 import { useUsersApi } from "@/modules/users/presentation/hooks/useUsersApi";
+import { DeleteUserModal } from "@/sections/users/molecules/DeleteUserModal";
+import { UserFormModal, type UserFormValues } from "@/sections/users/molecules/UserFormModal";
+import { UsersDirectoryCard } from "@/sections/users/molecules/UsersDirectoryCard";
 import { UsersHeroView } from "@/sections/users/molecules/UsersHeroView";
-import { Badge, type BadgeVariant } from "@/shared-ui/components/Badge";
-import { Button } from "@/shared-ui/components/Button";
+import { UsersManagementHeader } from "@/sections/users/molecules/UsersManagementHeader";
 import { Card } from "@/shared-ui/components/Card";
-import { Modal } from "@/shared-ui/components/Modal";
-import { SelectField } from "@/shared-ui/components/SelectField";
-import TextField from "@/shared-ui/components/TextField";
+import { showErrorToast, showSuccessToast } from "@/shared-ui/components/Toast";
+import { UserDetailModal } from "../molecules/UserDetailModal";
 
-interface UsersManagementViewProps {
-  readonly initialStats: AccountDashboardStats;
-  readonly initialUsers: readonly PublicUserDTO[];
+export interface UsersManagementViewProps {
+  readonly initialStats?: AccountDashboardStats;
+  readonly initialUsers?: readonly PublicUserDTO[];
+  readonly currentUserId?: string;
+  readonly currentUserRole?: DomainUserRole | null;
 }
+
+const DEFAULT_STATS: AccountDashboardStats = {
+  totalAccounts: 0,
+  superAdminCount: 0,
+  adminLtmnuCount: 0,
+  pengurusMasjidCount: 0,
+};
+
+const EMPTY_FORM_VALUES: UserFormValues = {
+  name: "",
+  email: "",
+  username: "",
+  phone: "",
+  password: "",
+  role: UserRole.ADMIN_LTMNU,
+  status: "AKTIF",
+  mosqueId: "",
+};
 
 const ROLE_OPTIONS = [
   { value: UserRole.SUPER_ADMIN, label: "Super Admin" },
@@ -36,40 +55,39 @@ const STATUS_OPTIONS = [
   { value: "DITOLAK", label: "Ditolak" },
 ];
 
-function statusBadgeVariant(status: DomainAccountStatus): BadgeVariant {
-  if (status === "AKTIF") return "active";
-  if (status === "MENUNGGU_VERIFIKASI_EMAIL" || status === "MENUNGGU_PERSETUJUAN") {
-    return "warning";
-  }
-  if (status === "DITOLAK" || status === "NONAKTIF") return "danger";
-  return "neutral";
-}
+export function UsersManagementView({
+  initialStats = DEFAULT_STATS,
+  initialUsers = [],
+  currentUserId,
+  currentUserRole = UserRole.SUPER_ADMIN,
+}: UsersManagementViewProps) {
+  const canManageUsers = currentUserRole === UserRole.SUPER_ADMIN;
 
-export function UsersManagementView({ initialStats, initialUsers }: UsersManagementViewProps) {
-  const { listUsers, createUser, updateUser } = useUsersApi();
+  const usersApi = useUsersApi() as ReturnType<typeof useUsersApi> & {
+    readonly deleteUser?: (
+      userId: string,
+    ) => Promise<{ readonly ok: boolean; readonly message?: string }>;
+  };
+  const { listUsers, createUser, updateUser, deleteUser } = usersApi;
+
   const [stats, setStats] = useState<AccountDashboardStats>(initialStats);
   const [users, setUsers] = useState<readonly PublicUserDTO[]>(initialUsers);
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState("");
   const [isLoading, setIsLoading] = useState(false);
 
-  const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [modalMode, setModalMode] = useState<"create" | "edit" | null>(null);
   const [editingUser, setEditingUser] = useState<PublicUserDTO | null>(null);
-
-  // Form states
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [username, setUsername] = useState("");
-  const [phone, setPhone] = useState("");
-  const [password, setPassword] = useState("");
-  const [role, setRole] = useState<DomainUserRole>(UserRole.ADMIN_LTMNU);
-  const [status, setStatus] = useState<DomainAccountStatus>("AKTIF");
-  const [mosqueId, setMosqueId] = useState("");
+  const [deletingUser, setDeletingUser] = useState<PublicUserDTO | null>(null);
+  const [viewingUser, setViewingUser] = useState<PublicUserDTO | null>(null);
+  const [formValues, setFormValues] = useState<UserFormValues>(EMPTY_FORM_VALUES);
   const [formError, setFormError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const refreshList = useCallback(
     async (q: string, r: string) => {
+      if (!canManageUsers) return;
       setIsLoading(true);
       try {
         const result = await listUsers(q, r);
@@ -81,343 +99,218 @@ export function UsersManagementView({ initialStats, initialUsers }: UsersManagem
         setIsLoading(false);
       }
     },
-    [listUsers],
+    [canManageUsers, listUsers],
   );
 
   useEffect(() => {
+    if (!canManageUsers) return;
     const timer = setTimeout(() => {
       void refreshList(search, roleFilter);
     }, 250);
     return () => clearTimeout(timer);
-  }, [search, roleFilter, refreshList]);
+  }, [canManageUsers, search, roleFilter, refreshList]);
+
+  if (!canManageUsers) {
+    return (
+      <Card
+        title="Akses Ditolak"
+        subtitle="Manajemen akun pengguna hanya dapat diakses oleh Super Admin."
+      >
+        <p className="text-sm text-[#b91c1c]">
+          Peran akun Anda saat ini tidak memiliki izin untuk mengelola data pengguna.
+        </p>
+      </Card>
+    );
+  }
+
+  const handleFormChange = (patch: Partial<UserFormValues>) => {
+    setFormValues((prev) => ({ ...prev, ...patch }));
+  };
 
   const openCreateModal = () => {
-    setName("");
-    setEmail("");
-    setUsername("");
-    setPhone("");
-    setPassword("");
-    setRole(UserRole.ADMIN_LTMNU);
-    setStatus("AKTIF");
-    setMosqueId("");
+    setFormValues(EMPTY_FORM_VALUES);
     setFormError(null);
-    setIsCreateOpen(true);
+    setEditingUser(null);
+    setModalMode("create");
   };
 
   const openEditModal = (user: PublicUserDTO) => {
-    setName(user.name);
-    setPhone(user.phone ?? "");
-    setPassword("");
-    setRole(user.role);
-    setStatus(user.status);
-    setMosqueId(user.mosqueId ?? "");
+    setFormValues({
+      name: user.name,
+      email: user.email,
+      username: user.username,
+      phone: user.phone ?? "",
+      password: "",
+      role: user.role,
+      status: user.status,
+      mosqueId: user.mosqueId ?? "",
+    });
     setFormError(null);
     setEditingUser(user);
+    setModalMode("edit");
   };
 
-  const handleCreateSubmit = async (event: FormEvent<HTMLFormElement>) => {
+  const closeFormModal = () => {
+    setModalMode(null);
+    setEditingUser(null);
+    setFormError(null);
+  };
+
+  const openDeleteModal = (user: PublicUserDTO) => {
+    setFormError(null);
+    setDeletingUser(user);
+  };
+
+  const handleFormSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setFormError(null);
     setIsSaving(true);
 
     try {
-      const result = await createUser({
-        name,
-        email,
-        username,
-        phone: phone || null,
-        password,
-        role,
-        status,
-        mosqueId: role === UserRole.PENGURUS_MASJID ? mosqueId : null,
-      });
+      if (modalMode === "create") {
+        const result = await createUser({
+          name: formValues.name,
+          email: formValues.email,
+          username: formValues.username,
+          phone: formValues.phone || null,
+          password: formValues.password,
+          role: formValues.role,
+          status: formValues.status,
+          mosqueId: formValues.role === UserRole.PENGURUS_MASJID ? formValues.mosqueId : null,
+        });
 
-      if (!result.ok) {
-        setFormError(result.message ?? "Gagal menambahkan akun.");
+        if (!result.ok) {
+          setFormError(result.message ?? "Gagal menambahkan akun.");
+          return;
+        }
+
+        closeFormModal();
+        showSuccessToast(
+          `Akun @${formValues.username.trim() || formValues.name.trim()} berhasil ditambahkan.`,
+        );
+        await refreshList(search, roleFilter);
         return;
       }
 
-      setIsCreateOpen(false);
-      await refreshList(search, roleFilter);
+      if (modalMode === "edit" && editingUser) {
+        const result = await updateUser(editingUser.id, {
+          name: formValues.name,
+          phone: formValues.phone || null,
+          password: formValues.password || undefined,
+          role: formValues.role,
+          status: formValues.status,
+          mosqueId: formValues.role === UserRole.PENGURUS_MASJID ? formValues.mosqueId : null,
+        });
+
+        if (!result.ok) {
+          setFormError(result.message ?? "Gagal memperbarui akun.");
+          return;
+        }
+
+        const updatedUsername = editingUser.username;
+        closeFormModal();
+        showSuccessToast(`Akun @${updatedUsername} berhasil diperbarui.`);
+        await refreshList(search, roleFilter);
+      }
+    } catch {
+      setFormError(
+        modalMode === "create"
+          ? "Terjadi kesalahan saat menambahkan akun."
+          : "Terjadi kesalahan saat memperbarui akun.",
+      );
+      showErrorToast(
+        modalMode === "create" ? "Gagal menambahkan akun." : "Gagal memperbarui akun.",
+      );
     } finally {
       setIsSaving(false);
     }
   };
 
-  const handleEditSubmit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (!editingUser) return;
+  const handleDeleteConfirm = async () => {
+    if (!deletingUser) return;
     setFormError(null);
-    setIsSaving(true);
 
+    if (deletingUser.role === UserRole.SUPER_ADMIN) {
+      setFormError("Akun dengan peran Super Admin tidak dapat dihapus.");
+      return;
+    }
+
+    if (currentUserId && deletingUser.id === currentUserId) {
+      setFormError("Anda tidak dapat menghapus akun yang sedang digunakan.");
+      return;
+    }
+
+    if (!deleteUser) {
+      setFormError("Fungsi hapus akun belum tersedia di useUsersApi.");
+      return;
+    }
+
+    setIsDeleting(true);
     try {
-      const result = await updateUser(editingUser.id, {
-        name,
-        phone: phone || null,
-        password: password || undefined,
-        role,
-        status,
-        mosqueId: role === UserRole.PENGURUS_MASJID ? mosqueId : null,
-      });
-
+      const result = await deleteUser(deletingUser.id);
       if (!result.ok) {
-        setFormError(result.message ?? "Gagal memperbarui akun.");
+        setFormError(result.message ?? "Gagal menghapus akun.");
         return;
       }
 
-      setEditingUser(null);
+      const deletedUsername = deletingUser.username;
+      setDeletingUser(null);
+      showSuccessToast(`Akun @${deletedUsername} berhasil dihapus.`);
       await refreshList(search, roleFilter);
+    } catch {
+      setFormError("Terjadi kesalahan saat menghapus akun.");
+      showErrorToast("Gagal menghapus akun.");
     } finally {
-      setIsSaving(false);
+      setIsDeleting(false);
     }
   };
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold text-[#172b24]">Manajemen Akun Pengguna</h1>
-          <p className="text-sm text-[#64748b]">
-            Kelola akun Super Admin, Admin LTMNU, dan Pengurus Masjid Kota Tangerang.
-          </p>
-        </div>
-        <Button
-          onClick={openCreateModal}
-          leftIcon={<Plus className="h-4 w-4" strokeWidth={1.75} />}
-        >
-          Tambah Akun
-        </Button>
-      </div>
+      <UsersManagementHeader onAddClick={openCreateModal} />
 
       <UsersHeroView stats={stats} />
 
-      {/* Filter & Table */}
-      <Card
-        title="Daftar Akun Terdaftar"
-        subtitle={isLoading ? "Memuat data..." : `Menampilkan ${users.length} akun`}
-      >
-        <div className="mb-4 grid grid-cols-1 gap-3 md:grid-cols-3">
-          <div className="relative md:col-span-2">
-            <TextField
-              label="Cari Akun"
-              placeholder="Cari nama, email, atau username..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-            <Search
-              className="pointer-events-none absolute right-3 bottom-3 h-4 w-4 text-[#64748b]"
-              strokeWidth={1.75}
-            />
-          </div>
-          <SelectField
-            label="Filter Peran"
-            value={roleFilter}
-            onChange={(e) => setRoleFilter(e.target.value)}
-            options={[{ value: "", label: "Semua Peran" }, ...ROLE_OPTIONS]}
-          />
-        </div>
+      <UsersDirectoryCard
+        users={users}
+        search={search}
+        roleFilter={roleFilter}
+        roleOptions={ROLE_OPTIONS}
+        isLoading={isLoading}
+        currentUserId={currentUserId}
+        onSearchChange={setSearch}
+        onRoleFilterChange={setRoleFilter}
+        onViewUser={setViewingUser}
+        onEditUser={openEditModal}
+        onDeleteUser={openDeleteModal}
+      />
 
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-left text-sm">
-            <thead>
-              <tr className="border-b border-[#e2e8f0] text-xs font-semibold text-[#64748b]">
-                <th className="py-3 pr-4">Nama & Username</th>
-                <th className="py-3 pr-4">Email</th>
-                <th className="py-3 pr-4">Peran</th>
-                <th className="py-3 pr-4">Masjid</th>
-                <th className="py-3 pr-4">Status</th>
-                <th className="py-3 text-right">Aksi</th>
-              </tr>
-            </thead>
-            <tbody>
-              {users.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="py-8 text-center text-[#64748b]">
-                    Tidak ada akun yang sesuai dengan filter pencarian.
-                  </td>
-                </tr>
-              ) : (
-                users.map((user) => (
-                  <tr key={user.id} className="border-b border-[#e2e8f0] last:border-b-0">
-                    <td className="py-3 pr-4">
-                      <p className="font-medium text-[#172b24]">{user.name}</p>
-                      <p className="text-xs text-[#64748b]">@{user.username}</p>
-                    </td>
-                    <td className="py-3 pr-4 text-[#172b24]">{user.email}</td>
-                    <td className="py-3 pr-4">
-                      <Badge variant="info">{user.role}</Badge>
-                    </td>
-                    <td className="py-3 pr-4 text-[#64748b]">{user.mosqueName ?? "-"}</td>
-                    <td className="py-3 pr-4">
-                      <Badge variant={statusBadgeVariant(user.status)}>{user.status}</Badge>
-                    </td>
-                    <td className="py-3 text-right">
-                      <Button
-                        variant="outline"
-                        onClick={() => openEditModal(user)}
-                        leftIcon={<Pencil className="h-3.5 w-3.5" strokeWidth={1.75} />}
-                      >
-                        Edit
-                      </Button>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </Card>
+      <UserDetailModal
+        user={viewingUser}
+        onClose={() => setViewingUser(null)}
+        onEdit={openEditModal}
+      />
 
-      {/* Modal Tambah Akun */}
-      <Modal open={isCreateOpen} title="Tambah Akun Baru" onClose={() => setIsCreateOpen(false)}>
-        <form onSubmit={handleCreateSubmit} className="flex flex-col gap-3">
-          {formError ? (
-            <div
-              role="alert"
-              className="rounded-lg border border-[#fecaca] bg-[#fef2f2] px-3 py-2 text-xs text-[#b91c1c]"
-            >
-              {formError}
-            </div>
-          ) : null}
+      <UserFormModal
+        mode={modalMode}
+        editingUser={editingUser}
+        values={formValues}
+        roleOptions={ROLE_OPTIONS}
+        statusOptions={STATUS_OPTIONS}
+        formError={formError}
+        isSaving={isSaving}
+        onChange={handleFormChange}
+        onSubmit={handleFormSubmit}
+        onClose={closeFormModal}
+      />
 
-          <TextField
-            label="Nama Lengkap"
-            required
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-          />
-          <TextField
-            label="Email"
-            type="email"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-          />
-          <TextField
-            label="Username"
-            required
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-          />
-          <TextField
-            label="No. HP / WhatsApp"
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-          />
-          <TextField
-            label="Password Baru (opsional)"
-            type="password"
-            placeholder="Kosongkan jika tidak mengubah password (min. 12 karakter)"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-          <TextField
-            label="Password"
-            type="password"
-            required
-            placeholder="Minimal 12 karakter"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-          <SelectField
-            label="Peran"
-            required
-            value={role}
-            onChange={(e) => setRole(e.target.value as DomainUserRole)}
-            options={ROLE_OPTIONS}
-          />
-          {role === UserRole.PENGURUS_MASJID ? (
-            <TextField
-              label="ID Masjid (UUID)"
-              required
-              value={mosqueId}
-              onChange={(e) => setMosqueId(e.target.value)}
-            />
-          ) : null}
-          <SelectField
-            label="Status Akun"
-            required
-            value={status}
-            onChange={(e) => setStatus(e.target.value as DomainAccountStatus)}
-            options={STATUS_OPTIONS}
-          />
-          <div className="mt-2 flex justify-end gap-2">
-            <Button variant="outline" onClick={() => setIsCreateOpen(false)}>
-              Batal
-            </Button>
-            <Button type="submit" loading={isSaving}>
-              Simpan Akun
-            </Button>
-          </div>
-        </form>
-      </Modal>
-
-      {/* Modal Edit Akun */}
-      <Modal
-        open={Boolean(editingUser)}
-        title={`Edit Akun: ${editingUser?.username ?? ""}`}
-        onClose={() => setEditingUser(null)}
-      >
-        <form onSubmit={handleEditSubmit} className="flex flex-col gap-3">
-          {formError ? (
-            <div
-              role="alert"
-              className="rounded-lg border border-[#fecaca] bg-[#fef2f2] px-3 py-2 text-xs text-[#b91c1c]"
-            >
-              {formError}
-            </div>
-          ) : null}
-
-          <TextField
-            label="Nama Lengkap"
-            required
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-          />
-          <TextField
-            label="No. HP / WhatsApp"
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-          />
-          <TextField
-            label="Password Baru (opsional)"
-            type="password"
-            placeholder="Kosongkan jika tidak mengubah password (min. 12 karakter)"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-          <SelectField
-            label="Peran"
-            required
-            value={role}
-            onChange={(e) => setRole(e.target.value as DomainUserRole)}
-            options={ROLE_OPTIONS}
-          />
-          {role === UserRole.PENGURUS_MASJID ? (
-            <TextField
-              label="ID Masjid (UUID)"
-              required
-              value={mosqueId}
-              onChange={(e) => setMosqueId(e.target.value)}
-            />
-          ) : null}
-          <SelectField
-            label="Status Akun"
-            required
-            value={status}
-            onChange={(e) => setStatus(e.target.value as DomainAccountStatus)}
-            options={STATUS_OPTIONS}
-          />
-          <div className="mt-2 flex justify-end gap-2">
-            <Button variant="outline" onClick={() => setEditingUser(null)}>
-              Batal
-            </Button>
-            <Button type="submit" loading={isSaving}>
-              Simpan Perubahan
-            </Button>
-          </div>
-        </form>
-      </Modal>
+      <DeleteUserModal
+        user={deletingUser}
+        formError={formError}
+        isDeleting={isDeleting}
+        onConfirm={() => void handleDeleteConfirm()}
+        onClose={() => setDeletingUser(null)}
+      />
     </div>
   );
 }
