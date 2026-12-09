@@ -104,17 +104,17 @@ export function getSidebarMenu(role: UserRole, hasMosque: boolean): SidebarGroup
             permission: "dashboard:view",
           },
           {
-            label: "Verifikasi Pendaftaran",
-            path: "/dashboard/verifications",
-            icon: ShieldCheck,
-            permission: "registration:verify",
-          },
-          {
             label: "Data Masjid",
             path: "/dashboard/mosques",
             icon: Building2,
             permission: "mosque:list:admin",
             activeMatchPrefixes: ["/dashboard/mosques"],
+          },
+          {
+            label: "Verifikasi Pendaftaran",
+            path: "/dashboard/verifications",
+            icon: ShieldCheck,
+            permission: "registration:verify",
           },
           {
             label: "Persetujuan Verifikasi",

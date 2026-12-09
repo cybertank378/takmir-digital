@@ -25,7 +25,19 @@ function formatDiffValue(value: unknown): string {
     return "- (kosong)";
   }
   if (Array.isArray(value)) {
-    return value.length === 0 ? "- (kosong)" : value.join(", ");
+    if (value.length === 0) return "- (kosong)";
+    return value
+      .map((item) => {
+        if (item && typeof item === "object") {
+          const record = item as { platform?: unknown; handleOrUrl?: unknown };
+          if (record.platform || record.handleOrUrl) {
+            return `${String(record.platform ?? "")}: ${String(record.handleOrUrl ?? "")}`.trim();
+          }
+          return JSON.stringify(item);
+        }
+        return String(item);
+      })
+      .join(", ");
   }
   if (typeof value === "boolean") {
     return value ? "Ya" : "Tidak";
@@ -140,7 +152,7 @@ export function MosqueVersionDiffViewer({
         </Link>
 
         {verificationStatus === VerificationStatus.TERVERIFIKASI &&
-        mosque.publicationStatus === PublicationStatus.DISETUJUI ? (
+          mosque.publicationStatus === PublicationStatus.DISETUJUI ? (
           <Link
             href={`/dashboard/qr-card?mosqueId=${mosque.id}`}
             className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[#16734f]/30 bg-[#eaf5ef] px-4 py-2 text-sm font-semibold text-[#064d36] transition-colors hover:bg-[#d7ece1]"
@@ -229,6 +241,58 @@ export function MosqueVersionDiffViewer({
             <dd className="mt-0.5 tabular-nums text-[#172b24]">{mosque.documents.length} berkas</dd>
           </div>
         </dl>
+
+        <div className="mt-6 border-t border-[#e2e8f0] pt-4">
+          <h3 className="text-sm font-semibold text-[#172b24]">Dokumen Terunggah</h3>
+          {mosque.documents.length === 0 ? (
+            <p className="mt-2 text-xs text-[#64748b]">Belum ada dokumen yang diunggah.</p>
+          ) : (
+            <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {mosque.documents.map((doc) => {
+                const fileUrl = `/api/files/${encodeURIComponent(doc.id)}`;
+                const isImage = doc.mimeType.startsWith("image/");
+                return (
+                  <div
+                    key={doc.id}
+                    className="flex items-center gap-3 rounded-lg border border-[#e2e8f0] bg-[#f8fafc] p-3"
+                  >
+                    {isImage ? (
+                      <a
+                        href={fileUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="block h-14 w-14 shrink-0 overflow-hidden rounded-md border border-[#e2e8f0] bg-white"
+                      >
+                        <img
+                          src={fileUrl}
+                          alt={doc.fileName}
+                          className="h-full w-full object-cover"
+                        />
+                      </a>
+                    ) : null}
+                    <div className="min-w-0 flex-1">
+                      <Badge variant="info">{doc.category.replaceAll("_", " ")}</Badge>
+                      <p
+                        className="mt-1 truncate text-xs font-medium text-[#172b24]"
+                        title={doc.fileName}
+                      >
+                        {doc.fileName}
+                      </p>
+                      <a
+                        href={fileUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="mt-0.5 inline-block text-xs font-semibold text-[#064d36] underline hover:text-[#16734f]"
+                      >
+                        Lihat Berkas
+                      </a>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
 
         {canStartReview || canRecommend ? (
           <div className="mt-6 space-y-4 border-t border-[#e2e8f0] pt-4">

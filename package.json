@@ -4,9 +4,9 @@
   "private": true,
   "description": "Sistem Informasi dan Manajemen Takmir Masjid Digital — LTMNU Kota Tangerang",
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev -p 3001",
     "build": "next build",
-    "start": "next start",
+    "start": "next start -p 3001",
     "typecheck": "tsc --noEmit",
     "lint": "biome check .",
     "format": "biome format --write .",
@@ -41,6 +41,7 @@
     "next": "^16.5.0",
     "nodemailer": "^7.0.0",
     "pg": "^8.16.0",
+    "qr-code-styling": "^1.9.2",
     "qrcode": "^1.5.4",
     "react": "^19.1.0",
     "react-datepicker": "^9.1.0",
@@ -72,5 +73,9 @@
     "tsx": "^4.19.0",
     "typescript": "^7.0.2",
     "vitest": "^3.2.0"
+  },
+  "allowScripts": {
+    "@prisma/engines@7.10.1": true,
+    "prisma@7.10.1": true
   }
 }

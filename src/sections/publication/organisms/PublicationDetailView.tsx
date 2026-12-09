@@ -6,6 +6,7 @@ import { useEffect } from "react";
 import type { UserRole } from "@/libs/enums";
 import { usePublicationApi } from "@/modules/publication/presentation/hooks/usePublicationApi";
 import { PublicationDetailCard } from "@/sections/publication/molecules/PublicationDetailCard";
+import { PublicationVisitEvidenceCard } from "@/sections/publication/molecules/PublicationVisitEvidenceCard";
 import { Button } from "@/shared-ui/components/Button";
 
 interface PublicationDetailViewProps {
@@ -78,18 +79,29 @@ export function PublicationDetailView({
                     {error ?? "Data pengajuan publikasi tidak ditemukan."}
                 </div>
             ) : (
-                <PublicationDetailCard
-                    publication={selectedPublication}
-                    canReview={isSuperAdmin}
-                    isSubmitting={isSubmitting}
-                    serverError={error}
-                    onReview={async (payload) => {
-                        const updated = await reviewPublication(publicationId, payload);
-                        if (updated) {
-                            router.refresh();
-                        }
-                    }}
-                />
+                <div className="space-y-6">
+                    <PublicationVisitEvidenceCard
+                        chronology={selectedPublication.chronology}
+                        evidences={selectedPublication.evidences ?? []}
+                        submittedByName={selectedPublication.submittedByName}
+                        submittedAt={selectedPublication.submittedAt}
+                        slaDueAt={selectedPublication.slaDueAt}
+                    />
+
+                    <PublicationDetailCard
+                        publication={selectedPublication}
+                        canReview={isSuperAdmin}
+                        isSubmitting={isSubmitting}
+                        serverError={error}
+                        onReview={async (payload) => {
+                            const updated = await reviewPublication(publicationId, payload);
+                            if (updated) {
+                                await fetchPublicationById(publicationId);
+                                router.refresh();
+                            }
+                        }}
+                    />
+                </div>
             )}
         </div>
     );

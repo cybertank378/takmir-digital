@@ -1,8 +1,6 @@
 import { redirect } from "next/navigation";
 import { UserRole } from "@/libs/enums";
-import { ListMosquesAdminUseCase } from "@/modules/mosques/application/usecases/ListMosquesAdminUseCase";
-import { PrismaMosqueVerificationRepository } from "@/modules/mosques/infrastructure/repo/PrismaMosqueVerificationRepository";
-import { PublicationsSection } from "@/sections/publications/pages/PublicationsSection";
+import { PublicationSection } from "@/sections/publication/pages/PublicationSection";
 import { getAuthenticatedActor } from "@/security/AuthContext";
 
 export default async function SuperAdminPublicationsPage() {
@@ -14,15 +12,5 @@ export default async function SuperAdminPublicationsPage() {
     redirect("/dashboard");
   }
 
-  const repo = new PrismaMosqueVerificationRepository();
-  const useCase = new ListMosquesAdminUseCase(repo);
-  const result = await useCase.execute(actor, {
-    verificationStatus: "TERVERIFIKASI",
-  });
-
-  if (!result.ok) {
-    redirect("/dashboard");
-  }
-
-  return <PublicationsSection initialMosques={result.value} />;
+  return <PublicationSection role={UserRole.SUPER_ADMIN} />;
 }

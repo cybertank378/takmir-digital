@@ -3,11 +3,11 @@
 import { ArrowLeft, Calendar, Check, FileDown, IdCard, MapPin, ShieldCheck } from "lucide-react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import QRCode from "qrcode";
 import { useEffect, useState } from "react";
 import { VerificationStatus } from "@/libs/enums";
 import type { MosqueProfileDTO } from "@/modules/mosques/domain/types/MosqueTypes";
 import { downloadQrCardPdf } from "@/modules/mosques/presentation/utils/qrCardPdfGenerator";
+import { generateStyledQrDataUrl } from "@/modules/mosques/presentation/utils/styledQrGenerator";
 import { Button } from "@/shared-ui/components/Button";
 import { LtmnuLogo, NahdlatulUlamaLogo } from "@/shared-ui/components/Icons";
 import { showErrorToast, showSuccessToast } from "@/shared-ui/components/Toast";
@@ -30,14 +30,9 @@ export function MosqueQrCardView({ mosque, backHref }: MosqueQrCardViewProps) {
     const origin = rawOrigin.replace(/\/+$/, "");
     const verifyUrl = `${origin}/profil/${encodeURIComponent(mosque.ltmnuCode)}`;
 
-    QRCode.toDataURL(verifyUrl, {
-      errorCorrectionLevel: "H",
-      margin: 1,
-      width: 360,
-      color: {
-        dark: "#0b1f16",
-        light: "#ffffff",
-      },
+    generateStyledQrDataUrl({
+      data: verifyUrl,
+      size: 360,
     })
       .then((url) => {
         if (active) {
@@ -216,7 +211,7 @@ export function MosqueQrCardView({ mosque, backHref }: MosqueQrCardViewProps) {
             </div>
 
             <div className="flex flex-1 flex-col items-center justify-center gap-4 p-5">
-              <div className="relative flex h-48 w-48 items-center justify-center rounded-xl bg-white p-1 sm:h-52 sm:w-52">
+              <div className="relative flex h-48 w-48 items-center justify-center overflow-hidden rounded-2xl bg-white p-1 sm:h-52 sm:w-52">
                 {qrDataUrl ? (
                   <Image
                     src={qrDataUrl}

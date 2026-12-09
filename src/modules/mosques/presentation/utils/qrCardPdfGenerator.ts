@@ -329,13 +329,18 @@ export async function generateQrCardPdfBlob(payload: QrCardPdfPayload): Promise<
     ctx.textAlign = "center";
     ctx.fillStyle = "#ffffff";
     ctx.font = "800 24px sans-serif";
-    ctx.fillText("SCAN UNTUK VERIFIKASI", qrBoxX + qrBoxW / 2, qrBoxY + 52);
+    ctx.fillText("SCAN DI SINI", qrBoxX + qrBoxW / 2, qrBoxY + 52);
 
     const qrImg = await loadHtmlImage(payload.qrDataUrl);
     const qrSize = 420;
     const qrDrawX = qrBoxX + (qrBoxW - qrSize) / 2;
     const qrDrawY = qrBoxY + 150;
+
+    ctx.save();
+    drawRoundedRect(ctx, qrDrawX, qrDrawY, qrSize, qrSize, 24);
+    ctx.clip();
     ctx.drawImage(qrImg, qrDrawX, qrDrawY, qrSize, qrSize);
+    ctx.restore();
 
     // Center NahdlatulUlamaLogo inside QR (#064d36 box + white logo)
     const centerBadgeSize = 76;

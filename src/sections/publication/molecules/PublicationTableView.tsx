@@ -4,7 +4,10 @@ import { Search } from "lucide-react";
 import { useRouter } from "next/navigation";
 import type { PublicationStatus } from "@/libs/enums";
 import type { PublicationResponseDTO } from "@/modules/publication/domain/dto/PublicationResponseDTO";
-import type { PublicationPaginationMeta } from "@/modules/publication/presentation/hooks/usePublicationApi";
+import {
+    getPublicationEvidenceUrl,
+    type PublicationPaginationMeta,
+} from "@/modules/publication/presentation/hooks/usePublicationApi";
 import {
     PublicationSlaBadge,
     PublicationStatusBadge,
@@ -33,6 +36,8 @@ interface PublicationTableViewProps {
     readonly onStatusFilterChange: (value: PublicationStatus | "") => void;
     readonly onOverdueOnlyChange: (value: boolean) => void;
     readonly onPageChange: (page: number) => void;
+    readonly onInspectPublication?: (item: PublicationResponseDTO) => void;
+    readonly onSelectPublication?: (item: PublicationResponseDTO) => void;
 }
 
 const STATUS_TABS: readonly {
@@ -67,8 +72,19 @@ export function PublicationTableView({
     onStatusFilterChange,
     onOverdueOnlyChange,
     onPageChange,
+    onInspectPublication,
+    onSelectPublication,
 }: PublicationTableViewProps) {
     const router = useRouter();
+
+    const handleInspectClick = (item: PublicationResponseDTO) => {
+        const handler = onInspectPublication ?? onSelectPublication;
+        if (handler) {
+            handler(item);
+            return;
+        }
+        router.push(`/dashboard/publication-request/${encodeURIComponent(item.id)}`);
+    };
 
     return (
         <div className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-xs">
@@ -180,9 +196,19 @@ export function PublicationTableView({
                                         </TableCell>
 
                                         <TableCell className="max-w-xs whitespace-normal align-top">
-                                            <Badge color="secondary" variant="soft">
-                                                {item.evidences.length} Foto Bukti
-                                            </Badge>
+                                            <div className="flex flex-wrap items-center gap-1.5">
+                                                <Badge color="secondary" variant="soft">
+                                                    {item.evidences.length} Foto Bukti
+                                                </Badge>
+                                                {item.evidences.map((evidence, idx) => (
+                                                    <img
+                                                        key={evidence.id || `${item.id}-thumb-${idx}`}
+                                                        src={getPublicationEvidenceUrl(evidence.id)}
+                                                        alt={evidence.fileName || `Thumbnail bukti ${idx + 1}`}
+                                                        className="h-9 w-9 rounded-md border border-slate-200 object-cover"
+                                                    />
+                                                ))}
+                                            </div>
                                             <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-slate-600">
                                                 {item.chronology}
                                             </p>
@@ -204,13 +230,9 @@ export function PublicationTableView({
                                                 size="sm"
                                                 variant={needsAction ? "filled" : "outline"}
                                                 color={needsAction ? "primary" : "secondary"}
-                                                onClick={() =>
-                                                    router.push(
-                                                        `/dashboard/publication-request/${encodeURIComponent(item.id)}`,
-                                                    )
-                                                }
+                                                onClick={() => handleInspectClick(item)}
                                             >
-                                                {needsAction ? "Validasi Sekarang" : "Lihat Detail"}
+                                                Periksa Pengajuan
                                             </Button>
                                         </TableCell>
                                     </TableRow>

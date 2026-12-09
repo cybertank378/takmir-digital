@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import type { PublicationStatus, UserRole } from "@/libs/enums";
 import { usePublicationApi } from "@/modules/publication/presentation/hooks/usePublicationApi";
 import { PublicationHeroView } from "@/sections/publication/molecules/PublicationHeroView";
+import { PublicationInspectionModal } from "@/sections/publication/molecules/PublicationInspectionModal";
 import { PublicationTableView } from "@/sections/publication/molecules/PublicationTableView";
 import { Button } from "@/shared-ui/components/Button";
 
@@ -17,16 +18,22 @@ export function PublicationView({ role }: PublicationViewProps) {
     const router = useRouter();
     const {
         publications,
+        selectedPublication,
         pagination,
         isLoading,
+        isSubmitting,
         error,
         fetchPublications,
+        fetchPublicationById,
+        reviewPublication,
+        resetSelectedPublication,
     } = usePublicationApi();
 
     const [search, setSearch] = useState("");
     const [statusFilter, setStatusFilter] = useState<PublicationStatus | "">("");
     const [overdueOnly, setOverdueOnly] = useState(false);
     const [page, setPage] = useState(1);
+    const [isModalOpen, setIsModalOpen] = useState(false);
 
     useEffect(() => {
         void fetchPublications({
@@ -40,6 +47,16 @@ export function PublicationView({ role }: PublicationViewProps) {
 
     const isSuperAdmin = role === "SUPER_ADMIN";
     const isAdminLtmnu = role === "ADMIN_LTMNU";
+
+    const handleOpenInspectionModal = (publicationId: string) => {
+        setIsModalOpen(true);
+        void fetchPublicationById(publicationId);
+    };
+
+    const handleCloseModal = () => {
+        setIsModalOpen(false);
+        resetSelectedPublication();
+    };
 
     return (
         <div className="space-y-6">
@@ -67,7 +84,7 @@ export function PublicationView({ role }: PublicationViewProps) {
                 ) : null}
             </header>
 
-            {error ? (
+            {error && !isModalOpen ? (
                 <div
                     role="alert"
                     className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
@@ -103,6 +120,35 @@ export function PublicationView({ role }: PublicationViewProps) {
                     setPage(1);
                 }}
                 onPageChange={setPage}
+                onInspectPublication={(item) => {
+                    handleOpenInspectionModal(item.id);
+                }}
+            />
+
+            <PublicationInspectionModal
+                publication={selectedPublication}
+                isOpen={isModalOpen}
+                canReview={isSuperAdmin}
+                isSubmitting={isSubmitting}
+                serverError={error}
+                onClose={handleCloseModal}
+                onReview={async (payload) => {
+                    if (!selectedPublication) return;
+                    const updated = await reviewPublication(selectedPublication.id, payload);
+                    if (updated) {
+                        await Promise.all([
+                            fetchPublicationById(selectedPublication.id),
+                            fetchPublications({
+                                search: search || undefined,
+                                status: statusFilter || undefined,
+                                overdueOnly,
+                                page,
+                                limit: 10,
+                            }),
+                        ]);
+                        router.refresh();
+                    }
+                }}
             />
         </div>
     );

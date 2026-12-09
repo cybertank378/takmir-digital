@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 import { createFileStorageService } from "@/core/utils/createFileStorageService";
-import type { UserRole } from "@/libs/enums";
+import { UserRole } from "@/libs/enums";
 import { PublicationService } from "@/modules/publication/application/services/PublicationService";
 import { CreatePublicationUseCase } from "@/modules/publication/application/usecases/CreatePublicationUseCase";
 import { GetPublicationByIdUseCase } from "@/modules/publication/application/usecases/GetPublicationByIdUseCase";
@@ -10,13 +10,21 @@ import { ReviewPublicationUseCase } from "@/modules/publication/application/usec
 import type { PublicationActor } from "@/modules/publication/domain/types/PublicationMetadata";
 import { PublicationController } from "@/modules/publication/infrastructure/http/PublicationController";
 import { PublicationRepository } from "@/modules/publication/infrastructure/repo/PublicationRepository";
+import { getAuthenticatedActor } from "@/security/AuthContext";
 
 async function resolvePublicationActor(
     request: NextRequest,
 ): Promise<PublicationActor | null> {
-    const userId = request.headers.get("x-user-id");
-    const role = request.headers.get("x-user-role") as UserRole | null;
+    const sessionActor = await getAuthenticatedActor();
+    if (sessionActor?.userId && sessionActor.role) {
+        return {
+            userId: sessionActor.userId,
+            role: sessionActor.role,
+        };
+    }
 
+    const userId = request.headers.get("x-user-id")?.trim();
+    const role = request.headers.get("x-user-role")?.trim() as UserRole | undefined;
     if (!userId || !role) {
         return null;
     }

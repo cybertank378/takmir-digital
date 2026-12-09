@@ -10,7 +10,7 @@ import type { AuditLoggerPort } from "@/security/auditLogger";
 const DEV_USERNAMES: Readonly<Record<DomainUserRole, string>> = {
   [UserRole.SUPER_ADMIN]: "superadmin_dev",
   [UserRole.ADMIN_LTMNU]: "admin_ltmnu_dev",
-  [UserRole.PENGURUS_MASJID]: "pengurus_dev",
+  [UserRole.PENGURUS_MASJID]: "masjidalfattah",
 };
 
 export class DevQuickLoginUseCase {
@@ -18,7 +18,7 @@ export class DevQuickLoginUseCase {
     private readonly userRepo: UserRepositoryPort,
     private readonly sessionManager: SessionManagerPort,
     private readonly auditLogger: AuditLoggerPort,
-  ) {}
+  ) { }
 
   async execute(
     role: DomainUserRole,
