@@ -87,6 +87,11 @@ export function AdminMosqueVerificationWorkspace({
     [filtered, selectedId],
   );
 
+  const handleDistrictFilterChange = (nextDistrict: string) => {
+    setDistrictFilter(nextDistrict);
+    setStatusFilter(nextDistrict !== "ALL" ? "ALL" : "BELUM_TERVERIFIKASI");
+  };
+
   const handleStartReview = async () => {
     if (!selected) return;
     setErrorMessage(null);
@@ -170,7 +175,7 @@ export function AdminMosqueVerificationWorkspace({
           districtFilter={districtFilter}
           statusFilter={statusFilter}
           onSearchChange={setSearch}
-          onDistrictFilterChange={setDistrictFilter}
+          onDistrictFilterChange={handleDistrictFilterChange}
           onStatusFilterChange={setStatusFilter}
           onSelectMosque={(id) => {
             setSelectedId(id);

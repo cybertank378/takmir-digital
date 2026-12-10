@@ -1,16 +1,16 @@
 export type ApiCallResult<TData> =
   | {
-      readonly ok: true;
-      readonly data: TData;
-      readonly status: number;
-    }
+    readonly ok: true;
+    readonly data: TData;
+    readonly status: number;
+  }
   | {
-      readonly ok: false;
-      readonly message: string;
-      readonly code?: string;
-      readonly fieldErrors?: Readonly<Record<string, readonly string[]>>;
-      readonly status: number;
-    };
+    readonly ok: false;
+    readonly message: string;
+    readonly code?: string;
+    readonly fieldErrors?: Readonly<Record<string, readonly string[]>>;
+    readonly status: number;
+  };
 
 interface RawApiErrorPayload {
   readonly ok?: boolean;
@@ -33,10 +33,18 @@ export async function apiRequest<TData>(
   if (!isFormData && init.body && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
   }
+  if (!headers.has("Cache-Control")) {
+    headers.set("Cache-Control", "no-cache, no-store, must-revalidate");
+  }
+  if (!headers.has("Pragma")) {
+    headers.set("Pragma", "no-cache");
+  }
 
   try {
     const response = await fetch(url, {
       ...init,
+      cache: init.cache ?? "no-store",
+      credentials: init.credentials ?? "same-origin",
       headers,
     });
 

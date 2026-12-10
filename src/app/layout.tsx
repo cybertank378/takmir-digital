@@ -31,6 +31,7 @@ export default function RootLayout({ children }: RootLayoutProps) {
     <html
       lang="id"
       data-scroll-behavior="smooth"
+      suppressHydrationWarning
       className={`${inter.variable} ${plusJakartaSans.variable}`}
     >
       <body className="min-h-screen bg-[#f4f7f5] text-[#172b24] antialiased">

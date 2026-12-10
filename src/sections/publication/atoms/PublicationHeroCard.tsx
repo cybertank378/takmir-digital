@@ -1,14 +1,16 @@
 "use client";
 
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 interface PublicationHeroCardProps {
     readonly title: string;
-    readonly value: number | string;
+    readonly value: number;
     readonly subtitle: string;
     readonly icon: ReactNode;
-    readonly featured?: boolean;
+    readonly active?: boolean;
     readonly alert?: boolean;
+    readonly onHoverStart?: () => void;
+    readonly className?: string;
 }
 
 export function PublicationHeroCard({
@@ -16,45 +18,91 @@ export function PublicationHeroCard({
     value,
     subtitle,
     icon,
-    featured = false,
+    active = false,
     alert = false,
+    onHoverStart,
+    className = "",
 }: PublicationHeroCardProps) {
-    const containerClass = featured
-        ? "border-[#16734f]/30 bg-gradient-to-br from-[#16734f] to-[#0f5a3c] text-white shadow-sm"
+    const cardStyle: CSSProperties = active
+        ? {
+            backgroundImage: "linear-gradient(135deg, #033b29 0%, #08583c 55%, #117540 100%)",
+            borderColor: "#064d36",
+            color: "#ffffff",
+        }
         : alert
-            ? "border-rose-200 bg-rose-50/60 text-slate-900"
-            : "border-slate-200/90 bg-white text-slate-900";
+            ? {
+                backgroundImage: "linear-gradient(135deg, #ffffff 0%, #fff5f5 100%)",
+                borderColor: "#fecaca",
+                color: "#172b24",
+            }
+            : {
+                backgroundColor: "#ffffff",
+                borderColor: "#e2e8f0",
+                color: "#172b24",
+            };
 
-    const titleClass = featured ? "text-emerald-100" : "text-slate-500";
-    const subtitleClass = featured
-        ? "text-emerald-100/90"
+    const titleStyle: CSSProperties = {
+        color: active ? "#dcfce7" : alert ? "#991b1b" : "#64748b",
+    };
+
+    const valueStyle: CSSProperties = {
+        color: active ? "#ffffff" : alert ? "#b91c1c" : "#172b24",
+    };
+
+    const subtitleStyle: CSSProperties = {
+        color: active ? "#bbf7d0" : alert ? "#7f1d1d" : "#475569",
+    };
+
+    const iconBoxStyle: CSSProperties = active
+        ? {
+            backgroundColor: "rgba(255, 255, 255, 0.16)",
+            color: "#ffffff",
+        }
         : alert
-            ? "text-rose-700 font-medium"
-            : "text-slate-500";
-    const iconBoxClass = featured
-        ? "bg-white/15 text-white"
-        : alert
-            ? "bg-rose-100 text-rose-700"
-            : "bg-[#eaf5ef] text-[#16734f]";
+            ? {
+                backgroundColor: "#fef2f2",
+                color: "#b91c1c",
+            }
+            : {
+                backgroundColor: "#eaf5ef",
+                color: "#16734f",
+            };
 
     return (
         <div
-            className={`rounded-2xl border p-5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${containerClass}`}
+            onMouseEnter={onHoverStart}
+            onFocus={onHoverStart}
+            style={cardStyle}
+            className={`min-w-0 rounded-2xl border p-5 shadow-xs transition-all duration-200 ${className}`}
         >
             <div className="flex items-start justify-between gap-3">
-                <div>
-                    <p className={`text-xs font-semibold uppercase tracking-wider ${titleClass}`}>
+                <div className="min-w-0">
+                    <p
+                        style={titleStyle}
+                        className="text-[11px] font-semibold tracking-wider uppercase"
+                    >
                         {title}
                     </p>
-                    <p className="mt-2 text-3xl font-bold tracking-tight">{value}</p>
+                    <p
+                        style={valueStyle}
+                        className="tabular-nums mt-1.5 text-2xl font-bold"
+                    >
+                        {value}
+                    </p>
                 </div>
+
                 <div
-                    className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${iconBoxClass}`}
+                    style={iconBoxStyle}
+                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
+                    aria-hidden="true"
                 >
                     {icon}
                 </div>
             </div>
-            <p className={`mt-3 text-xs ${subtitleClass}`}>{subtitle}</p>
+
+            <p style={subtitleStyle} className="mt-2 text-xs leading-relaxed">
+                {subtitle}
+            </p>
         </div>
     );
 }

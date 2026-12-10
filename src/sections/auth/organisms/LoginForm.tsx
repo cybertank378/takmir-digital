@@ -40,14 +40,16 @@ export function LoginForm() {
     router.push(path);
   };
 
-  const performLogin = async (loginIdentifier: string, loginPassword: string) => {
+  const runAuthAction = async (
+    action: () => Promise<{ readonly ok: boolean; readonly message?: string }>,
+    fallbackError: string,
+  ) => {
     setErrorMessage(null);
     setIsSubmitting(true);
-
     try {
-      const result = await authApi.login(loginIdentifier, loginPassword);
+      const result = await action();
       if (!result.ok) {
-        setErrorMessage(result.message ?? "Gagal masuk. Periksa kembali kredensial Anda.");
+        setErrorMessage(result.message ?? fallbackError);
         return;
       }
 
@@ -60,24 +62,17 @@ export function LoginForm() {
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    await performLogin(identifier, password);
+    await runAuthAction(
+      () => authApi.login(identifier, password),
+      "Gagal masuk. Periksa kembali kredensial Anda.",
+    );
   };
 
   const handleDevQuickLogin = async (role: UserRole) => {
-    setErrorMessage(null);
-    setIsSubmitting(true);
-    try {
-      const result = await authApi.devQuickLogin(role);
-      if (!result.ok) {
-        setErrorMessage(result.message ?? "Gagal masuk mode development.");
-        return;
-      }
-
-      router.push("/dashboard");
-      router.refresh();
-    } finally {
-      setIsSubmitting(false);
-    }
+    await runAuthAction(
+      () => authApi.devQuickLogin(role),
+      "Gagal masuk mode development.",
+    );
   };
 
   return (
@@ -86,7 +81,7 @@ export function LoginForm() {
       title="Masuk ke TakmirDigital"
       subtitle="Gunakan username atau email terdaftar beserta password akun Anda."
     >
-      <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+      <form onSubmit={handleSubmit} suppressHydrationWarning className="flex flex-col gap-5">
         {errorMessage ? (
           <div
             role="alert"

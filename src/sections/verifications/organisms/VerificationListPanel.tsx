@@ -94,8 +94,8 @@ export function VerificationListPanel({
                                 type="button"
                                 onClick={() => onSelectMosque(mosque.id)}
                                 className={`w-full rounded-xl border p-3.5 text-left transition-colors ${isActive
-                                        ? "border-[#16734f] bg-[#eef8f2]"
-                                        : "border-[#e2e8f0] bg-white hover:bg-[#f8fafc]"
+                                    ? "border-[#16734f] bg-[#eef8f2]"
+                                    : "border-[#e2e8f0] bg-white hover:bg-[#f8fafc]"
                                     }`}
                             >
                                 <p className="truncate text-sm font-bold text-[#172b24]">
