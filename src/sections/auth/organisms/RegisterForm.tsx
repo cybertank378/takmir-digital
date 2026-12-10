@@ -214,16 +214,14 @@ export function RegisterForm() {
           onClick={() => {
             if (step === 2) handlePrevStep();
           }}
-          className={`flex min-h-11 items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-semibold transition-all ${
-            step === 1
+          className={`flex min-h-11 items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-semibold transition-all ${step === 1
               ? "bg-white text-emerald-800 shadow-sm ring-1 ring-emerald-200"
               : "text-emerald-700 hover:bg-white/60"
-          }`}
+            }`}
         >
           <span
-            className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
-              step === 1 ? "bg-emerald-700 text-white" : "bg-emerald-100 text-emerald-800"
-            }`}
+            className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${step === 1 ? "bg-emerald-700 text-white" : "bg-emerald-100 text-emerald-800"
+              }`}
           >
             {step > 1 ? <CheckCircle2 className="h-4 w-4" /> : "1"}
           </span>
@@ -235,16 +233,14 @@ export function RegisterForm() {
           onClick={() => {
             if (step === 1) handleNextStep();
           }}
-          className={`flex min-h-11 items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-semibold transition-all ${
-            step === 2
+          className={`flex min-h-11 items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-semibold transition-all ${step === 2
               ? "bg-white text-emerald-800 shadow-sm ring-1 ring-emerald-200"
               : "text-slate-500 hover:bg-white/60 hover:text-slate-700"
-          }`}
+            }`}
         >
           <span
-            className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
-              step === 2 ? "bg-emerald-700 text-white" : "bg-slate-200 text-slate-600"
-            }`}
+            className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${step === 2 ? "bg-emerald-700 text-white" : "bg-slate-200 text-slate-600"
+              }`}
           >
             2
           </span>
@@ -305,7 +301,7 @@ export function RegisterForm() {
                 label="Username"
                 required
                 autoComplete="username"
-                placeholder="takmir_alikhlas"
+                placeholder="Masukkan username (huruf kecil, tanpa spasi)"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 error={fieldErrors.username?.[0]}
@@ -333,9 +329,8 @@ export function RegisterForm() {
                   {passwordRules.map((rule) => (
                     <li
                       key={rule.id}
-                      className={`flex items-center gap-2 text-xs font-medium ${
-                        rule.valid ? "text-emerald-700" : "text-slate-500"
-                      }`}
+                      className={`flex items-center gap-2 text-xs font-medium ${rule.valid ? "text-emerald-700" : "text-slate-500"
+                        }`}
                     >
                       {rule.valid ? (
                         <CheckCircle2

@@ -182,9 +182,8 @@ export function PublicPortalWorkspace({ dashboard, initialDirectory }: PublicPor
           id="beranda"
           className="rounded-2xl border border-[#e2e8f0] bg-gradient-to-br from-[#064d36] via-[#16734f] to-[#0b8c87] p-6 text-white shadow-sm sm:p-10"
         >
-          <p className="text-xs font-semibold tracking-wide text-[#eaf5ef]">
-            Masa Khidmat 2026-2031 · LTMNU Kota Tangerang
-          </p>
+
+
           <h1 className="mt-3 max-w-3xl font-display text-2xl font-bold tracking-tight sm:text-4xl">
             Portal Data Masjid &amp; Musholla Nahdlatul Ulama Kota Tangerang
           </h1>
@@ -224,7 +223,7 @@ export function PublicPortalWorkspace({ dashboard, initialDirectory }: PublicPor
               Statistik &amp; Grafik Pendataan
             </h2>
             <p className="text-sm text-[#64748b]">
-              Visualisasi sebaran 13 kecamatan dan status verifikasi masjid di Kota Tangerang.
+              Visualisasi sebaran 13 kecamatan dan status verifikasi masjid dan musholla di Kota Tangerang.
             </p>
           </div>
 

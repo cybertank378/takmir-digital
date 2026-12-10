@@ -3,23 +3,26 @@
 import {
   Building2,
   CalendarRange,
-  Check,
-  CheckCircle2,
   ChevronRight,
   Clock,
   Globe,
   Layers,
   MapPin,
-  QrCode,
-  Send,
   Users,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { PublicationStatus, VerificationStatus } from "@/libs/enums";
 import type { PengurusDashboardDTO } from "@/modules/mosques/domain/types/MosqueTypes";
 import { useMosquesApi } from "@/modules/mosques/presentation/hooks/useMosquesApi";
+import { DashboardTrackingCard } from "@/sections/dashboard/molecules/DashboardTrackingCard";
+import {
+  buildDashboardTrackingSteps,
+  canRequestPublication,
+  canSubmitVerification,
+  formatVerificationStatus,
+  isWaitingPublicationApproval,
+} from "@/sections/dashboard/utils/pengurusDashboardHelpers";
 import { Button } from "@/shared-ui/components/Button";
 import { Modal } from "@/shared-ui/components/Modal";
 
@@ -27,20 +30,32 @@ interface PengurusMasjidDashboardProps {
   readonly dashboard: PengurusDashboardDTO;
 }
 
-function formatVerificationStatus(status: string): string {
-  const labels: Record<string, string> = {
-    BELUM_MENGISI: "Belum Mengisi",
-    DRAFT: "Draf",
-    DIAJUKAN: "Diajukan",
-    DALAM_PEMERIKSAAN: "Dalam Pemeriksaan",
-    PERLU_REVISI: "Perlu Revisi",
-    DIREKOMENDASIKAN: "Direkomendasikan LTMNU",
-    TERVERIFIKASI: "Terverifikasi",
-    DITOLAK: "Ditolak",
-    NONAKTIF: "Nonaktif",
-  };
-  return labels[status] ?? status;
-}
+const QUICK_LINKS = [
+  {
+    href: "/dashboard/profile",
+    title: "Profil Masjid",
+    desc: "Identitas dan informasi masjid",
+    icon: Building2,
+  },
+  {
+    href: "/dashboard/takmirs",
+    title: "Data Takmir",
+    desc: "Susunan takmir dan pengurus",
+    icon: Users,
+  },
+  {
+    href: "/dashboard/facilities",
+    title: "Data Fasilitas",
+    desc: "Inventaris fasilitas masjid",
+    icon: Layers,
+  },
+  {
+    href: "/dashboard/activities",
+    title: "Data Kegiatan",
+    desc: "Pendataan kegiatan dan aktivitas masjid",
+    icon: CalendarRange,
+  },
+] as const;
 
 export function PengurusMasjidDashboard({ dashboard }: PengurusMasjidDashboardProps) {
   const mosquesApi = useMosquesApi();
@@ -52,113 +67,65 @@ export function PengurusMasjidDashboard({ dashboard }: PengurusMasjidDashboardPr
     readonly text: string;
   } | null>(null);
 
-  const canSubmit = ["BELUM_MENGISI", "DRAFT", "PERLU_REVISI", "DITOLAK"].includes(
-    dashboard.verificationStatus,
-  );
-
-  const handleConfirmSubmit = async () => {
+  const runAction = async (
+    action: () => Promise<{ readonly ok: boolean; readonly message?: string; readonly data?: { readonly message?: string } }>,
+    fallbackError: string,
+    closeModal = false,
+  ) => {
     setIsSubmitting(true);
     setFeedback(null);
     try {
-      const result = await mosquesApi.submitForVerification(dashboard.mosqueId);
+      const result = await action();
       if (!result.ok) {
-        setFeedback({
-          ok: false,
-          text: result.message ?? "Gagal mengajukan verifikasi.",
-        });
+        setFeedback({ ok: false, text: result.message ?? fallbackError });
       } else {
         setFeedback({
           ok: true,
-          text: result.data.message ?? "Berhasil diajukan untuk verifikasi.",
+          text: result.data?.message ?? "Perubahan berhasil disimpan.",
         });
         router.refresh();
       }
-      setIsConfirmOpen(false);
+      if (closeModal) setIsConfirmOpen(false);
     } finally {
       setIsSubmitting(false);
     }
   };
-
-  const handleRequestPublication = async () => {
-    setIsSubmitting(true);
-    setFeedback(null);
-    try {
-      const result = await mosquesApi.requestPublication(dashboard.mosqueId);
-      if (!result.ok) {
-        setFeedback({
-          ok: false,
-          text: result.message ?? "Gagal mengajukan izin publikasi.",
-        });
-      } else {
-        setFeedback({
-          ok: true,
-          text: result.data.message,
-        });
-        router.refresh();
-      }
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  const canRequestPublication =
-    dashboard.verificationStatus === VerificationStatus.TERVERIFIKASI &&
-    (dashboard.publicationStatus === PublicationStatus.BELUM_DIAJUKAN ||
-      dashboard.publicationStatus === PublicationStatus.DITOLAK);
-
-  const isWaitingPublication =
-    dashboard.verificationStatus === VerificationStatus.TERVERIFIKASI &&
-    dashboard.publicationStatus === PublicationStatus.MENUNGGU_PERSETUJUAN;
-
-  const isPublishedWithQr =
-    dashboard.verificationStatus === VerificationStatus.TERVERIFIKASI &&
-    dashboard.publicationStatus === PublicationStatus.DISETUJUI;
 
   const pct = Math.max(0, Math.min(100, dashboard.completionPercentage));
   const radius = 26;
   const circumference = 2 * Math.PI * radius;
   const dashOffset = circumference - (pct / 100) * circumference;
   const filledSteps = Math.round((pct / 100) * 5);
+  const trackingSteps = buildDashboardTrackingSteps(dashboard);
 
-  const step1Done = dashboard.completionPercentage >= 50;
-  const step2Done = !["BELUM_MENGISI", "DRAFT", "PERLU_REVISI", "DITOLAK"].includes(
-    dashboard.verificationStatus,
-  );
-  const step3Done =
-    dashboard.verificationStatus === "DIREKOMENDASIKAN" ||
-    dashboard.verificationStatus === "TERVERIFIKASI";
-  const step4Done = dashboard.verificationStatus === "TERVERIFIKASI";
-
-  const trackingSteps = [
+  const summaryStats = [
     {
-      label: "Pengisian Data",
-      sub: step1Done ? "Data dasar terisi" : "Menunggu data",
-      done: step1Done,
-      active: !step1Done,
+      label: "Profil Masjid",
+      value: dashboard.counts.profileCompletion > 0 ? `${dashboard.counts.profileCompletion}%` : "Belum tersedia",
+      icon: Building2,
     },
     {
-      label: "Pengajuan",
-      sub: step2Done ? "Sudah diajukan" : "Menunggu pengajuan",
-      done: step2Done,
-      active: step1Done && !step2Done,
+      label: "Pengurus",
+      value: dashboard.counts.takmirCount > 0 ? `${dashboard.counts.takmirCount} orang` : "Belum tersedia",
+      icon: Users,
     },
     {
-      label: "Verifikasi LTMNU",
-      sub: step3Done ? "Direkomendasikan" : "Menunggu LTMNU",
-      done: step3Done,
-      active: step2Done && !step3Done,
+      label: "Fasilitas",
+      value: dashboard.counts.facilityCount > 0 ? `${dashboard.counts.facilityCount} tersedia` : "Belum tersedia",
+      icon: Layers,
     },
     {
-      label: "Terverifikasi",
-      sub: step4Done ? "Selesai" : "Menunggu persetujuan",
-      done: step4Done,
-      active: step3Done && !step4Done,
+      label: "Kegiatan",
+      value:
+        dashboard.counts.activityAnsweredCount > 0
+          ? `${dashboard.counts.activityAnsweredCount}/28`
+          : "Belum tersedia",
+      icon: CalendarRange,
     },
-  ];
+  ] as const;
 
   return (
     <div className="flex flex-col gap-6">
-      {/* Header */}
       <div>
         <h1 className="text-2xl font-bold tracking-tight text-[#172b24] sm:text-[28px]">
           Dashboard Masjid
@@ -171,17 +138,15 @@ export function PengurusMasjidDashboard({ dashboard }: PengurusMasjidDashboardPr
       {feedback ? (
         <div
           role="alert"
-          className={`rounded-xl border px-4 py-3 text-sm ${
-            feedback.ok
+          className={`rounded-xl border px-4 py-3 text-sm ${feedback.ok
               ? "border-[#16734f]/30 bg-[#eaf5ef] text-[#16734f]"
               : "border-[#fecaca] bg-[#fef2f2] text-[#b91c1c]"
-          }`}
+            }`}
         >
           {feedback.text}
         </div>
       ) : null}
 
-      {/* Row 1: Mosque Identity Hero Card */}
       <section className="rounded-2xl border border-[#dce6e7] bg-white p-5 shadow-xs">
         <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex min-w-0 items-start gap-4">
@@ -217,36 +182,31 @@ export function PengurusMasjidDashboard({ dashboard }: PengurusMasjidDashboardPr
             <div className="rounded-xl bg-[#dff7e8] px-3.5 py-2 text-xs font-semibold text-[#173b27]">
               Status: {formatVerificationStatus(dashboard.verificationStatus)}
             </div>
-            {canRequestPublication ? (
+            {canRequestPublication(dashboard) ? (
               <Button
                 type="button"
                 size="md"
                 isLoading={isSubmitting}
-                onClick={() => void handleRequestPublication()}
+                onClick={() =>
+                  void runAction(
+                    () => mosquesApi.requestPublication(dashboard.mosqueId),
+                    "Gagal mengajukan izin publikasi.",
+                  )
+                }
                 leftIcon={<Globe className="h-3.5 w-3.5" strokeWidth={1.75} />}
               >
                 Ajukan Izin Publikasi
               </Button>
             ) : null}
-            {isWaitingPublication ? (
+            {isWaitingPublicationApproval(dashboard) ? (
               <div className="rounded-lg border border-[#fde68a] bg-[#fffbeb] px-3.5 py-2 text-xs font-semibold text-[#92400e]">
                 Publikasi: Menunggu Persetujuan Super Admin
               </div>
-            ) : null}
-            {isPublishedWithQr ? (
-              <Link
-                href="/dashboard/qr-card"
-                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[#064d36] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#16734f]"
-              >
-                <QrCode className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-                <span>QR &amp; Sticker Diterbitkan · Cetak</span>
-              </Link>
             ) : null}
           </div>
         </div>
       </section>
 
-      {/* Row 2: Progress & 4-Stat Summary Row */}
       <section className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         <div className="flex items-center justify-between gap-4 rounded-2xl border border-[#dce6e7] bg-gradient-to-br from-[#f4f8f6] to-white p-5 shadow-xs lg:col-span-5">
           <div className="flex items-center gap-4">
@@ -288,90 +248,28 @@ export function PengurusMasjidDashboard({ dashboard }: PengurusMasjidDashboardPr
 
         <div className="rounded-2xl border border-[#e2e8f0] bg-white p-5 shadow-sm lg:col-span-7">
           <div className="grid grid-cols-2 divide-y divide-[#e2e8f0] sm:grid-cols-4 sm:divide-x sm:divide-y-0">
-            <div className="flex items-start gap-2.5 p-2 sm:px-3 sm:py-1">
-              <Building2 className="mt-0.5 h-4 w-4 shrink-0 text-[#16734f]" strokeWidth={1.75} />
-              <div>
-                <p className="text-xs text-[#64748b]">Profil Masjid</p>
-                <p className="tabular-nums mt-0.5 text-sm font-bold text-[#172b24]">
-                  {dashboard.counts.profileCompletion > 0
-                    ? `${dashboard.counts.profileCompletion}%`
-                    : "Belum tersedia"}
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-2.5 p-2 sm:px-3 sm:py-1">
-              <Users className="mt-0.5 h-4 w-4 shrink-0 text-[#16734f]" strokeWidth={1.75} />
-              <div>
-                <p className="text-xs text-[#64748b]">Pengurus</p>
-                <p className="tabular-nums mt-0.5 text-sm font-bold text-[#172b24]">
-                  {dashboard.counts.takmirCount > 0
-                    ? `${dashboard.counts.takmirCount} orang`
-                    : "Belum tersedia"}
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-2.5 p-2 sm:px-3 sm:py-1">
-              <Layers className="mt-0.5 h-4 w-4 shrink-0 text-[#16734f]" strokeWidth={1.75} />
-              <div>
-                <p className="text-xs text-[#64748b]">Fasilitas</p>
-                <p className="tabular-nums mt-0.5 text-sm font-bold text-[#172b24]">
-                  {dashboard.counts.facilityCount > 0
-                    ? `${dashboard.counts.facilityCount} tersedia`
-                    : "Belum tersedia"}
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-2.5 p-2 sm:px-3 sm:py-1">
-              <CalendarRange
-                className="mt-0.5 h-4 w-4 shrink-0 text-[#16734f]"
-                strokeWidth={1.75}
-              />
-              <div>
-                <p className="text-xs text-[#64748b]">Kegiatan</p>
-                <p className="tabular-nums mt-0.5 text-sm font-bold text-[#172b24]">
-                  {dashboard.counts.activityAnsweredCount > 0
-                    ? `${dashboard.counts.activityAnsweredCount}/28`
-                    : "Belum tersedia"}
-                </p>
-              </div>
-            </div>
+            {summaryStats.map((stat) => {
+              const Icon = stat.icon;
+              return (
+                <div key={stat.label} className="flex items-start gap-2.5 p-2 sm:px-3 sm:py-1">
+                  <Icon className="mt-0.5 h-4 w-4 shrink-0 text-[#16734f]" strokeWidth={1.75} />
+                  <div>
+                    <p className="text-xs text-[#64748b]">{stat.label}</p>
+                    <p className="tabular-nums mt-0.5 text-sm font-bold text-[#172b24]">
+                      {stat.value}
+                    </p>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
       </section>
 
-      {/* Row 3: Kelola Data Masjid */}
       <section>
         <h2 className="mb-3 text-base font-bold text-[#172b24]">Kelola Data Masjid</h2>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {[
-            {
-              href: "/dashboard/profile",
-              title: "Profil Masjid",
-              desc: "Identitas dan informasi masjid",
-              icon: Building2,
-            },
-            {
-              href: "/dashboard/takmirs",
-              title: "Data Takmir",
-              desc: "Susunan takmir dan pengurus",
-              icon: Users,
-            },
-            {
-              href: "/dashboard/facilities",
-              title: "Data Fasilitas",
-              desc: "Inventaris fasilitas masjid",
-              icon: Layers,
-            },
-            {
-              href: "/dashboard/activities",
-              title: "Data Kegiatan",
-              desc: "Pendataan kegiatan dan aktivitas masjid",
-              icon: CalendarRange,
-            },
-          ].map((card) => {
+          {QUICK_LINKS.map((card) => {
             const Icon = card.icon;
             return (
               <Link
@@ -392,67 +290,13 @@ export function PengurusMasjidDashboard({ dashboard }: PengurusMasjidDashboardPr
         </div>
       </section>
 
-      {/* Row 4: Status Pendataan & Aktivitas Terakhir */}
       <section className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        {/* Status Pendataan */}
-        <div className="rounded-2xl border border-[#e2e8f0] bg-white p-5 shadow-sm">
-          <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
-            <h3 className="flex items-center gap-2 text-sm font-bold text-[#172b24]">
-              <CheckCircle2 className="h-4 w-4 text-[#16734f]" strokeWidth={1.75} />
-              <span>Status Pendataan</span>
-            </h3>
+        <DashboardTrackingCard
+          steps={trackingSteps}
+          canSubmit={canSubmitVerification(dashboard.verificationStatus)}
+          onOpenConfirm={() => setIsConfirmOpen(true)}
+        />
 
-            {canSubmit ? (
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={() => setIsConfirmOpen(true)}
-                leftIcon={<Send className="h-3.5 w-3.5" strokeWidth={1.75} />}
-              >
-                Ajukan Verifikasi
-              </Button>
-            ) : null}
-          </div>
-
-          <div className="relative grid grid-cols-4 gap-2 pt-2">
-            <div
-              className="absolute top-[22px] right-[12%] left-[12%] h-0.5 bg-[#e2e8f0]"
-              aria-hidden="true"
-            />
-            {trackingSteps.map((step) => (
-              <div
-                key={step.label}
-                className="relative z-10 flex flex-col items-center text-center"
-              >
-                {step.done ? (
-                  <span className="grid h-7 w-7 place-items-center rounded-full bg-[#16734f] text-white shadow-sm">
-                    <Check className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
-                  </span>
-                ) : step.active ? (
-                  <span className="grid h-7 w-7 place-items-center rounded-full border-4 border-[#16734f] bg-white" />
-                ) : (
-                  <span className="grid h-7 w-7 place-items-center rounded-full border-2 border-[#cbd5e1] bg-white" />
-                )}
-                <span
-                  className={`mt-2 text-xs font-bold ${
-                    step.done || step.active ? "text-[#172b24]" : "text-[#64748b]"
-                  }`}
-                >
-                  {step.label}
-                </span>
-                <span
-                  className={`mt-0.5 text-[11px] ${
-                    step.active ? "font-semibold text-[#16734f]" : "text-[#64748b]"
-                  }`}
-                >
-                  ({step.sub})
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Aktivitas Terakhir */}
         <div className="rounded-2xl border border-[#e2e8f0] bg-white p-5 shadow-sm">
           <h3 className="mb-4 flex items-center gap-2 text-sm font-bold text-[#172b24]">
             <Clock className="h-4 w-4 text-[#16734f]" strokeWidth={1.75} />
@@ -482,7 +326,13 @@ export function PengurusMasjidDashboard({ dashboard }: PengurusMasjidDashboardPr
         open={isConfirmOpen}
         title="Konfirmasi Pengajuan Verifikasi"
         onClose={() => setIsConfirmOpen(false)}
-        onSubmit={handleConfirmSubmit}
+        onSubmit={() =>
+          void runAction(
+            () => mosquesApi.submitForVerification(dashboard.mosqueId),
+            "Gagal mengajukan verifikasi.",
+            true,
+          )
+        }
         submitText="Ya, Ajukan Verifikasi"
         submitLoading={isSubmitting}
         cancelText="Batal"

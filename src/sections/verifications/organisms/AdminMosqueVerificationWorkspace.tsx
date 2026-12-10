@@ -24,6 +24,7 @@ export function AdminMosqueVerificationWorkspace({
   const router = useRouter();
   const [mosques, setMosques] = useState<AdminMosqueSummaryDTO[]>(() => [...initialMosques]);
   const [search, setSearch] = useState("");
+  const [districtFilter, setDistrictFilter] = useState<string>("ALL");
   const [statusFilter, setStatusFilter] =
     useState<VerificationStatusFilterValue>("BELUM_TERVERIFIKASI");
   const [selectedId, setSelectedId] = useState<string>(initialMosques[0]?.id ?? "");
@@ -40,9 +41,21 @@ export function AdminMosqueVerificationWorkspace({
     return { total, waiting, verified, revision };
   }, [mosques]);
 
+  const districtOptions = useMemo(() => {
+    const unique = new Set<string>();
+    for (const m of mosques) {
+      const name = m.districtName.trim();
+      if (name) unique.add(name);
+    }
+    return [...unique].sort((a, b) => a.localeCompare(b, "id-ID"));
+  }, [mosques]);
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return mosques.filter((m) => {
+      if (districtFilter !== "ALL" && m.districtName !== districtFilter) {
+        return false;
+      }
       if (
         statusFilter === "BELUM_TERVERIFIKASI" &&
         m.verificationStatus === "TERVERIFIKASI"
@@ -67,7 +80,7 @@ export function AdminMosqueVerificationWorkspace({
         m.districtName.toLowerCase().includes(q)
       );
     });
-  }, [mosques, search, statusFilter]);
+  }, [mosques, search, districtFilter, statusFilter]);
 
   const selected = useMemo(
     () => filtered.find((m) => m.id === selectedId) ?? filtered[0] ?? null,
@@ -151,10 +164,13 @@ export function AdminMosqueVerificationWorkspace({
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         <VerificationListPanel
           mosques={filtered}
+          districtOptions={districtOptions}
           selectedId={selected?.id ?? null}
           search={search}
+          districtFilter={districtFilter}
           statusFilter={statusFilter}
           onSearchChange={setSearch}
+          onDistrictFilterChange={setDistrictFilter}
           onStatusFilterChange={setStatusFilter}
           onSelectMosque={(id) => {
             setSelectedId(id);

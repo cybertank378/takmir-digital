@@ -104,7 +104,7 @@ export function LoginForm() {
           required
           autoComplete="username"
           leftIcon={User}
-          placeholder="takmir_alittihad atau email@masjid.or.id"
+          placeholder="Masukan username atau email terdafta"
           value={identifier}
           onChange={(e) => setIdentifier(e.target.value)}
         />
@@ -117,7 +117,7 @@ export function LoginForm() {
           autoComplete="current-password"
           leftIcon={Lock}
           enablePasswordToggle
-          placeholder="Minimal 12 karakter"
+          placeholder="Minimal 4 karakter"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
         />

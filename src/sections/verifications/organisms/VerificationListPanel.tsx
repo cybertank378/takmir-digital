@@ -11,20 +11,26 @@ import { SelectField } from "@/shared-ui/components/SelectField";
 
 interface VerificationListPanelProps {
     readonly mosques: readonly AdminMosqueSummaryDTO[];
+    readonly districtOptions: readonly string[];
     readonly selectedId: string | null;
     readonly search: string;
+    readonly districtFilter: string;
     readonly statusFilter: VerificationStatusFilterValue;
     readonly onSearchChange: (value: string) => void;
+    readonly onDistrictFilterChange: (value: string) => void;
     readonly onStatusFilterChange: (value: VerificationStatusFilterValue) => void;
     readonly onSelectMosque: (id: string) => void;
 }
 
 export function VerificationListPanel({
     mosques,
+    districtOptions,
     selectedId,
     search,
+    districtFilter,
     statusFilter,
     onSearchChange,
+    onDistrictFilterChange,
     onStatusFilterChange,
     onSelectMosque,
 }: VerificationListPanelProps) {
@@ -32,28 +38,45 @@ export function VerificationListPanel({
         <section className="flex flex-col rounded-2xl border border-[#e2e8f0] bg-white p-5 shadow-xs lg:col-span-5">
             <h2 className="text-base font-bold text-[#172b24]">Daftar Pendaftaran Masjid</h2>
 
-            <div className="mt-3 flex flex-col gap-2.5 sm:flex-row">
+            <div className="mt-3 flex flex-col gap-2.5">
                 <SearchField
                     placeholder="Cari nama masjid atau ID..."
                     value={search}
                     onChange={onSearchChange}
                     size="sm"
-                    className="flex-1"
+                    className="w-full"
                 />
-                <SelectField
-                    aria-label="Filter status pendaftaran"
-                    size="sm"
-                    value={statusFilter}
-                    onChange={(e) => onStatusFilterChange(e.target.value as VerificationStatusFilterValue)}
-                    options={[
-                        { value: "BELUM_TERVERIFIKASI", label: "Belum Terverifikasi" },
-                        { value: "MENUNGGU_VERIFIKASI", label: "Menunggu Verifikasi" },
-                        { value: "PERLU_REVISI", label: "Perlu Perbaikan" },
-                        { value: "DITOLAK", label: "Ditolak" },
-                        { value: "TERVERIFIKASI", label: "Terverifikasi" },
-                        { value: "ALL", label: "Semua Status" },
-                    ]}
-                />
+
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                    <SelectField
+                        aria-label="Filter kecamatan pendaftaran"
+                        size="sm"
+                        value={districtFilter}
+                        onChange={(e) => onDistrictFilterChange(e.target.value)}
+                        options={[
+                            { value: "ALL", label: "Semua Kecamatan" },
+                            ...districtOptions.map((district) => ({
+                                value: district,
+                                label: district,
+                            })),
+                        ]}
+                    />
+
+                    <SelectField
+                        aria-label="Filter status pendaftaran"
+                        size="sm"
+                        value={statusFilter}
+                        onChange={(e) => onStatusFilterChange(e.target.value as VerificationStatusFilterValue)}
+                        options={[
+                            { value: "BELUM_TERVERIFIKASI", label: "Belum Terverifikasi" },
+                            { value: "MENUNGGU_VERIFIKASI", label: "Menunggu Verifikasi" },
+                            { value: "PERLU_REVISI", label: "Perlu Perbaikan" },
+                            { value: "DITOLAK", label: "Ditolak" },
+                            { value: "TERVERIFIKASI", label: "Terverifikasi" },
+                            { value: "ALL", label: "Semua Status" },
+                        ]}
+                    />
+                </div>
             </div>
 
             <div className="mt-4 max-h-[520px] flex-1 space-y-2.5 overflow-y-auto pr-1">

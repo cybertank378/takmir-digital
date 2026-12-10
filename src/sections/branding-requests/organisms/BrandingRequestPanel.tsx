@@ -1,7 +1,6 @@
 "use client";
 
 import { QrCode, Send } from "lucide-react";
-import Link from "next/link";
 import { type FormEvent, useState } from "react";
 import type {
   BrandingRequestDTO,
@@ -10,7 +9,7 @@ import type {
 import { useBrandingRequestsApi } from "@/modules/branding-requests/presentation/hooks/useBrandingRequestsApi";
 import { BrandingRequestsDetailCard } from "@/sections/branding-requests/molecules/BrandingRequestsDetailCard";
 import { Button } from "@/shared-ui/components/Button";
-import Radio from "@/shared-ui/components/Radio";
+import Checkbox from "@/shared-ui/components/Checkbox";
 import TextAreaField from "@/shared-ui/components/TextAreaField";
 import TextField from "@/shared-ui/components/TextField";
 
@@ -18,7 +17,6 @@ interface BrandingRequestPanelProps {
   readonly mosqueId: string;
   readonly mosqueName: string;
   readonly ltmnuCode: string;
-  readonly canPrintQr?: boolean;
   readonly initialRequests: readonly BrandingRequestDTO[];
 }
 
@@ -26,7 +24,6 @@ export function BrandingRequestPanel({
   mosqueId,
   mosqueName,
   ltmnuCode,
-  canPrintQr = false,
   initialRequests,
 }: BrandingRequestPanelProps) {
   const brandingApi = useBrandingRequestsApi();
@@ -86,20 +83,9 @@ export function BrandingRequestPanel({
             Formulir pengajuan QR LTMNU dan plang/papanisasi
           </small>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="rounded-full bg-[#eaf5ef] px-3 py-1.5 text-xs font-bold text-[#16734f]">
-            {ltmnuCode}
-          </span>
-          {canPrintQr ? (
-            <Link
-              href="/dashboard/qr-card"
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-[#064d36] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#16734f]"
-            >
-              <QrCode className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-              <span>Cetak Kartu QR</span>
-            </Link>
-          ) : null}
-        </div>
+        <span className="shrink-0 rounded-full bg-[#eaf5ef] px-3 py-1.5 text-xs font-bold text-[#16734f]">
+          {ltmnuCode}
+        </span>
       </div>
 
       {/* Section Head */}
@@ -116,11 +102,10 @@ export function BrandingRequestPanel({
       {feedback ? (
         <div
           role="alert"
-          className={`rounded-xl border px-4 py-3 text-sm ${
-            feedback.ok
-              ? "border-[#16734f]/30 bg-[#eaf5ef] text-[#16734f]"
-              : "border-[#fecaca] bg-[#fef2f2] text-[#b91c1c]"
-          }`}
+          className={`rounded-xl border px-4 py-3 text-sm ${feedback.ok
+            ? "border-[#16734f]/30 bg-[#eaf5ef] text-[#16734f]"
+            : "border-[#fecaca] bg-[#fef2f2] text-[#b91c1c]"
+            }`}
         >
           {feedback.text}
         </div>
@@ -137,18 +122,18 @@ export function BrandingRequestPanel({
 
           <div className="grid gap-3">
             <div
-              className={`flex min-h-11 items-start gap-3 rounded-xl border p-4 transition-colors ${
-                selectedType === "QR_CODE_LTMNU"
-                  ? "border-[#16734f] bg-[#f3faf6]"
-                  : "border-[#e2e8f0] bg-white hover:bg-slate-50"
-              }`}
+              onClick={() => setSelectedType("QR_CODE_LTMNU")}
+              className={`flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors ${selectedType === "QR_CODE_LTMNU"
+                ? "border-[#16734f] bg-[#f3faf6]"
+                : "border-[#e2e8f0] bg-white hover:bg-slate-50"
+                }`}
             >
-              <Radio
+              <Checkbox
                 name="requestType"
                 value="QR_CODE_LTMNU"
                 checked={selectedType === "QR_CODE_LTMNU"}
                 onChange={() => setSelectedType("QR_CODE_LTMNU")}
-                className="mt-1"
+                className="mt-0.5"
               />
               <span className="grid gap-1">
                 <strong className="text-sm text-[#172b24]">
@@ -162,18 +147,18 @@ export function BrandingRequestPanel({
             </div>
 
             <div
-              className={`flex min-h-11 items-start gap-3 rounded-xl border p-4 transition-colors ${
-                selectedType === "PLANG_PAPANISASI"
-                  ? "border-[#16734f] bg-[#f3faf6]"
-                  : "border-[#e2e8f0] bg-white hover:bg-slate-50"
-              }`}
+              onClick={() => setSelectedType("PLANG_PAPANISASI")}
+              className={`flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors ${selectedType === "PLANG_PAPANISASI"
+                ? "border-[#16734f] bg-[#f3faf6]"
+                : "border-[#e2e8f0] bg-white hover:bg-slate-50"
+                }`}
             >
-              <Radio
+              <Checkbox
                 name="requestType"
                 value="PLANG_PAPANISASI"
                 checked={selectedType === "PLANG_PAPANISASI"}
                 onChange={() => setSelectedType("PLANG_PAPANISASI")}
-                className="mt-1"
+                className="mt-0.5"
               />
               <span className="grid gap-1">
                 <strong className="text-sm text-[#172b24]">
@@ -184,16 +169,6 @@ export function BrandingRequestPanel({
                 </small>
               </span>
             </div>
-          </div>
-
-          <div className="mt-4">
-            <TextAreaField
-              label="Catatan Tambahan (Opsional)"
-              rows={3}
-              placeholder="Tuliskan keterangan tambahan jika diperlukan"
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-            />
           </div>
         </div>
 
