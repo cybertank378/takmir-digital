@@ -8,6 +8,20 @@ const extraDevOrigins = (process.env.ALLOWED_DEV_ORIGINS ?? "")
 
 const r2Hostname = process.env.CLOUDFLARE_R2_PUBLIC_HOST?.trim();
 
+const imgSrcDirective = [
+  "'self'",
+  "data:",
+  "blob:",
+  "https://*.r2.dev",
+  ...(r2Hostname ? [`https://${r2Hostname}`] : []),
+].join(" ");
+
+const contentSecurityPolicy = [
+  "default-src 'self'",
+  `img-src ${imgSrcDirective}`,
+  "frame-ancestors 'none'",
+].join("; ");
+
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
@@ -43,6 +57,10 @@ const nextConfig: NextConfig = {
       {
         source: "/(.*)",
         headers: [
+          {
+            key: "Content-Security-Policy",
+            value: contentSecurityPolicy,
+          },
           {
             key: "Strict-Transport-Security",
             value: "max-age=31536000; includeSubDomains; preload",

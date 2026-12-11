@@ -2,9 +2,11 @@
 
 import { ChevronsLeft, ChevronsRight, LogOut } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { UserRole } from "@/libs/enums";
 import { useAuthApi } from "@/modules/auth/presentation/hooks/useAuthApi";
+import type { ProfileResponseDTO } from "@/modules/profile/domain/dto/ProfileResponseDTO";
+import { useProfileApi } from "@/modules/profile/presentation/hooks/useProfileApi";
 import type { DomainUserRole } from "@/modules/users/domain/types/UserTypes";
 import { roleConfig } from "@/security/rbacConfig";
 import {
@@ -12,6 +14,7 @@ import {
   type SidebarGroup,
   type SidebarItem,
 } from "@/security/sidebar/getSidebarMenu";
+import Avatar from "@/shared-ui/components/Avatar";
 import { Button } from "@/shared-ui/components/Button";
 import { NahdlatulUlamaLogo } from "@/shared-ui/components/Icons";
 import { RecursiveSidebarItem } from "@/shared-ui/layout/sidebar/RecursiveSidebarItem";
@@ -21,50 +24,106 @@ export interface SidebarUserSummary {
   readonly name?: string | null;
   readonly email?: string | null;
   readonly role?: DomainUserRole;
+  readonly avatar?: string | null;
 }
 
 interface AppSidebarProps {
   readonly role?: DomainUserRole;
   readonly hasMosque?: boolean;
   readonly user?: SidebarUserSummary | null;
+  readonly avatarSrc?: string | null;
   readonly mobileOpen: boolean;
   readonly onClose: () => void;
 }
 
-function getInitials(name?: string | null, fallback = "TD"): string {
-  if (!name?.trim()) {
-    return fallback;
+function resolveAvatarUrl(
+  rawAvatar?: string | null,
+  version?: string | number | Date | null,
+): string | null {
+  const trimmed = rawAvatar?.trim();
+  if (!trimmed) {
+    return null;
   }
 
-  const parts = name.trim().split(/\s+/);
-  const first = parts[0] ?? "";
-  const second = parts[1] ?? "";
-  if (parts.length === 1) {
-    return first.slice(0, 2).toUpperCase();
+  const publicBaseUrl =
+    process.env.NEXT_PUBLIC_STORAGE_PUBLIC_URL?.trim().replace(/\/+$/, "") ||
+    process.env.NEXT_PUBLIC_R2_PUBLIC_URL?.trim().replace(/\/+$/, "") ||
+    "";
+
+  let baseSrc = trimmed;
+  if (!/^https?:\/\//i.test(trimmed) && !trimmed.startsWith("/")) {
+    const cleanKey = trimmed.replace(/^\/+/, "");
+    baseSrc = publicBaseUrl ? `${publicBaseUrl}/${cleanKey}` : `/api/files/${cleanKey}`;
   }
 
-  return `${first[0] ?? ""}${second[0] ?? ""}`.toUpperCase();
+  if (version === undefined || version === null) {
+    return baseSrc;
+  }
+
+  const versionValue = version instanceof Date ? version.toISOString() : String(version).trim();
+  if (!versionValue) {
+    return baseSrc;
+  }
+
+  const encodedVersion = encodeURIComponent(versionValue);
+  return baseSrc.includes("?")
+    ? `${baseSrc}&v=${encodedVersion}`
+    : `${baseSrc}?v=${encodedVersion}`;
 }
 
 export default function AppSidebar({
   role = UserRole.PENGURUS_MASJID,
   hasMosque = false,
   user,
+  avatarSrc,
   mobileOpen,
   onClose,
 }: AppSidebarProps) {
   const router = useRouter();
   const { logout } = useAuthApi();
+  const { fetchMyProfile } = useProfileApi();
 
   const [collapsed, setCollapsed] = useState(false);
   const [openKey, setOpenKey] = useState<string | null>(null);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [profileData, setProfileData] = useState<ProfileResponseDTO | null>(null);
+
+  const syncProfile = useCallback(async () => {
+    const nextProfile = await fetchMyProfile();
+    if (nextProfile) {
+      setProfileData(nextProfile);
+    }
+  }, [fetchMyProfile]);
+
+  useEffect(() => {
+    void syncProfile();
+
+    const handleProfileUpdated = () => {
+      void syncProfile();
+    };
+
+    window.addEventListener("profile:updated", handleProfileUpdated);
+    return () => {
+      window.removeEventListener("profile:updated", handleProfileUpdated);
+    };
+  }, [syncProfile]);
 
   const groups = useMemo(() => getSidebarMenu(role, hasMosque), [role, hasMosque]);
 
-  const displayName = user?.name?.trim() || "Pengguna TakmirDigital";
-  const displaySubtitle = user?.email?.trim() || roleConfig[role].label;
-  const userInitials = getInitials(user?.name, "TD");
+  const displayName =
+    profileData?.name?.trim() ||
+    profileData?.username?.trim() ||
+    user?.name?.trim() ||
+    "Pengguna TakmirDigital";
+  const displaySubtitle =
+    profileData?.email?.trim() || user?.email?.trim() || roleConfig[role].label;
+
+  const resolvedProfileAvatar = useMemo(
+    () => resolveAvatarUrl(profileData?.avatar ?? user?.avatar, profileData?.updatedAt),
+    [profileData?.avatar, profileData?.updatedAt, user?.avatar],
+  );
+
+  const normalizedAvatarSrc = avatarSrc?.trim() || resolvedProfileAvatar || null;
 
   const handleToggleCollapse = () => {
     setCollapsed((prev) => !prev);
@@ -154,7 +213,8 @@ export default function AppSidebar({
         {/* 2. NAVIGATION */}
         <nav
           aria-label="Navigasi Sidebar"
-          className={`flex-1 overflow-y-auto bg-[#16734f] py-4 ${isCollapsedView ? "px-2" : "px-3.5"}`}
+          className={`flex-1 overflow-y-auto bg-[#16734f] py-4 ${isCollapsedView ? "px-2" : "px-3.5"
+            }`}
         >
           <div className="space-y-5">
             {groups.map((group: SidebarGroup, index: number) => (
@@ -202,19 +262,22 @@ export default function AppSidebar({
                 <span className="h-2.5 w-2.5 rounded-full bg-emerald-300" />
               </div>
 
-              <Button
-                variant="filled"
-                color="success"
-                size="sm"
-                isLoading={isLoggingOut}
+              <button
+                type="button"
+                disabled={isLoggingOut}
                 onClick={handleLogout}
                 title={`${displayName} (${displaySubtitle}) - Klik untuk Keluar`}
                 aria-label="Keluar dari Sesi"
-                className="relative h-11 w-11 rounded-2xl !bg-white p-0 text-xs font-extrabold !text-[#16734f] shadow-xs hover:scale-105 hover:!bg-emerald-50 active:!bg-emerald-100 focus:ring-white/60 focus:ring-offset-[#16734f]"
+                className="relative flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-2xl border border-white/20 bg-white text-xs font-extrabold text-[#16734f] shadow-xs transition-transform hover:scale-105 disabled:opacity-60"
               >
-                {userInitials}
+                <Avatar
+                  name={displayName}
+                  image={normalizedAvatarSrc}
+                  size="md"
+                  className="h-full w-full rounded-2xl border-0 bg-white text-[#16734f]"
+                />
                 <span className="absolute -right-0.5 -bottom-0.5 h-3 w-3 rounded-full border-2 border-[#16734f] bg-emerald-400" />
-              </Button>
+              </button>
             </div>
           ) : (
             <>
@@ -231,7 +294,12 @@ export default function AppSidebar({
               <div className="flex items-center justify-between gap-2.5 rounded-2xl border border-white/15 bg-[#115a3d]/70 p-2.5 shadow-2xs">
                 <div className="flex min-w-0 items-center gap-2.5">
                   <div className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-xs font-extrabold text-[#16734f]">
-                    {userInitials}
+                    <Avatar
+                      name={displayName}
+                      image={normalizedAvatarSrc}
+                      size="md"
+                      className="h-full w-full rounded-xl border-0 bg-white text-[#16734f]"
+                    />
                     <span className="absolute -right-0.5 -bottom-0.5 h-3 w-3 rounded-full border-2 border-[#115a3d] bg-emerald-400" />
                   </div>
 

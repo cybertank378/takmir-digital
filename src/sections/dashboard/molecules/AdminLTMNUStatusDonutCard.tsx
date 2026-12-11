@@ -31,8 +31,11 @@ function toPercentage(value: number, total: number): number {
 }
 
 function renderDonutShape(props: PieSectorDataItem) {
-    const payload = props.payload as DonutSliceItem | undefined;
-    return <Sector {...props} fill={payload?.fill ?? DONUT_COLORS.empty} stroke="none" />;
+    const { key: _sectorKey, ...restProps } = props as PieSectorDataItem & {
+        key?: string | number;
+    };
+    const payload = restProps.payload as DonutSliceItem | undefined;
+    return <Sector {...restProps} fill={payload?.fill ?? DONUT_COLORS.empty} stroke="none" />;
 }
 
 export function AdminLTMNUStatusDonutCard({

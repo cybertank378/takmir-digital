@@ -1,8 +1,8 @@
 "use client";
 
-import { Building2, ChevronDown, ChevronUp, LogIn, MapPin, Menu, Search, X } from "lucide-react";
+import { ChevronDown, ChevronUp, LogIn, MapPin, Menu, Search, X } from "lucide-react";
 import dynamic from "next/dynamic";
-import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import type {
   PublicDashboardDTO,
@@ -15,7 +15,10 @@ import { Badge } from "@/shared-ui/components/Badge";
 import { Button } from "@/shared-ui/components/Button";
 import { Card } from "@/shared-ui/components/Card";
 import { SelectField } from "@/shared-ui/components/SelectField";
+import { LtmnuLogo } from "@/shared-ui/components/Icons";
 import TextField from "@/shared-ui/components/TextField";
+
+const PORTAL_LOGO_SRC = "/assets/image/logo/logo-portal.png";
 
 const PublicLeafletMap = dynamic(
   () => import("@/sections/portal/organisms/PublicLeafletMap").then((mod) => mod.PublicLeafletMap),
@@ -37,6 +40,7 @@ interface PublicPortalWorkspaceProps {
 const INITIAL_DIRECTORY_LIMIT = 6;
 
 export function PublicPortalWorkspace({ dashboard, initialDirectory }: PublicPortalWorkspaceProps) {
+  const router = useRouter();
   const [search, setSearch] = useState("");
   const [districtFilter, setDistrictFilter] = useState("ALL");
   const [typeFilter, setTypeFilter] = useState("ALL");
@@ -72,106 +76,181 @@ export function PublicPortalWorkspace({ dashboard, initialDirectory }: PublicPor
     return filteredDirectory.slice(0, INITIAL_DIRECTORY_LIMIT);
   }, [filteredDirectory, hasActiveFilters, showAllDirectory]);
 
+  const handleNavigate = (path: string) => {
+    setMobileMenuOpen(false);
+    router.push(path);
+  };
+
+  const handleScrollToSection = (hash: string) => {
+    setMobileMenuOpen(false);
+    const target = document.querySelector(hash);
+    if (target) {
+      target.scrollIntoView({ behavior: "smooth" });
+      return;
+    }
+    window.location.hash = hash;
+  };
+
   const { summary } = dashboard;
   const totalPublished = summary.totalPublishedMosques + summary.totalPublishedMushollas;
 
+  const navItems = [
+    { href: "#beranda", label: "Beranda" },
+    { href: "#rekap-data", label: "Statistik & Grafik" },
+    { href: "#peta-sebaran", label: "Peta Sebaran" },
+    { href: "#direktori", label: "Direktori Masjid" },
+    { href: "#tentang", label: "Tentang" },
+  ];
+
   return (
     <div className="min-h-screen bg-[#f4f7f5] text-[#172b24]">
-      <header className="sticky top-0 z-30 border-b border-[#e2e8f0] bg-white/95 backdrop-blur">
+      <header
+        style={{ backgroundColor: "#064d36" }}
+        className="sticky top-0 z-30 border-b border-white/15 text-white shadow-xs"
+      >
         <div className="mx-auto flex max-w-7xl flex-nowrap items-center justify-between gap-2 px-4 py-2.5 sm:gap-4 sm:px-6 sm:py-3">
-          <Link href="/" className="flex min-w-0 items-center gap-2.5 sm:gap-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#064d36] text-white sm:h-10 sm:w-10">
-              <Building2 className="h-5 w-5" strokeWidth={1.75} />
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={() => handleNavigate("/")}
+            style={{
+              backgroundColor: "transparent",
+              border: "none",
+              boxShadow: "none",
+              color: "#ffffff",
+            }}
+            className="flex h-auto min-w-0 cursor-pointer items-center justify-start gap-2.5 px-1 py-1 text-left sm:gap-3"
+          >
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center sm:h-10 sm:w-10">
+              <LtmnuLogo className="h-full w-full object-contain" />
             </div>
             <div className="min-w-0">
-              <p className="truncate font-display text-sm font-bold leading-tight text-[#064d36]">
+              <p
+                style={{ color: "#ffffff" }}
+                className="truncate font-display text-sm font-bold leading-tight"
+              >
                 TakmirDigital
               </p>
-              <p className="truncate text-[11px] text-[#64748b] sm:text-xs">LTMNU Kota Tangerang</p>
+              <p
+                style={{ color: "#d1fae5" }}
+                className="truncate text-[11px] sm:text-xs"
+              >
+                LTMNU Kota Tangerang
+              </p>
             </div>
-          </Link>
+          </Button>
 
           <nav
             aria-label="Navigasi Portal Publik"
-            className="hidden items-center gap-6 text-sm font-medium text-[#172b24] md:flex"
+            className="hidden items-center gap-1 text-sm font-medium md:flex"
           >
-            <a href="#beranda" className="hover:text-[#064d36]">
-              Beranda
-            </a>
-            <a href="#rekap-data" className="hover:text-[#064d36]">
-              Statistik &amp; Grafik
-            </a>
-            <a href="#peta-sebaran" className="hover:text-[#064d36]">
-              Peta Sebaran
-            </a>
-            <a href="#direktori" className="hover:text-[#064d36]">
-              Direktori Masjid
-            </a>
-            <a href="#tentang" className="hover:text-[#064d36]">
-              Tentang
-            </a>
+            {navItems.map((item) => (
+              <Button
+                key={item.href}
+                type="button"
+                variant="ghost"
+                onClick={() => handleScrollToSection(item.href)}
+                style={{
+                  backgroundColor: "transparent",
+                  border: "none",
+                  boxShadow: "none",
+                  color: "#ffffff",
+                }}
+                className="px-3 py-1.5 text-sm font-medium hover:opacity-80"
+              >
+                {item.label}
+              </Button>
+            ))}
           </nav>
 
           <div className="flex shrink-0 items-center gap-2">
-            <Link
-              href="/login"
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-[#064d36] px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#16734f] sm:gap-2 sm:px-4 sm:text-sm"
-            >
-              <LogIn className="h-4 w-4 shrink-0" strokeWidth={1.75} />
-              <span>Login</span>
-            </Link>
-            <button
+            <Button
               type="button"
+              variant="secondary"
+              onClick={() => handleNavigate("/login")}
+              leftIcon={<LogIn className="h-4 w-4 shrink-0" strokeWidth={1.75} />}
+              style={{
+                backgroundColor: "#ffffff",
+                color: "#064d36",
+              }}
+              className="min-h-11 px-3 py-2 text-xs font-semibold hover:bg-[#eaf5ef] sm:px-4 sm:text-sm"
+            >
+              Login
+            </Button>
+
+            <Button
+              type="button"
+              variant="outline"
               onClick={() => setMobileMenuOpen((prev) => !prev)}
               aria-expanded={mobileMenuOpen}
               aria-label={mobileMenuOpen ? "Tutup menu navigasi" : "Buka menu navigasi"}
-              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-[#e2e8f0] bg-white text-[#172b24] hover:bg-[#f4f7f5] md:hidden"
+              style={{
+                backgroundColor: "rgba(255, 255, 255, 0.1)",
+                color: "#ffffff",
+                borderColor: "rgba(255, 255, 255, 0.25)",
+              }}
+              className="inline-flex min-h-11 min-w-11 items-center justify-center p-2 md:hidden"
             >
               {mobileMenuOpen ? (
                 <X className="h-5 w-5" strokeWidth={1.75} />
               ) : (
                 <Menu className="h-5 w-5" strokeWidth={1.75} />
               )}
-            </button>
+            </Button>
           </div>
         </div>
+
         {mobileMenuOpen ? (
           <nav
             aria-label="Navigasi Mobile Portal Publik"
-            className="flex flex-col gap-1 border-t border-[#e2e8f0] bg-white px-4 py-3 text-sm font-medium text-[#172b24] md:hidden"
+            style={{ backgroundColor: "#064d36" }}
+            className="flex flex-col gap-1 border-t border-white/15 px-4 py-3 text-sm font-medium text-white md:hidden"
           >
-            {[
-              { href: "#beranda", label: "Beranda" },
-              { href: "#rekap-data", label: "Statistik & Grafik" },
-              { href: "#peta-sebaran", label: "Peta Sebaran" },
-              { href: "#direktori", label: "Direktori Masjid" },
-              { href: "#tentang", label: "Tentang" },
-            ].map((item) => (
-              <a
+            {navItems.map((item) => (
+              <Button
                 key={item.href}
-                href={item.href}
-                onClick={() => setMobileMenuOpen(false)}
-                className="flex min-h-11 items-center rounded-lg px-3 py-2 hover:bg-[#eaf5ef] hover:text-[#064d36]"
+                type="button"
+                variant="ghost"
+                onClick={() => handleScrollToSection(item.href)}
+                style={{
+                  backgroundColor: "transparent",
+                  border: "none",
+                  boxShadow: "none",
+                  color: "#ffffff",
+                }}
+                className="flex min-h-11 w-full justify-start px-3 py-2 text-left"
               >
                 {item.label}
-              </a>
+              </Button>
             ))}
-            <div className="mt-2 flex flex-col gap-2 border-t border-[#e2e8f0] pt-3">
-              <Link
-                href="/login"
-                onClick={() => setMobileMenuOpen(false)}
-                className="flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[#064d36] px-4 py-2 text-sm font-semibold text-white hover:bg-[#16734f]"
+
+            <div className="mt-2 flex flex-col gap-2 border-t border-white/15 pt-3">
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => handleNavigate("/login")}
+                leftIcon={<LogIn className="h-4 w-4" strokeWidth={1.75} />}
+                style={{
+                  backgroundColor: "#ffffff",
+                  color: "#064d36",
+                }}
+                className="flex min-h-11 w-full justify-center px-4 py-2 text-sm font-semibold"
               >
-                <LogIn className="h-4 w-4" strokeWidth={1.75} />
-                <span>Masuk ke Akun</span>
-              </Link>
-              <Link
-                href="/register"
-                onClick={() => setMobileMenuOpen(false)}
-                className="flex min-h-11 items-center justify-center rounded-lg border border-[#16734f]/30 bg-[#eaf5ef] px-4 py-2 text-sm font-semibold text-[#064d36] hover:bg-[#eaf5ef]/80"
+                Masuk ke Akun
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => handleNavigate("/register")}
+                style={{
+                  backgroundColor: "rgba(255, 255, 255, 0.1)",
+                  color: "#ffffff",
+                  borderColor: "rgba(255, 255, 255, 0.3)",
+                }}
+                className="flex min-h-11 w-full justify-center px-4 py-2 text-sm font-semibold"
               >
                 Daftar Pengurus Masjid
-              </Link>
+              </Button>
             </div>
           </nav>
         ) : null}
@@ -182,7 +261,11 @@ export function PublicPortalWorkspace({ dashboard, initialDirectory }: PublicPor
           id="beranda"
           className="rounded-2xl border border-[#e2e8f0] bg-gradient-to-br from-[#064d36] via-[#16734f] to-[#0b8c87] p-6 text-white shadow-sm sm:p-10"
         >
-
+          <div className="inline-flex items-center gap-2.5 rounded-full border border-white/25 bg-white/10 px-3 py-1.5 backdrop-blur-xs">
+            <span className="text-xs font-medium text-white">
+              TakmirDigital • LTMNU Kota Tangerang
+            </span>
+          </div>
 
           <h1 className="mt-3 max-w-3xl font-display text-2xl font-bold tracking-tight sm:text-4xl">
             Portal Data Masjid &amp; Musholla Nahdlatul Ulama Kota Tangerang
@@ -193,20 +276,24 @@ export function PublicPortalWorkspace({ dashboard, initialDirectory }: PublicPor
             Tangerang.
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
-            <a
-              href="#direktori"
-              className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-white px-4 py-2 text-sm font-semibold text-[#064d36] transition-colors hover:bg-[#eaf5ef]"
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => handleScrollToSection("#direktori")}
+              leftIcon={<Search className="h-4 w-4" strokeWidth={1.75} />}
+              className="min-h-11 bg-white px-4 py-2 text-sm font-semibold text-[#064d36] hover:bg-[#eaf5ef]"
             >
-              <Search className="h-4 w-4" strokeWidth={1.75} />
-              <span>Jelajahi Direktori</span>
-            </a>
-            <a
-              href="#peta-sebaran"
-              className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-white/40 bg-white/10 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-white/20"
+              Jelajahi Direktori
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => handleScrollToSection("#peta-sebaran")}
+              leftIcon={<MapPin className="h-4 w-4" strokeWidth={1.75} />}
+              className="min-h-11 border-white/40 bg-white/10 px-4 py-2 text-sm font-semibold text-white hover:bg-white/20"
             >
-              <MapPin className="h-4 w-4" strokeWidth={1.75} />
-              <span>Lihat Peta Sebaran</span>
-            </a>
+              Lihat Peta Sebaran
+            </Button>
           </div>
         </section>
 
@@ -319,6 +406,7 @@ export function PublicPortalWorkspace({ dashboard, initialDirectory }: PublicPor
                 <div className="mt-1 flex flex-wrap justify-center gap-2">
                   {hasActiveFilters ? (
                     <Button
+                      type="button"
                       variant="outline"
                       onClick={() => {
                         setSearch("");
@@ -329,12 +417,13 @@ export function PublicPortalWorkspace({ dashboard, initialDirectory }: PublicPor
                       Reset Filter
                     </Button>
                   ) : (
-                    <Link
-                      href="/register"
-                      className="inline-flex min-h-11 items-center rounded-lg bg-[#064d36] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#16734f]"
+                    <Button
+                      type="button"
+                      variant="primary"
+                      onClick={() => handleNavigate("/register")}
                     >
                       Daftarkan Masjid Sekarang
-                    </Link>
+                    </Button>
                   )}
                 </div>
               </div>
@@ -377,6 +466,7 @@ export function PublicPortalWorkspace({ dashboard, initialDirectory }: PublicPor
                 {!hasActiveFilters && filteredDirectory.length > INITIAL_DIRECTORY_LIMIT ? (
                   <div className="mt-6 flex justify-center">
                     <Button
+                      type="button"
                       variant="outline"
                       onClick={() => setShowAllDirectory((prev) => !prev)}
                       leftIcon={

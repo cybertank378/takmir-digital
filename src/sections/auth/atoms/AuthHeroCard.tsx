@@ -1,5 +1,6 @@
 import { ArrowLeft, Building2, CheckCircle2, MapPin, Users } from "lucide-react";
 import Link from "next/link";
+import { LtmnuLogo } from "@/shared-ui/components/Icons";
 
 interface AuthHeroCardProps {
   readonly title: string;
@@ -58,12 +59,11 @@ export function AuthHeroCard({ title, subtitle }: AuthHeroCardProps) {
             <ArrowLeft className="h-4 w-4" strokeWidth={1.75} />
             <span>Portal Publik</span>
           </Link>
-          <span className="text-xs font-medium text-[#eaf5ef]/85">Masa Khidmat 2026-2031</span>
         </div>
 
         <div className="flex items-center gap-3.5">
           <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#16734f] shadow-sm">
-            <Building2 className="h-6 w-6 text-white" strokeWidth={1.75} aria-hidden="true" />
+            <LtmnuLogo className="object-contain" />
           </div>
           <div>
             <p className="font-display text-lg font-bold tracking-tight text-white">{title}</p>

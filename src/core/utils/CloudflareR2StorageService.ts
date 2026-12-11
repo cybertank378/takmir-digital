@@ -22,6 +22,7 @@ export interface CloudflareR2Config {
   readonly secretAccessKey: string;
   readonly bucket: string;
   readonly prefix?: string;
+  readonly publicBaseUrl?: string;
   readonly client?: S3Client;
 }
 
@@ -43,6 +44,17 @@ function isNotFoundError(err: unknown): boolean {
 
 function normalizeSegment(segment: string): string {
   return segment.trim().replace(/^\/+|\/+$/g, "");
+}
+
+function normalizePublicBaseUrl(raw?: string): string | null {
+  const trimmed = raw?.trim().replace(/\/+$/, "");
+  if (!trimmed) {
+    return null;
+  }
+  if (!trimmed.startsWith("https://") && !trimmed.startsWith("http://")) {
+    throw new Error("publicBaseUrl for Cloudflare R2 storage must start with http:// or https://");
+  }
+  return trimmed;
 }
 
 function resolveR2Endpoint(config: CloudflareR2Config): string {
@@ -78,6 +90,7 @@ export class CloudflareR2StorageService implements FileStorageInterface {
   private readonly client: S3Client;
   private readonly bucket: string;
   private readonly prefix: string;
+  private readonly publicBaseUrl: string | null;
   readonly resolvedEndpoint: string;
 
   constructor(config: CloudflareR2Config) {
@@ -95,6 +108,7 @@ export class CloudflareR2StorageService implements FileStorageInterface {
     this.resolvedEndpoint = endpoint;
     this.bucket = bucket;
     this.prefix = normalizeSegment(config.prefix ?? "takmir-digital");
+    this.publicBaseUrl = normalizePublicBaseUrl(config.publicBaseUrl);
     this.client =
       config.client ??
       new S3Client({
@@ -106,6 +120,14 @@ export class CloudflareR2StorageService implements FileStorageInterface {
           secretAccessKey,
         },
       });
+  }
+
+  resolvePublicUrl(storageKey: string): string {
+    const safeKey = assertSafeStorageKey(storageKey);
+    if (!this.publicBaseUrl) {
+      return safeKey;
+    }
+    return `${this.publicBaseUrl}/${safeKey}`;
   }
 
   async save(

@@ -104,28 +104,30 @@ export function LoginForm() {
           onChange={(e) => setIdentifier(e.target.value)}
         />
 
-        <TextField
-          label="Password"
-          name="password"
-          type="password"
-          required
-          autoComplete="current-password"
-          leftIcon={Lock}
-          enablePasswordToggle
-          placeholder="Minimal 4 karakter"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-        />
+        <div className="flex flex-col gap-1.5">
+          <TextField
+            label="Password"
+            name="password"
+            type="password"
+            required
+            autoComplete="current-password"
+            leftIcon={Lock}
+            enablePasswordToggle
+            placeholder="Minimal 4 karakter"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
 
-        <div className="flex items-center justify-end text-sm">
-          <Button
-            variant="text"
-            size="sm"
-            onClick={handleNavigate("/forgot-password")}
-            className="min-h-11 px-1 text-sm text-[#16734f] hover:bg-transparent hover:text-[#064d36] hover:underline"
-          >
-            Lupa password?
-          </Button>
+          <div className="flex items-center justify-end">
+            <Button
+              variant="text"
+              size="sm"
+              onClick={handleNavigate("/forgot-password")}
+              className="h-auto px-1 py-0.5 text-xs font-medium text-[#16734f] hover:bg-transparent hover:text-[#064d36] hover:underline"
+            >
+              Lupa password?
+            </Button>
+          </div>
         </div>
 
         <Button

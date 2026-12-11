@@ -1,20 +1,21 @@
 "use client";
 
-import { Bell, HelpCircle, Home, KeyRound, LogOut, Menu, Search } from "lucide-react";
+import { Bell, HelpCircle, Home, LogOut, Menu, Search, User } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
-import { type ChangeEvent, type FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { type ChangeEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { UserRole } from "@/libs/enums";
 import { useAuthApi } from "@/modules/auth/presentation/hooks/useAuthApi";
+import type { ProfileResponseDTO } from "@/modules/profile/domain/dto/ProfileResponseDTO";
+import { useProfileApi } from "@/modules/profile/presentation/hooks/useProfileApi";
 import type { DomainUserRole } from "@/modules/users/domain/types/UserTypes";
 import { roleConfig } from "@/security/rbacConfig";
-import { Button } from "@/shared-ui/components/Button";
-import { Modal } from "@/shared-ui/components/Modal";
-import TextField from "@/shared-ui/components/TextField";
+import Avatar from "@/shared-ui/components/Avatar";
 
 interface AppTopbarProps {
   readonly role?: DomainUserRole;
   readonly username?: string;
   readonly email?: string;
+  readonly avatarSrc?: string | null;
   readonly onMenuClick?: () => void;
 }
 
@@ -23,22 +24,49 @@ interface PageHeaderMeta {
   readonly subtitle: string;
 }
 
-function getInitials(name?: string | null, fallback = "TD"): string {
-  if (!name?.trim()) {
-    return fallback;
+function resolveAvatarUrl(
+  rawAvatar?: string | null,
+  version?: string | number | Date | null,
+): string | null {
+  const trimmed = rawAvatar?.trim();
+  if (!trimmed) {
+    return null;
   }
 
-  const parts = name.trim().split(/\s+/);
-  const first = parts[0] ?? "";
-  const second = parts[1] ?? "";
-  if (parts.length === 1) {
-    return first.slice(0, 2).toUpperCase();
+  const publicBaseUrl =
+    process.env.NEXT_PUBLIC_STORAGE_PUBLIC_URL?.trim().replace(/\/+$/, "") ||
+    process.env.NEXT_PUBLIC_R2_PUBLIC_URL?.trim().replace(/\/+$/, "") ||
+    "";
+
+  let baseSrc = trimmed;
+  if (!/^https?:\/\//i.test(trimmed) && !trimmed.startsWith("/")) {
+    const cleanKey = trimmed.replace(/^\/+/, "");
+    baseSrc = publicBaseUrl ? `${publicBaseUrl}/${cleanKey}` : `/api/files/${cleanKey}`;
   }
 
-  return `${first[0] ?? ""}${second[0] ?? ""}`.toUpperCase();
+  if (version === undefined || version === null) {
+    return baseSrc;
+  }
+
+  const versionValue = version instanceof Date ? version.toISOString() : String(version).trim();
+  if (!versionValue) {
+    return baseSrc;
+  }
+
+  const encodedVersion = encodeURIComponent(versionValue);
+  return baseSrc.includes("?")
+    ? `${baseSrc}&v=${encodedVersion}`
+    : `${baseSrc}?v=${encodedVersion}`;
 }
 
 function resolvePageHeader(pathname: string): PageHeaderMeta {
+  if (pathname === "/dashboard/account-profile") {
+    return {
+      title: "Profil Akun",
+      subtitle: "Kelola informasi pribadi, foto profil, dan keamanan akun Anda",
+    };
+  }
+
   if (pathname === "/dashboard/profile") {
     return {
       title: "Profil Masjid & Musholla",
@@ -119,54 +147,51 @@ export default function AppTopbar({
   role = UserRole.PENGURUS_MASJID,
   username,
   email,
+  avatarSrc,
   onMenuClick,
 }: AppTopbarProps) {
   const router = useRouter();
   const pathname = usePathname();
-  const { logout, changePassword } = useAuthApi();
+  const { logout } = useAuthApi();
+  const { fetchMyProfile } = useProfileApi();
 
   const [loading, setLoading] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
   const [searchValue, setSearchValue] = useState("");
-  const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
-  const [currentPassword, setCurrentPassword] = useState("");
-  const [newPassword, setNewPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
-  const [passwordError, setPasswordError] = useState<string | null>(null);
-  const [isSavingPassword, setIsSavingPassword] = useState(false);
+  const [profileData, setProfileData] = useState<ProfileResponseDTO | null>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
-  const handleOpenPasswordModal = () => {
-    setIsOpen(false);
-    setCurrentPassword("");
-    setNewPassword("");
-    setConfirmPassword("");
-    setPasswordError(null);
-    setIsPasswordModalOpen(true);
-  };
-
-  const handleChangePasswordSubmit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    setPasswordError(null);
-    setIsSavingPassword(true);
-    try {
-      const result = await changePassword({
-        currentPassword,
-        newPassword,
-        confirmPassword,
-      });
-      if (!result.ok) {
-        setPasswordError(result.message ?? "Gagal mengubah password.");
-        return;
-      }
-      setIsPasswordModalOpen(false);
-    } finally {
-      setIsSavingPassword(false);
+  const syncProfile = useCallback(async () => {
+    const nextProfile = await fetchMyProfile();
+    if (nextProfile) {
+      setProfileData(nextProfile);
     }
-  };
+  }, [fetchMyProfile]);
+
+  useEffect(() => {
+    void syncProfile();
+
+    const handleProfileUpdated = () => {
+      void syncProfile();
+    };
+
+    window.addEventListener("profile:updated", handleProfileUpdated);
+    return () => {
+      window.removeEventListener("profile:updated", handleProfileUpdated);
+    };
+  }, [syncProfile, pathname]);
 
   const headerMeta = useMemo(() => resolvePageHeader(pathname), [pathname]);
-  const initials = getInitials(username, "TD");
+  const displayName =
+    profileData?.name?.trim() || profileData?.username?.trim() || username || "TakmirDigital";
+  const displayEmail = profileData?.email?.trim() || email;
+
+  const resolvedProfileAvatar = useMemo(
+    () => resolveAvatarUrl(profileData?.avatar, profileData?.updatedAt),
+    [profileData?.avatar, profileData?.updatedAt],
+  );
+
+  const normalizedAvatarSrc = avatarSrc?.trim() || resolvedProfileAvatar || null;
 
   const handleSearchChange = (e: ChangeEvent<HTMLInputElement>) => {
     setSearchValue(e.target.value);
@@ -205,7 +230,7 @@ export default function AppTopbar({
 
   return (
     <header className="sticky top-0 z-30 border-b border-slate-200/90 bg-white px-4 py-3 md:px-6 print:hidden">
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex min-w-0 items-center justify-between gap-4">
         {/* LEFT SECTION: PAGE TITLE */}
         <div className="flex min-w-0 items-center gap-3">
           <button
@@ -244,37 +269,49 @@ export default function AppTopbar({
             type="button"
             title="Notifikasi"
             aria-label="Notifikasi"
-            className="relative flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200/90 bg-slate-50/70 text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900"
+            className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200/90 bg-slate-50/70 text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900"
           >
             <Bell size={18} className="text-slate-600" />
             <span className="absolute top-2.5 right-2.5 h-2 w-2 rounded-full bg-emerald-500 ring-2 ring-white" />
           </button>
 
           {/* AVATAR DROPDOWN */}
-          <div className="relative z-50" ref={dropdownRef}>
+          <div className="relative z-50 shrink-0" ref={dropdownRef}>
             <button
               type="button"
               onClick={handleToggleDropdown}
-              className="flex h-11 w-11 items-center justify-center rounded-full border border-[#16734f]/20 bg-[#16734f] text-xs font-extrabold text-white shadow-xs transition-transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-[#16734f]"
+              className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-full border border-[#16734f]/20 bg-[#16734f] text-xs font-extrabold text-white shadow-xs transition-transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-[#16734f]"
               aria-label="Menu Profil Pengguna"
             >
-              {initials}
+              <Avatar
+                name={displayName}
+                image={normalizedAvatarSrc}
+                size="md"
+                className="h-full w-full border-0 bg-[#16734f] text-white"
+              />
             </button>
 
             {isOpen ? (
               <div className="absolute right-0 mt-3 w-64 overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-xl">
                 <div className="flex items-center gap-3 border-b border-slate-100 px-4 py-3.5">
                   <div className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#16734f] text-xs font-extrabold text-white">
-                    {initials}
+                    <Avatar
+                      name={displayName}
+                      image={normalizedAvatarSrc}
+                      size="md"
+                      className="h-full w-full border-0 bg-[#16734f] text-white"
+                    />
                     <span className="absolute right-0 bottom-0 h-2.5 w-2.5 rounded-full border-2 border-white bg-emerald-500" />
                   </div>
 
                   <div className="min-w-0">
                     <p className="truncate text-xs font-bold text-slate-900">
-                      {username || "Pengguna"}
+                      {displayName}
                     </p>
-                    {email ? (
-                      <p className="truncate text-[11px] font-medium text-slate-400">{email}</p>
+                    {displayEmail ? (
+                      <p className="truncate text-[11px] font-medium text-slate-400">
+                        {displayEmail}
+                      </p>
                     ) : null}
                     <p className="truncate text-[11px] font-semibold text-[#16734f]">
                       {roleConfig[role].label}
@@ -297,21 +334,24 @@ export default function AppTopbar({
                   <button
                     type="button"
                     onClick={() => {
+                      router.push("/dashboard/account-profile");
+                      setIsOpen(false);
+                    }}
+                    className="flex min-h-11 w-full items-center gap-2.5 px-4 text-left text-xs font-semibold text-slate-700 transition-colors hover:bg-[#eaf5ef] hover:text-[#16734f]"
+                  >
+                    <User size={15} />
+                    <span>Profil Akun</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
                       router.push("/dashboard/help");
                       setIsOpen(false);
                     }}
                     className="flex min-h-11 w-full items-center gap-2.5 px-4 text-left text-xs font-semibold text-slate-700 transition-colors hover:bg-[#eaf5ef] hover:text-[#16734f]"
                   >
                     <HelpCircle size={15} />
-                    <span>Bantuan &amp; Panduan</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleOpenPasswordModal}
-                    className="flex min-h-11 w-full items-center gap-2.5 px-4 text-left text-xs font-semibold text-slate-700 transition-colors hover:bg-[#eaf5ef] hover:text-[#16734f]"
-                  >
-                    <KeyRound size={15} />
-                    <span>Ganti Password</span>
+                    <span>Bantuan & Panduan</span>
                   </button>
                 </div>
 
@@ -331,64 +371,6 @@ export default function AppTopbar({
           </div>
         </div>
       </div>
-
-      <Modal
-        open={isPasswordModalOpen}
-        title="Ganti Password Akun"
-        onClose={() => {
-          if (!isSavingPassword) setIsPasswordModalOpen(false);
-        }}
-      >
-        <form onSubmit={handleChangePasswordSubmit} className="flex flex-col gap-3">
-          {passwordError ? (
-            <div
-              role="alert"
-              className="rounded-lg border border-[#fecaca] bg-[#fef2f2] px-3 py-2 text-xs text-[#b91c1c]"
-            >
-              {passwordError}
-            </div>
-          ) : null}
-
-          <TextField
-            label="Password Saat Ini"
-            type="password"
-            required
-            enablePasswordToggle
-            value={currentPassword}
-            onChange={(e) => setCurrentPassword(e.target.value)}
-          />
-          <TextField
-            label="Password Baru"
-            type="password"
-            required
-            enablePasswordToggle
-            placeholder="Minimal 12 karakter"
-            value={newPassword}
-            onChange={(e) => setNewPassword(e.target.value)}
-          />
-          <TextField
-            label="Konfirmasi Password Baru"
-            type="password"
-            required
-            enablePasswordToggle
-            value={confirmPassword}
-            onChange={(e) => setConfirmPassword(e.target.value)}
-          />
-          <div className="mt-2 flex justify-end gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              disabled={isSavingPassword}
-              onClick={() => setIsPasswordModalOpen(false)}
-            >
-              Batal
-            </Button>
-            <Button type="submit" loading={isSavingPassword}>
-              Simpan Password Baru
-            </Button>
-          </div>
-        </form>
-      </Modal>
     </header>
   );
 }

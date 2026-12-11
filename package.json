@@ -4,9 +4,9 @@
   "private": true,
   "description": "Sistem Informasi dan Manajemen Takmir Masjid Digital — LTMNU Kota Tangerang",
   "scripts": {
-    "dev": "next dev -p 3001",
+    "dev": "next dev -p 3006",
     "build": "next build",
-    "start": "next start -p 3001",
+    "start": "next start -p 3006",
     "typecheck": "tsc --noEmit",
     "lint": "biome check .",
     "format": "biome format --write .",
@@ -31,6 +31,7 @@
     "@tiptap/pm": "^3.35.1",
     "@tiptap/react": "^3.35.1",
     "@tiptap/starter-kit": "^3.35.1",
+    "@whiskeysockets/baileys": "^7.2.0",
     "clsx": "^2.1.1",
     "date-fns": "^4.4.0",
     "dotenv": "^16.5.0",
@@ -43,11 +44,13 @@
     "pg": "^8.16.0",
     "qr-code-styling": "^1.9.2",
     "qrcode": "^1.5.4",
+    "qrcode-terminal": "^0.12.0",
     "react": "^19.1.0",
     "react-datepicker": "^9.1.0",
     "react-dom": "^19.1.0",
     "react-toastify": "^11.2.0",
     "recharts": "^3.11.3",
+    "ws": "^8.23.2",
     "zod": "^3.25.0"
   },
   "devDependencies": {
@@ -76,6 +79,9 @@
   },
   "allowScripts": {
     "@prisma/engines@7.10.1": true,
-    "prisma@7.10.1": true
+    "prisma@7.10.1": true,
+    "@whiskeysockets/baileys@7.2.0": true,
+    "esbuild@0.28.2": true,
+    "protobufjs@7.6.6": true
   }
 }

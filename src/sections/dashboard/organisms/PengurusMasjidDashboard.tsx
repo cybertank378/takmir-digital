@@ -25,6 +25,7 @@ import {
 } from "@/sections/dashboard/utils/pengurusDashboardHelpers";
 import { Button } from "@/shared-ui/components/Button";
 import { Modal } from "@/shared-ui/components/Modal";
+import { FasilitasIcon, MasjidIcon, PengurusIcon } from "@/shared-ui/components/Icons";
 
 interface PengurusMasjidDashboardProps {
   readonly dashboard: PengurusDashboardDTO;
@@ -35,19 +36,19 @@ const QUICK_LINKS = [
     href: "/dashboard/profile",
     title: "Profil Masjid",
     desc: "Identitas dan informasi masjid",
-    icon: Building2,
+    icon: MasjidIcon,
   },
   {
     href: "/dashboard/takmirs",
     title: "Data Takmir",
     desc: "Susunan takmir dan pengurus",
-    icon: Users,
+    icon: PengurusIcon,
   },
   {
     href: "/dashboard/facilities",
     title: "Data Fasilitas",
     desc: "Inventaris fasilitas masjid",
-    icon: Layers,
+    icon: FasilitasIcon,
   },
   {
     href: "/dashboard/activities",
@@ -139,8 +140,8 @@ export function PengurusMasjidDashboard({ dashboard }: PengurusMasjidDashboardPr
         <div
           role="alert"
           className={`rounded-xl border px-4 py-3 text-sm ${feedback.ok
-              ? "border-[#16734f]/30 bg-[#eaf5ef] text-[#16734f]"
-              : "border-[#fecaca] bg-[#fef2f2] text-[#b91c1c]"
+            ? "border-[#16734f]/30 bg-[#eaf5ef] text-[#16734f]"
+            : "border-[#fecaca] bg-[#fef2f2] text-[#b91c1c]"
             }`}
         >
           {feedback.text}

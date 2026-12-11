@@ -28,6 +28,44 @@ describe("CloudflareR2StorageService", () => {
     expect(storage.resolvedEndpoint).toBe("https://abc123def456.r2.cloudflarestorage.com");
   });
 
+  it("resolves public URL when publicBaseUrl is configured and falls back to safe storageKey when omitted", () => {
+    const withPublicUrl = new CloudflareR2StorageService({
+      accountId: "acc-1",
+      accessKeyId: "k",
+      secretAccessKey: "s",
+      bucket: "takmir-bucket",
+      publicBaseUrl: "https://pub-12345.r2.dev/",
+      client: createMockS3Client(async () => ({})),
+    });
+
+    expect(withPublicUrl.resolvePublicUrl("takmir-digital/avatars/u1/photo.webp")).toBe(
+      "https://pub-12345.r2.dev/takmir-digital/avatars/u1/photo.webp",
+    );
+
+    const withoutPublicUrl = new CloudflareR2StorageService({
+      accountId: "acc-1",
+      accessKeyId: "k",
+      secretAccessKey: "s",
+      bucket: "takmir-bucket",
+      client: createMockS3Client(async () => ({})),
+    });
+
+    expect(withoutPublicUrl.resolvePublicUrl("takmir-digital/avatars/u1/photo.webp")).toBe(
+      "takmir-digital/avatars/u1/photo.webp",
+    );
+
+    expect(() =>
+      new CloudflareR2StorageService({
+        accountId: "acc-1",
+        accessKeyId: "k",
+        secretAccessKey: "s",
+        bucket: "takmir-bucket",
+        publicBaseUrl: "pub-12345.r2.dev",
+        client: createMockS3Client(async () => ({})),
+      }),
+    ).toThrow("publicBaseUrl for Cloudflare R2 storage must start with http:// or https://");
+  });
+
   it("uploads files using PutObjectCommand with folder prefix and content type", async () => {
     const sendMock = vi.fn(async (_command: unknown) => ({}));
     const client = { send: sendMock } as unknown as S3Client;
@@ -153,6 +191,9 @@ describe("CloudflareR2StorageService", () => {
     );
     await expect(storage.read("../etc/passwd.txt")).rejects.toThrow("Invalid storageKey");
     await expect(storage.remove("/root/secret.png")).rejects.toThrow("Invalid storageKey");
+    await expect(() => storage.resolvePublicUrl("../etc/passwd.txt")).toThrow(
+      "Invalid storageKey",
+    );
   });
 });
 

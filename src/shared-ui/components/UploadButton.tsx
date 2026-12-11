@@ -93,7 +93,7 @@ export function UploadButton({
       />
       <Button
         type="button"
-        variant={hasImage ? "outline" : "primary"}
+        variant={hasImage ? "filled" : "primary"}
         disabled={disabled}
         loading={loading || isUploading}
         onClick={handleClick}

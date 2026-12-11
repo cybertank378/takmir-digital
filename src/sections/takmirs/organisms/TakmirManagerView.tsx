@@ -1,6 +1,6 @@
 "use client";
 
-import { Building2, Landmark, Pencil, Plus, Trash2, Users } from "lucide-react";
+import { Building2, Landmark, Pencil, Plus, Trash2 } from "lucide-react";
 import { type FormEvent, useMemo, useRef, useState } from "react";
 import {
   type DomainNuOrgType,
@@ -16,6 +16,8 @@ import Radio from "@/shared-ui/components/Radio";
 import { SelectField } from "@/shared-ui/components/SelectField";
 import TextAreaField from "@/shared-ui/components/TextAreaField";
 import TextField from "@/shared-ui/components/TextField";
+
+import { PengurusIcon } from "@/shared-ui/components/Icons";
 
 export interface TakmirReferenceLists {
   readonly lastEducation: readonly string[];
@@ -428,20 +430,18 @@ export function TakmirManagerView({
             setActiveTab("takmirs");
             setFeedback(null);
           }}
-          className={`flex min-h-[66px] items-center gap-3 rounded-xl border px-3 py-3 text-left transition-colors sm:px-4 ${
-            activeTab === "takmirs"
-              ? "border-[#16734f] bg-[#eaf5ef] text-[#105b3f]"
-              : "border-[#e2e8f0] bg-white text-[#475569] hover:bg-slate-50"
-          }`}
+          className={`flex min-h-[66px] items-center gap-3 rounded-xl border px-3 py-3 text-left transition-colors sm:px-4 ${activeTab === "takmirs"
+            ? "border-[#16734f] bg-[#eaf5ef] text-[#105b3f]"
+            : "border-[#e2e8f0] bg-white text-[#475569] hover:bg-slate-50"
+            }`}
         >
           <span
-            className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg ${
-              activeTab === "takmirs"
-                ? "bg-[#d7ecdf] text-[#16734f]"
-                : "bg-[#f1f5f9] text-[#475569]"
-            }`}
+            className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg ${activeTab === "takmirs"
+              ? "bg-[#d7ecdf] text-[#16734f]"
+              : "bg-[#f1f5f9] text-[#475569]"
+              }`}
           >
-            <Users className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+            <PengurusIcon className="h-6 w-6" strokeWidth={1.75} aria-hidden="true" />
           </span>
           <span className="min-w-0">
             <span className="block truncate text-xs font-bold sm:text-sm">
@@ -461,16 +461,14 @@ export function TakmirManagerView({
             setActiveTab("amanah");
             setFeedback(null);
           }}
-          className={`flex min-h-[66px] items-center gap-3 rounded-xl border px-3 py-3 text-left transition-colors sm:px-4 ${
-            activeTab === "amanah"
-              ? "border-[#16734f] bg-[#eaf5ef] text-[#105b3f]"
-              : "border-[#e2e8f0] bg-white text-[#475569] hover:bg-slate-50"
-          }`}
+          className={`flex min-h-[66px] items-center gap-3 rounded-xl border px-3 py-3 text-left transition-colors sm:px-4 ${activeTab === "amanah"
+            ? "border-[#16734f] bg-[#eaf5ef] text-[#105b3f]"
+            : "border-[#e2e8f0] bg-white text-[#475569] hover:bg-slate-50"
+            }`}
         >
           <span
-            className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg ${
-              activeTab === "amanah" ? "bg-[#d7ecdf] text-[#16734f]" : "bg-[#f1f5f9] text-[#475569]"
-            }`}
+            className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg ${activeTab === "amanah" ? "bg-[#d7ecdf] text-[#16734f]" : "bg-[#f1f5f9] text-[#475569]"
+              }`}
           >
             <Landmark className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
           </span>
@@ -487,20 +485,18 @@ export function TakmirManagerView({
 
       <div className="mb-6 h-1.5 overflow-hidden rounded-full bg-[#e8eee9]">
         <div
-          className={`h-full bg-[#16734f] transition-all duration-200 ${
-            activeTab === "takmirs" ? "w-1/2" : "w-full"
-          }`}
+          className={`h-full bg-[#16734f] transition-all duration-200 ${activeTab === "takmirs" ? "w-1/2" : "w-full"
+            }`}
         />
       </div>
 
       {feedback ? (
         <div
           role="alert"
-          className={`mb-5 rounded-xl border px-4 py-3 text-sm ${
-            feedback.ok
-              ? "border-[#16734f]/30 bg-[#eaf5ef] text-[#16734f]"
-              : "border-[#fecaca] bg-[#fef2f2] text-[#b91c1c]"
-          }`}
+          className={`mb-5 rounded-xl border px-4 py-3 text-sm ${feedback.ok
+            ? "border-[#16734f]/30 bg-[#eaf5ef] text-[#16734f]"
+            : "border-[#fecaca] bg-[#fef2f2] text-[#b91c1c]"
+            }`}
         >
           {feedback.text}
         </div>
@@ -768,9 +764,8 @@ export function TakmirManagerView({
                         </div>
                         <div className="flex flex-wrap items-center gap-2">
                           <span
-                            className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${
-                              active ? "bg-[#eaf5ef] text-[#16734f]" : "bg-[#f1f5f9] text-[#64748b]"
-                            }`}
+                            className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${active ? "bg-[#eaf5ef] text-[#16734f]" : "bg-[#f1f5f9] text-[#64748b]"
+                              }`}
                           >
                             {active ? "Aktif" : "Nonaktif"}
                           </span>
