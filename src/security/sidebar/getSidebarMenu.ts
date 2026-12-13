@@ -136,7 +136,7 @@ export function getSidebarMenu(role: UserRole, hasMosque: boolean): SidebarGroup
             activeMatchPrefixes: ["/dashboard/publications"],
           },
           {
-            label: "Pengajuan Papanisasi",
+            label: "Persetujuan Papanisasi",
             path: "/dashboard/papanisasi",
             icon: Signpost,
             permission: "mosque:papanisasi:read",

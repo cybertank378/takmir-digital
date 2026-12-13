@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertCircle, Send, Signpost } from "lucide-react";
+import { AlertCircle, Clock, Send, Signpost } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { PAPANISASI_RULES } from "@/modules/papanisasi/domain/entities/PapanisasiEntity";
 import type { EligiblePapanisasiMosqueDTO } from "@/modules/papanisasi/presentation/hooks/usePapanisasiApi";
@@ -113,6 +113,20 @@ export function PapanisasiFormView({
               ditelaah dan disetujui oleh Super Admin LTMNU.
             </p>
           </div>
+        </div>
+      </div>
+
+      <div className="border-b border-amber-100 bg-amber-50/75 px-6 py-3.5">
+        <div className="flex items-start gap-2.5 text-xs leading-relaxed text-amber-950">
+          <Clock className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
+          <p>
+            <strong>Informasi Alur &amp; Waktu Tunggu:</strong> Pengajuan ini menindaklanjuti
+            permohonan Pengurus Masjid setelah dokumen dan foto posisi plang diambil di lapangan.
+            Proses persetujuan oleh <strong>Super Admin</strong> memiliki <strong>waktu tunggu</strong>{" "}
+            sesuai antrean telaah. Pemberitahuan status akan dikirim otomatis melalui{" "}
+            <strong>WhatsApp</strong> dan <strong>Lonceng Notifikasi</strong> kepada Super Admin
+            serta Pengurus Masjid agar tidak terjadi perbedaan persepsi.
+          </p>
         </div>
       </div>
 

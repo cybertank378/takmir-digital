@@ -117,12 +117,21 @@ describe("PapanisasiUseCases", () => {
     expect(auditLogger.log).toHaveBeenCalledWith(
       expect.objectContaining({ action: "PAPANISASI_REQUEST_SUBMITTED" }),
     );
+    expect(notifier.notifySubmission).toHaveBeenCalledTimes(2);
     expect(notifier.notifySubmission).toHaveBeenCalledWith(
       expect.objectContaining({
         category: NotificationCategory.BRANDING,
         papanisasiStatus: PapanisasiStatus.MENUNGGU_PERSETUJUAN,
         actionUrl: "/dashboard/papanisasi",
         targetRoles: [UserRole.SUPER_ADMIN],
+      }),
+    );
+    expect(notifier.notifySubmission).toHaveBeenCalledWith(
+      expect.objectContaining({
+        category: NotificationCategory.BRANDING,
+        papanisasiStatus: PapanisasiStatus.MENUNGGU_PERSETUJUAN,
+        actionUrl: "/dashboard/facilities",
+        targetRoles: [UserRole.PENGURUS_MASJID],
       }),
     );
   });

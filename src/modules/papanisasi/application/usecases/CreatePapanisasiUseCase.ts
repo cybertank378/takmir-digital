@@ -158,6 +158,7 @@ export class CreatePapanisasiUseCase {
 
       if (this.workflowNotifier) {
         const submitterLabel = created.submittedByName || actor.name || "Admin LTMNU";
+        // 1. Notifikasi ke Super Admin untuk proses persetujuan papanisasi
         await this.workflowNotifier.notifySubmission({
           actor: {
             userId: actor.userId,
@@ -171,6 +172,22 @@ export class CreatePapanisasiUseCase {
           actionUrl: "/dashboard/papanisasi",
           targetRoles: [UserRole.SUPER_ADMIN],
           notes: `Pengajuan papanisasi oleh ${submitterLabel}. Posisi plang: ${created.positionDescription}`,
+        });
+
+        // 2. Pemberitahuan ke Pengurus Masjid terkait status & waktu tunggu persetujuan
+        await this.workflowNotifier.notifySubmission({
+          actor: {
+            userId: actor.userId,
+            role: actor.role,
+          },
+          category: NotificationCategory.BRANDING,
+          mosqueId: created.mosqueId,
+          mosqueName: created.mosqueName,
+          ltmnuCode: created.mosqueLtmnuCode,
+          papanisasiStatus: PapanisasiStatus.MENUNGGU_PERSETUJUAN,
+          actionUrl: "/dashboard/facilities",
+          targetRoles: [UserRole.PENGURUS_MASJID],
+          notes: `Dokumen & foto posisi plang telah diambil oleh ${submitterLabel} dan diajukan ke Super Admin. Mohon menunggu proses persetujuan sesuai antrean; keputusan akan diinformasikan otomatis melalui WhatsApp & notifikasi aplikasi.`,
         });
       }
 
