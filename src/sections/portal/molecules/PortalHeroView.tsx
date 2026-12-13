@@ -1,6 +1,7 @@
-import { Building2, CheckCircle2, MapPin, Users } from "lucide-react";
+import { CheckCircle2, MapPin } from "lucide-react";
 import type { PublicDashboardDTO } from "@/modules/portal/domain/types/PortalTypes";
 import { PortalHeroCard } from "@/sections/portal/atoms/PortalHeroCard";
+import { MasjidIcon, PengurusIcon } from "@/shared-ui/components/Icons";
 
 interface PortalHeroViewProps {
   readonly summary: PublicDashboardDTO["summary"];
@@ -8,14 +9,14 @@ interface PortalHeroViewProps {
 
 export function PortalHeroView({ summary }: PortalHeroViewProps) {
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
       <PortalHeroCard
         label="Masjid & Musholla Publik"
         value={summary.totalPublishedMosques + summary.totalPublishedMushollas}
         subtext={`${summary.totalPublishedMosques} Masjid · ${summary.totalPublishedMushollas} Musholla`}
         valueClassName="text-[#064d36]"
         featured
-        icon={<Building2 className="h-5 w-5" strokeWidth={1.75} />}
+        icon={<MasjidIcon className="h-5 w-5" strokeWidth={1.75} />}
       />
       <PortalHeroCard
         label="Status Verifikasi"
@@ -30,7 +31,7 @@ export function PortalHeroView({ summary }: PortalHeroViewProps) {
         value={summary.totalActiveTakmirs}
         subtext={`Aktif · ${summary.totalInactiveTakmirs} Nonaktif`}
         iconWrapClassName="bg-[#eaf5ef] text-[#16734f]"
-        icon={<Users className="h-5 w-5" strokeWidth={1.75} />}
+        icon={<PengurusIcon className="h-5 w-5" strokeWidth={1.75} />}
       />
       <PortalHeroCard
         label="Rata-rata Kelengkapan"

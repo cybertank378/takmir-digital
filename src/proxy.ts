@@ -70,28 +70,22 @@ export async function proxy(request: NextRequest) {
   requestHeaders.set("x-nonce", nonce);
   requestHeaders.set("Content-Security-Policy", cspHeader);
 
-  if (pathname.startsWith("/dashboard") || AUTH_ROUTES.has(pathname)) {
+  if (pathname.startsWith("/dashboard")) {
     const rawToken = request.cookies.get(SESSION_COOKIE_NAME)?.value;
     const session = await verifySessionFromCookie(rawToken);
 
-    if (pathname.startsWith("/dashboard")) {
-      if (!session) {
-        const loginUrl = new URL("/login", request.url);
-        loginUrl.searchParams.set("next", pathname);
-        const response = NextResponse.redirect(loginUrl);
-        response.headers.set("Content-Security-Policy", cspHeader);
-        if (rawToken) {
-          response.cookies.delete(SESSION_COOKIE_NAME);
-        }
-        return response;
+    if (!session) {
+      const loginUrl = new URL("/login", request.url);
+      loginUrl.searchParams.set("next", pathname);
+      const response = NextResponse.redirect(loginUrl);
+      response.headers.set("Content-Security-Policy", cspHeader);
+      if (rawToken) {
+        response.cookies.delete(SESSION_COOKIE_NAME);
       }
+      return response;
+    }
 
-      if (!canAccessRoute(session.role, pathname)) {
-        const response = NextResponse.redirect(new URL("/dashboard", request.url));
-        response.headers.set("Content-Security-Policy", cspHeader);
-        return response;
-      }
-    } else if (AUTH_ROUTES.has(pathname) && session) {
+    if (!canAccessRoute(session.role, pathname)) {
       const response = NextResponse.redirect(new URL("/dashboard", request.url));
       response.headers.set("Content-Security-Policy", cspHeader);
       return response;
@@ -104,6 +98,15 @@ export async function proxy(request: NextRequest) {
     },
   });
   response.headers.set("Content-Security-Policy", cspHeader);
+
+  if (
+    AUTH_ROUTES.has(pathname) &&
+    request.nextUrl.searchParams.get("reason") === "session_expired" &&
+    request.cookies.has(SESSION_COOKIE_NAME)
+  ) {
+    response.cookies.delete(SESSION_COOKIE_NAME);
+  }
+
   return response;
 }
 

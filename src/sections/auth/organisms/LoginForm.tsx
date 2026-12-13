@@ -1,20 +1,21 @@
 "use client";
 
-import { AlertCircle, Building2, Lock, LogIn, ShieldCheck, User, UserCheck } from "lucide-react";
+import { AlertCircle, Lock, LogIn, ShieldCheck, User, UserCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import { UserRole } from "@/libs/enums";
 import { useAuthApi } from "@/modules/auth/presentation/hooks/useAuthApi";
 import { AuthShellCard } from "@/sections/auth/organisms/AuthShellCard";
 import Button from "@/shared-ui/components/Button";
 import TextField from "@/shared-ui/components/TextField";
+import { PengurusIcon } from "@/shared-ui/components/Icons";
 
 const IS_DEV_MODE = process.env.NODE_ENV === "development";
 const DEV_QUICK_ROLES = [
   {
     label: "Pengurus Masjid",
     role: UserRole.PENGURUS_MASJID,
-    icon: Building2,
+    icon: PengurusIcon,
   },
   {
     label: "Admin LTMNU",
@@ -35,6 +36,16 @@ export function LoginForm() {
   const [password, setPassword] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [sessionNotice, setSessionNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("reason") === "session_expired") {
+      setSessionNotice(
+        "Sesi Anda telah berakhir karena akun masuk di perangkat lain atau telah keluar. Silakan masuk kembali.",
+      );
+    }
+  }, []);
 
   const handleNavigate = (path: string) => () => {
     router.push(path);
@@ -45,6 +56,7 @@ export function LoginForm() {
     fallbackError: string,
   ) => {
     setErrorMessage(null);
+    setSessionNotice(null);
     setIsSubmitting(true);
     try {
       const result = await action();
@@ -82,6 +94,16 @@ export function LoginForm() {
       subtitle="Gunakan username atau email terdaftar beserta password akun Anda."
     >
       <form onSubmit={handleSubmit} suppressHydrationWarning className="flex flex-col gap-5">
+        {sessionNotice ? (
+          <div
+            role="status"
+            className="animate-auth-in flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+          >
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" strokeWidth={1.75} />
+            <span>{sessionNotice}</span>
+          </div>
+        ) : null}
+
         {errorMessage ? (
           <div
             role="alert"
@@ -104,28 +126,30 @@ export function LoginForm() {
           onChange={(e) => setIdentifier(e.target.value)}
         />
 
-        <TextField
-          label="Password"
-          name="password"
-          type="password"
-          required
-          autoComplete="current-password"
-          leftIcon={Lock}
-          enablePasswordToggle
-          placeholder="Minimal 4 karakter"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-        />
+        <div className="flex flex-col gap-1.5">
+          <TextField
+            label="Password"
+            name="password"
+            type="password"
+            required
+            autoComplete="current-password"
+            leftIcon={Lock}
+            enablePasswordToggle
+            placeholder="Minimal 4 karakter"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
 
-        <div className="flex items-center justify-end text-sm">
-          <Button
-            variant="text"
-            size="sm"
-            onClick={handleNavigate("/forgot-password")}
-            className="min-h-11 px-1 text-sm text-[#16734f] hover:bg-transparent hover:text-[#064d36] hover:underline"
-          >
-            Lupa password?
-          </Button>
+          <div className="flex items-center justify-end">
+            <Button
+              variant="text"
+              size="sm"
+              onClick={handleNavigate("/forgot-password")}
+              className="h-auto px-1 py-0.5 text-xs font-medium text-[#16734f] hover:bg-transparent hover:text-[#064d36] hover:underline"
+            >
+              Lupa password?
+            </Button>
+          </div>
         </div>
 
         <Button

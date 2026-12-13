@@ -1,6 +1,6 @@
 "use client";
 
-import { Building2, Check, CheckCircle2, ExternalLink, Info, RotateCcw, X } from "lucide-react";
+import { Check, CheckCircle2, ExternalLink, Info, RotateCcw, X } from "lucide-react";
 import { VerificationStatus } from "@/libs/enums";
 import type { AdminMosqueSummaryDTO } from "@/modules/mosques/domain/interfaces/MosqueVerificationRepositoryPort";
 import { VerifiedMosqueQrPanel } from "@/sections/approvals/organisms/VerifiedMosqueQrPanel";
@@ -11,6 +11,7 @@ import {
 } from "@/sections/approvals/utils/approvalsHelpers";
 import { Button } from "@/shared-ui/components/Button";
 import TextAreaField from "@/shared-ui/components/TextAreaField";
+import { MasjidIcon } from "@/shared-ui/components/Icons";
 
 interface ApprovalDetailPanelProps {
     readonly selected: AdminMosqueSummaryDTO | null;
@@ -58,7 +59,7 @@ export function ApprovalDetailPanel({
                     <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#e2e8f0] pb-4">
                         <div className="flex min-w-0 items-start gap-3">
                             <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#eaf5ef] text-[#16734f]">
-                                <Building2 className="h-6 w-6" strokeWidth={1.75} aria-hidden="true" />
+                                <MasjidIcon className="h-6 w-6" strokeWidth={1.75} aria-hidden="true" />
                             </div>
                             <div className="min-w-0">
                                 <h3 className="truncate text-lg font-bold text-[#172b24]">{selected.name}</h3>

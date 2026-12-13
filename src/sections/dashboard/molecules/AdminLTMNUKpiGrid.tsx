@@ -1,6 +1,7 @@
 "use client";
 
-import { Building2, Check, Clock, X } from "lucide-react";
+import { MasjidIcon } from "@/shared-ui/components/Icons";
+import { Check, Clock, X } from "lucide-react";
 import { type CSSProperties, type ReactNode, useState } from "react";
 
 interface AdminLTMNUKpiGridProps {
@@ -34,7 +35,7 @@ export function AdminLTMNUKpiGrid({
             label: "Total Pendaftaran Masjid",
             value: total,
             note: "Seluruh pengajuan",
-            icon: <Building2 className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />,
+            icon: <MasjidIcon className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />,
             idleIconBg: "#eaf5ef",
             idleIconColor: "#16734f",
         },

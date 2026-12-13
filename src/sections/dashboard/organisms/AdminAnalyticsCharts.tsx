@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUpRight, BarChart3, PieChart as PieChartIcon, TrendingUp, Users } from "lucide-react";
+import { ArrowUpRight, BarChart3, PieChart as PieChartIcon, TrendingUp } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import {
@@ -17,6 +17,7 @@ import {
   YAxis,
 } from "recharts";
 import type { AdminDashboardStatsDTO } from "@/modules/dashboard/domain/types/AdminDashboardTypes";
+import { PengurusIcon } from "@/shared-ui/components/Icons";
 
 interface AdminAnalyticsChartsProps {
   readonly stats: AdminDashboardStatsDTO;
@@ -276,7 +277,7 @@ export function AdminAnalyticsCharts({
           <div className="mb-4 flex items-center justify-between gap-2">
             <div>
               <h2 className="flex items-center gap-2 text-base font-bold text-[#172b24]">
-                <Users className="h-4 w-4 text-[#16734f]" strokeWidth={1.75} />
+                <PengurusIcon className="h-4 w-4 text-[#16734f]" strokeWidth={1.75} />
                 <span>Pendaftaran Terbaru</span>
               </h2>
               <p className="mt-0.5 text-xs text-[#64748b]">5 akun pengurus masjid terakhir.</p>

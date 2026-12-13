@@ -6,9 +6,9 @@ function hasR2Config(env: NodeJS.ProcessEnv): boolean {
   const hasEndpoint = Boolean(env.R2_ACCOUNT_ID?.trim() || env.R2_ENDPOINT?.trim());
   return Boolean(
     hasEndpoint &&
-      env.R2_ACCESS_KEY_ID?.trim() &&
-      env.R2_SECRET_ACCESS_KEY?.trim() &&
-      env.R2_BUCKET_NAME?.trim(),
+    env.R2_ACCESS_KEY_ID?.trim() &&
+    env.R2_SECRET_ACCESS_KEY?.trim() &&
+    env.R2_BUCKET_NAME?.trim(),
   );
 }
 
@@ -24,6 +24,7 @@ export function createFileStorageService(
     const accessKeyId = env.R2_ACCESS_KEY_ID?.trim() ?? "";
     const secretAccessKey = env.R2_SECRET_ACCESS_KEY?.trim() ?? "";
     const bucket = env.R2_BUCKET_NAME?.trim() ?? "";
+    const publicBaseUrl = env.R2_PUBLIC_URL?.trim() || undefined;
 
     if ((!accountId && !endpoint) || !accessKeyId || !secretAccessKey || !bucket) {
       throw new Error(
@@ -37,7 +38,8 @@ export function createFileStorageService(
       accessKeyId,
       secretAccessKey,
       bucket,
-      prefix: env.R2_PREFIX?.trim() || "mosque-documents",
+      prefix: env.R2_PREFIX?.trim() || "takmir-digital",
+      publicBaseUrl,
     });
   }
 

@@ -23,13 +23,14 @@ export function DashboardDetailCard({
   completionPercentage,
 }: DashboardDetailCardProps) {
   return (
-    <Card title={title} subtitle={subtitle} headerAction={headerAction} footer={footer}>
+    <Card title={title} subtitle={subtitle} headerAction={headerAction}>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <DashboardDetailField label="Lokasi Wilayah" value={locationValue} subtext={fullAddress} />
         <div className="flex flex-col justify-center">
           <ProgressBar value={completionPercentage} label="Kelengkapan Profil Dasar" />
         </div>
       </div>
+      {footer ? <div className="mt-4 border-t border-[#e2e8f0] pt-3">{footer}</div> : null}
     </Card>
   );
 }

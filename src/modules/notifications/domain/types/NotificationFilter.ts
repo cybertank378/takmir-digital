@@ -1,0 +1,17 @@
+import type {
+    NotificationCategory,
+    NotificationChannel,
+    NotificationDeliveryStatus,
+} from "@/libs/enums";
+
+export interface NotificationFilter {
+    readonly userId?: string;
+    readonly mosqueId?: string;
+    readonly category?: NotificationCategory;
+    readonly channel?: NotificationChannel;
+    readonly isRead?: boolean;
+    readonly waStatus?: NotificationDeliveryStatus;
+    readonly stateCode?: string;
+    readonly includeDeleted?: boolean;
+    readonly search?: string;
+}

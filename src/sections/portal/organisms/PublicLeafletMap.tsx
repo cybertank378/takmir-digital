@@ -53,8 +53,10 @@ export function PublicLeafletMap({ points }: PublicLeafletMapProps) {
       maxZoom: 19,
     }).addTo(map);
 
+    let bounds: L.LatLngBounds | null = null;
+
     if (points.length > 0) {
-      const bounds = L.latLngBounds([]);
+      bounds = L.latLngBounds([]);
 
       for (const point of points) {
         const latLng: [number, number] = [point.latitude, point.longitude];
@@ -90,7 +92,23 @@ export function PublicLeafletMap({ points }: PublicLeafletMapProps) {
       }
     }
 
+    let hasFittedOnVisible = container.clientWidth > 0 && container.clientHeight > 0;
+    const resizeObserver = new ResizeObserver((entries) => {
+      const entry = entries[0];
+      if (!entry) return;
+      const { width, height } = entry.contentRect;
+      if (width > 0 && height > 0) {
+        map.invalidateSize();
+        if (!hasFittedOnVisible && bounds && bounds.isValid()) {
+          map.fitBounds(bounds, { padding: [40, 40], maxZoom: 15 });
+          hasFittedOnVisible = true;
+        }
+      }
+    });
+    resizeObserver.observe(container);
+
     return () => {
+      resizeObserver.disconnect();
       map.remove();
     };
   }, [points]);
@@ -98,7 +116,7 @@ export function PublicLeafletMap({ points }: PublicLeafletMapProps) {
   return (
     <section
       ref={containerRef}
-      className="h-[420px] w-full rounded-xl border border-[#e2e8f0] bg-[#f4f7f5]"
+      className="h-[calc(100dvh-250px)] min-h-[380px] w-full rounded-xl border border-[#e2e8f0] bg-[#f4f7f5] md:h-[420px]"
       aria-label="Peta Sebaran Masjid dan Musholla LTMNU Kota Tangerang"
     />
   );

@@ -238,6 +238,29 @@ export class PrismaUserRepository implements UserRepositoryPort {
     });
   }
 
+  async rotateSessionOnLogin(userId: string, loggedInAt: Date): Promise<number> {
+    const updated = await this.db.user.update({
+      where: { id: userId },
+      data: {
+        sessionVersion: { increment: 1 },
+        lastLoginAt: loggedInAt,
+      },
+      select: { sessionVersion: true },
+    });
+    return updated.sessionVersion;
+  }
+
+  async incrementSessionVersion(userId: string): Promise<number> {
+    const updated = await this.db.user.update({
+      where: { id: userId },
+      data: {
+        sessionVersion: { increment: 1 },
+      },
+      select: { sessionVersion: true },
+    });
+    return updated.sessionVersion;
+  }
+
   async mosqueExists(mosqueId: string): Promise<boolean> {
     const count = await this.db.mosque.count({
       where: { id: mosqueId },

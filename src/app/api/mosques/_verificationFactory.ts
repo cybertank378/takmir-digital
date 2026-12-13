@@ -1,3 +1,4 @@
+import { createAutonomousWorkflowNotifier } from "@/app/api/notifications/_factory";
 import { DecideRegistrationAccountUseCase } from "@/modules/mosques/application/usecases/DecideRegistrationAccountUseCase";
 import { GetMosqueVersionDiffUseCase } from "@/modules/mosques/application/usecases/GetMosqueVersionDiffUseCase";
 import { ListMosquesAdminUseCase } from "@/modules/mosques/application/usecases/ListMosquesAdminUseCase";
@@ -12,15 +13,16 @@ import { getAuditIpSalt } from "@/security/auditIpSalt";
 export function createMosqueVerificationController(): MosqueVerificationController {
   const repo = new PrismaMosqueVerificationRepository();
   const ipSalt = getAuditIpSalt();
+  const workflowNotifier = createAutonomousWorkflowNotifier();
 
   return new MosqueVerificationController(
     repo,
     new ListMosquesAdminUseCase(repo),
     new StartMosqueReviewUseCase(repo, ipSalt),
-    new SubmitAdminRecommendationUseCase(repo, ipSalt),
-    new SuperAdminDecideVerificationUseCase(repo, ipSalt),
-    new SuperAdminDecidePublicationUseCase(repo, ipSalt),
+    new SubmitAdminRecommendationUseCase(repo, ipSalt, workflowNotifier),
+    new SuperAdminDecideVerificationUseCase(repo, ipSalt, workflowNotifier),
+    new SuperAdminDecidePublicationUseCase(repo, ipSalt, workflowNotifier),
     new GetMosqueVersionDiffUseCase(repo),
-    new DecideRegistrationAccountUseCase(repo, ipSalt),
+    new DecideRegistrationAccountUseCase(repo, ipSalt, workflowNotifier),
   );
 }

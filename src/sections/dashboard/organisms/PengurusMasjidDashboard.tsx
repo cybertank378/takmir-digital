@@ -1,14 +1,12 @@
 "use client";
 
 import {
-  Building2,
   CalendarRange,
   ChevronRight,
   Clock,
   Globe,
   Layers,
   MapPin,
-  Users,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -25,6 +23,7 @@ import {
 } from "@/sections/dashboard/utils/pengurusDashboardHelpers";
 import { Button } from "@/shared-ui/components/Button";
 import { Modal } from "@/shared-ui/components/Modal";
+import { FasilitasIcon, MasjidIcon, PengurusIcon } from "@/shared-ui/components/Icons";
 
 interface PengurusMasjidDashboardProps {
   readonly dashboard: PengurusDashboardDTO;
@@ -35,19 +34,19 @@ const QUICK_LINKS = [
     href: "/dashboard/profile",
     title: "Profil Masjid",
     desc: "Identitas dan informasi masjid",
-    icon: Building2,
+    icon: MasjidIcon,
   },
   {
     href: "/dashboard/takmirs",
     title: "Data Takmir",
     desc: "Susunan takmir dan pengurus",
-    icon: Users,
+    icon: PengurusIcon,
   },
   {
     href: "/dashboard/facilities",
     title: "Data Fasilitas",
     desc: "Inventaris fasilitas masjid",
-    icon: Layers,
+    icon: FasilitasIcon,
   },
   {
     href: "/dashboard/activities",
@@ -102,12 +101,12 @@ export function PengurusMasjidDashboard({ dashboard }: PengurusMasjidDashboardPr
     {
       label: "Profil Masjid",
       value: dashboard.counts.profileCompletion > 0 ? `${dashboard.counts.profileCompletion}%` : "Belum tersedia",
-      icon: Building2,
+      icon: MasjidIcon,
     },
     {
       label: "Pengurus",
       value: dashboard.counts.takmirCount > 0 ? `${dashboard.counts.takmirCount} orang` : "Belum tersedia",
-      icon: Users,
+      icon: PengurusIcon,
     },
     {
       label: "Fasilitas",
@@ -139,8 +138,8 @@ export function PengurusMasjidDashboard({ dashboard }: PengurusMasjidDashboardPr
         <div
           role="alert"
           className={`rounded-xl border px-4 py-3 text-sm ${feedback.ok
-              ? "border-[#16734f]/30 bg-[#eaf5ef] text-[#16734f]"
-              : "border-[#fecaca] bg-[#fef2f2] text-[#b91c1c]"
+            ? "border-[#16734f]/30 bg-[#eaf5ef] text-[#16734f]"
+            : "border-[#fecaca] bg-[#fef2f2] text-[#b91c1c]"
             }`}
         >
           {feedback.text}
@@ -151,7 +150,7 @@ export function PengurusMasjidDashboard({ dashboard }: PengurusMasjidDashboardPr
         <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex min-w-0 items-start gap-4">
             <div className="grid h-24 w-24 shrink-0 place-items-center rounded-2xl bg-[#e4f8eb] text-[#064d36]">
-              <Building2 className="h-10 w-10" strokeWidth={1.75} aria-hidden="true" />
+              <MasjidIcon className="h-10 w-10" strokeWidth={1.75} aria-hidden="true" />
             </div>
             <div className="min-w-0 flex-1 space-y-2">
               <h2 className="truncate text-xl font-bold text-[#0c1717]">{dashboard.mosqueName}</h2>
@@ -309,8 +308,11 @@ export function PengurusMasjidDashboard({ dashboard }: PengurusMasjidDashboardPr
             </p>
           ) : (
             <ul className="divide-y divide-[#e2e8f0] text-sm">
-              {dashboard.recentActivities.map((act) => (
-                <li key={act.id} className="flex items-center justify-between gap-3 py-2.5">
+              {dashboard.recentActivities.map((act, index) => (
+                <li
+                  key={`${act.id}-${act.createdAt}-${index}`}
+                  className="flex items-center justify-between gap-3 py-2.5"
+                >
                   <span className="font-medium text-[#172b24]">{act.action}</span>
                   <span className="tabular-nums shrink-0 text-xs text-[#64748b]">
                     {new Date(act.createdAt).toLocaleString("id-ID")}

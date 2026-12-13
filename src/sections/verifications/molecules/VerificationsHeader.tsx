@@ -1,6 +1,7 @@
 "use client";
 
 import { Check } from "lucide-react";
+import { Button } from "@/shared-ui/components/Button";
 
 export type VerificationMode = "mosques" | "accounts";
 
@@ -33,27 +34,32 @@ export function VerificationsHeader({
                 </div>
             </div>
 
-            <div className="inline-flex rounded-xl border border-[#e2e8f0] bg-[#f4f7f5] p-1">
-                <button
+            <div className="inline-flex gap-1 rounded-xl border border-[#e2e8f0] bg-[#f4f7f5] p-1">
+                <Button
                     type="button"
+                    variant={activeMode === "mosques" ? "secondary" : "ghost"}
+                    aria-pressed={activeMode === "mosques"}
                     onClick={() => onModeChange("mosques")}
                     className={`min-h-10 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-colors ${activeMode === "mosques"
-                            ? "bg-white text-[#064d36] shadow-xs"
-                            : "text-[#64748b] hover:text-[#172b24]"
+                            ? "bg-white text-[#064d36] shadow-xs hover:bg-white"
+                            : "border-transparent bg-transparent text-[#64748b] shadow-none hover:bg-white/60 hover:text-[#172b24]"
                         }`}
                 >
                     Verifikasi Data Masjid ({mosquesCount})
-                </button>
-                <button
+                </Button>
+
+                <Button
                     type="button"
+                    variant={activeMode === "accounts" ? "secondary" : "ghost"}
+                    aria-pressed={activeMode === "accounts"}
                     onClick={() => onModeChange("accounts")}
                     className={`min-h-10 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-colors ${activeMode === "accounts"
-                            ? "bg-white text-[#064d36] shadow-xs"
-                            : "text-[#64748b] hover:text-[#172b24]"
+                            ? "bg-white text-[#064d36] shadow-xs hover:bg-white"
+                            : "border-transparent bg-transparent text-[#64748b] shadow-none hover:bg-white/60 hover:text-[#172b24]"
                         }`}
                 >
                     Akun Pengurus ({waitingAccountsCount})
-                </button>
+                </Button>
             </div>
         </div>
     );

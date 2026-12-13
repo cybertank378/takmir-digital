@@ -1,6 +1,4 @@
 "use client";
-
-import Link from "next/link";
 import type { UserRole } from "@/libs/enums";
 import { PublicationDetailView } from "@/sections/publication/organisms/PublicationDetailView";
 

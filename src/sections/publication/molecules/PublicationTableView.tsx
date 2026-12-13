@@ -1,6 +1,5 @@
 "use client";
 
-import { Search } from "lucide-react";
 import { useRouter } from "next/navigation";
 import type { PublicationStatus } from "@/libs/enums";
 import type { PublicationResponseDTO } from "@/modules/publication/domain/dto/PublicationResponseDTO";
@@ -15,6 +14,7 @@ import {
 import { Badge } from "@/shared-ui/components/Badge";
 import { Button } from "@/shared-ui/components/Button";
 import Pagination from "@/shared-ui/components/Pagination";
+import SearchField from "@/shared-ui/components/SearchField";
 import {
     Table,
     TableBody,
@@ -121,16 +121,14 @@ export function PublicationTableView({
                     </Button>
                 </div>
 
-                <div className="relative w-full lg:w-80">
-                    <input
-                        type="search"
-                        value={search}
-                        onChange={(e) => onSearchChange(e.target.value)}
-                        placeholder="Cari masjid, kode LTMNU, pengaju..."
-                        className="w-full rounded-xl border border-slate-300 bg-white py-2 pl-9 pr-3.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/20"
-                    />
-                    <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
-                </div>
+                <SearchField
+                    size="sm"
+                    value={search}
+                    onChange={onSearchChange}
+                    placeholder="Cari masjid, kode LTMNU, pengaju..."
+                    ariaLabel="Cari publikasi"
+                    className="w-full lg:w-80"
+                />
             </div>
 
             {/* Table Content */}

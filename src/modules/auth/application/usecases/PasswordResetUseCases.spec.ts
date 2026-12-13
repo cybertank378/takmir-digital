@@ -71,7 +71,14 @@ describe("RequestPasswordResetUseCase & ResetPasswordUseCase", () => {
         user = nextUser;
         return user;
       },
+      async delete() {},
       async updateLastLogin() {},
+      async rotateSessionOnLogin() {
+        return user.sessionVersion + 1;
+      },
+      async incrementSessionVersion() {
+        return user.sessionVersion + 1;
+      },
       async mosqueExists() {
         return true;
       },

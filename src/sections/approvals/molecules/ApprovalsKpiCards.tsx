@@ -1,7 +1,8 @@
 "use client";
 
-import { Check, Clock, Users, X } from "lucide-react";
+import { Check, Clock, X } from "lucide-react";
 import type { ApprovalKpiStats } from "@/sections/approvals/utils/approvalsHelpers";
+import { PengurusIcon } from "@/shared-ui/components/Icons";
 
 interface ApprovalsKpiCardsProps {
     readonly kpis: ApprovalKpiStats;
@@ -12,7 +13,7 @@ export function ApprovalsKpiCards({ kpis }: ApprovalsKpiCardsProps) {
         <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <div className="flex items-center gap-4 rounded-2xl border border-[#e2e8f0] bg-white p-4 shadow-xs">
                 <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#eaf5ef] text-[#16734f]">
-                    <Users className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
+                    <PengurusIcon className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
                 </div>
                 <div className="min-w-0">
                     <p className="text-[11px] font-semibold tracking-wider text-[#64748b] uppercase">

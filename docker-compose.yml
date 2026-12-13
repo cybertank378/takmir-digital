@@ -1,0 +1,25 @@
+services:
+  waha:
+    image: devlikeapro/waha:latest
+    container_name: takmir-waha-gateway
+    restart: unless-stopped
+    ports:
+      - "3008:3000"
+    environment:
+      # Autentikasi REST API (harus sama dengan WA_SELF_HOSTED_API_KEY di .env)
+      - WAHA_API_KEY=4e7b7d1f6669f2937a31fcf48ed2cf3162a2e23d0ae98c4cdee6bed723aee13c
+      # Akses Dashboard Web WAHA (http://localhost:3008/dashboard)
+      - WAHA_DASHBOARD_ENABLED=true
+      - WAHA_DASHBOARD_USERNAME=admin
+      - WAHA_DASHBOARD_PASSWORD=K0pikoP1!$$%*
+      # Swagger UI untuk uji coba endpoint (opsional, set false di produksi)
+      - WHATSAPP_SWAGGER_ENABLED=true
+      - WHATSAPP_SWAGGER_USERNAME=admin
+      - WHATSAPP_SWAGGER_PASSWORD=K0pikoP1!$$%*
+      # Engine WhatsApp (WEBJS atau NOWEB / GOWS)
+      - WHATSAPP_DEFAULT_ENGINE=WEBJS
+      # Mulai sesi "default" otomatis saat container menyala
+      - WHATSAPP_START_SESSION=default
+      - TZ=Asia/Jakarta
+    volumes:
+      - ./waha_sessions:/app/.sessions

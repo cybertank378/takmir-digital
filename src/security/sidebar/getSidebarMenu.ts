@@ -1,6 +1,5 @@
 import {
   BarChart3,
-  Building2,
   CalendarRange,
   Check,
   CheckCircle2,
@@ -9,12 +8,11 @@ import {
   Globe,
   HelpCircle,
   Home,
-  Layers,
   LayoutDashboard,
   ShieldCheck,
   UserCog,
-  Users,
 } from "lucide-react";
+import { PengurusIcon, MasjidIcon, FasilitasIcon } from "@/shared-ui/components/Icons";
 import type { ElementType } from "react";
 import { UserRole } from "@/libs/enums";
 import { canAccess } from "@/security/fieldGuard";
@@ -106,7 +104,7 @@ export function getSidebarMenu(role: UserRole, hasMosque: boolean): SidebarGroup
           {
             label: "Data Masjid",
             path: "/dashboard/mosques",
-            icon: Building2,
+            icon: MasjidIcon,
             permission: "mosque:list:admin",
             activeMatchPrefixes: ["/dashboard/mosques"],
           },
@@ -171,19 +169,19 @@ export function getSidebarMenu(role: UserRole, hasMosque: boolean): SidebarGroup
           {
             label: "Profil Masjid",
             path: "/dashboard/profile",
-            icon: Building2,
+            icon: MasjidIcon,
             permission: "mosque:profile:manage",
           },
           {
             label: "Data Takmir",
             path: "/dashboard/takmirs",
-            icon: Users,
+            icon: PengurusIcon,
             permission: "takmir:manage",
           },
           {
             label: "Data Fasilitas",
             path: "/dashboard/facilities",
-            icon: Layers,
+            icon: FasilitasIcon,
             permission: "facility:manage",
           },
           {
@@ -228,19 +226,19 @@ export function getSidebarMenu(role: UserRole, hasMosque: boolean): SidebarGroup
       {
         label: "Profil Masjid",
         path: "/dashboard/profile",
-        icon: Building2,
+        icon: MasjidIcon,
         permission: "mosque:profile:manage",
       },
       {
         label: "Data Takmir",
         path: "/dashboard/takmirs",
-        icon: Users,
+        icon: PengurusIcon,
         permission: "takmir:manage",
       },
       {
         label: "Data Fasilitas",
         path: "/dashboard/facilities",
-        icon: Layers,
+        icon: FasilitasIcon,
         permission: "facility:manage",
       },
       {
@@ -262,7 +260,7 @@ export function getSidebarMenu(role: UserRole, hasMosque: boolean): SidebarGroup
     {
       label: "Data Masjid",
       path: "/dashboard/mosques",
-      icon: Building2,
+      icon: MasjidIcon,
       permission: "mosque:list:admin",
       activeMatchPrefixes: ["/dashboard/mosques"],
     },

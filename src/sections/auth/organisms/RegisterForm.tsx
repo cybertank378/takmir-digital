@@ -3,20 +3,19 @@
 import {
   ArrowLeft,
   ArrowRight,
-  Building2,
   CheckCircle2,
   Circle,
   MapPin,
   Send,
   User,
 } from "lucide-react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { FormEvent } from "react";
 import { useEffect, useMemo, useState } from "react";
 import { type DistrictOption, useAuthApi } from "@/modules/auth/presentation/hooks/useAuthApi";
 import { AuthShellCard } from "@/sections/auth/organisms/AuthShellCard";
 import Button from "@/shared-ui/components/Button";
+import { MasjidIcon } from "@/shared-ui/components/Icons";
 import { SelectField } from "@/shared-ui/components/SelectField";
 import TextAreaField from "@/shared-ui/components/TextAreaField";
 import TextField from "@/shared-ui/components/TextField";
@@ -215,8 +214,8 @@ export function RegisterForm() {
             if (step === 2) handlePrevStep();
           }}
           className={`flex min-h-11 items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-semibold transition-all ${step === 1
-              ? "bg-white text-emerald-800 shadow-sm ring-1 ring-emerald-200"
-              : "text-emerald-700 hover:bg-white/60"
+            ? "bg-white text-emerald-800 shadow-sm ring-1 ring-emerald-200"
+            : "text-emerald-700 hover:bg-white/60"
             }`}
         >
           <span
@@ -225,7 +224,7 @@ export function RegisterForm() {
           >
             {step > 1 ? <CheckCircle2 className="h-4 w-4" /> : "1"}
           </span>
-          <span className="truncate">1. Akun Pengurus</span>
+          <span className="truncate">Akun Pengurus</span>
         </button>
 
         <button
@@ -234,8 +233,8 @@ export function RegisterForm() {
             if (step === 1) handleNextStep();
           }}
           className={`flex min-h-11 items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-semibold transition-all ${step === 2
-              ? "bg-white text-emerald-800 shadow-sm ring-1 ring-emerald-200"
-              : "text-slate-500 hover:bg-white/60 hover:text-slate-700"
+            ? "bg-white text-emerald-800 shadow-sm ring-1 ring-emerald-200"
+            : "text-slate-500 hover:bg-white/60 hover:text-slate-700"
             }`}
         >
           <span
@@ -244,7 +243,7 @@ export function RegisterForm() {
           >
             2
           </span>
-          <span className="truncate">2. Data Masjid & Lokasi</span>
+          <span className="truncate">Data Masjid & Lokasi</span>
         </button>
       </div>
 
@@ -365,7 +364,7 @@ export function RegisterForm() {
         ) : (
           <div className="animate-auth-in space-y-4">
             <div className="flex items-center gap-2 text-xs font-semibold tracking-wide text-emerald-800 uppercase">
-              <Building2 className="h-4 w-4" aria-hidden="true" />
+              <MasjidIcon className="h-4 w-4" aria-hidden="true" />
               <span>Profil Masjid / Musholla & Wilayah</span>
             </div>
 
@@ -382,7 +381,7 @@ export function RegisterForm() {
                       type="button"
                       variant={active ? "label" : "outline"}
                       color={active ? "primary" : "secondary"}
-                      leftIcon={Building2}
+                      leftIcon={<MasjidIcon className="h-4 w-4" aria-hidden="true" />}
                       onClick={() => setWorshipPlaceType(typeOption)}
                       fullWidth
                     >
@@ -478,12 +477,15 @@ export function RegisterForm() {
 
       <div className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-4 text-xs text-slate-500">
         <span>Sudah memiliki akun Takmir?</span>
-        <Link
-          href="/login"
-          className="inline-flex min-h-11 items-center font-semibold text-emerald-700 hover:underline"
+        <Button
+          type="button"
+          variant="text"
+          size="sm"
+          onClick={() => router.push("/login")}
+          className="h-auto px-1 py-0.5 text-xs font-semibold text-emerald-700 hover:bg-transparent hover:text-emerald-800 hover:underline"
         >
           Masuk ke akun
-        </Link>
+        </Button>
       </div>
     </AuthShellCard>
   );

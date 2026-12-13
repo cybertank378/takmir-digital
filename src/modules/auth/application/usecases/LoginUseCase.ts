@@ -68,15 +68,16 @@ export class LoginUseCase {
       );
     }
 
+    const nextSessionVersion = await this.userRepo.rotateSessionOnLogin(user.id, new Date());
+
     const token = await this.sessionManager.signSession({
       userId: user.id,
       role: user.role,
       mosqueId: user.mosqueId,
-      sessionVersion: user.sessionVersion,
+      sessionVersion: nextSessionVersion,
     });
 
     await this.sessionManager.setSessionCookie(token);
-    await this.userRepo.updateLastLogin(user.id, new Date());
 
     await this.auditLogger.log({
       action: "AUTH_LOGIN_SUCCESS",

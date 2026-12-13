@@ -1,85 +1,29 @@
-import type { UserRole } from "@/libs/enums";
+import { redirect } from "next/navigation";
 
-export type Permission =
-    | "dashboard:view"
-    | "mosque:profile:manage"
-    | "takmir:manage"
-    | "facility:manage"
-    | "activity:manage"
-    | "branding:request"
-    | "registration:verify"
-    | "mosque:list:admin"
-    | "mosque:review"
-    | "mosque:approve:final"
-    | "mosque:publication:request"
-    | "mosque:publication:manage"
-    | "user:manage"
-    | "help:view";
-
-export interface RoleMetadata {
-    readonly label: string;
-    readonly description: string;
-    readonly permissions: readonly Permission[];
+interface PublicationRequestDetailPageProps {
+    readonly params: Promise<{ readonly id: string }>;
 }
 
-export const roleConfig: Readonly<Record<UserRole, RoleMetadata>> = {
-    SUPER_ADMIN: {
-        label: "Super Admin LTMNU",
-        description: "Otoritas pengesahan akhir verifikasi, publikasi portal, dan manajemen akun.",
-        permissions: [
-            "dashboard:view",
-            "registration:verify",
-            "mosque:list:admin",
-            "mosque:review",
-            "mosque:approve:final",
-            "mosque:publication:manage",
-            "user:manage",
-            "help:view",
-        ],
-    },
-    ADMIN_LTMNU: {
-        label: "Admin LTMNU",
-        description: "Pemeriksaan pendaftaran pengurus dan kelengkapan data masjid Kota Tangerang.",
-        permissions: [
-            "dashboard:view",
-            "registration:verify",
-            "mosque:list:admin",
-            "mosque:review",
-            "mosque:publication:request",
-            "help:view",
-        ],
-    },
-    PENGURUS_MASJID: {
-        label: "Pengurus Masjid",
-        description: "Pengelola profil, takmir, fasilitas, kegiatan, dan pengajuan QR/Plang masjid.",
-        permissions: [
-            "dashboard:view",
-            "mosque:profile:manage",
-            "takmir:manage",
-            "facility:manage",
-            "activity:manage",
-            "branding:request",
-            "help:view",
-        ],
-    },
-};
+export default async function PublicationRequestDetailPage({
+    params,
+}: PublicationRequestDetailPageProps) {
+    const { id } = await params;
 
-export const ROUTE_PERMISSION_RULES: readonly {
-    readonly prefix: string;
-    readonly permission: Permission;
-}[] = [
-        { prefix: "/dashboard/approvals", permission: "mosque:approve:final" },
-        { prefix: "/dashboard/publication-request", permission: "mosque:publication:request" },
-        { prefix: "/dashboard/publications", permission: "mosque:publication:manage" },
-        { prefix: "/dashboard/users", permission: "user:manage" },
-        { prefix: "/dashboard/verifications", permission: "registration:verify" },
-        { prefix: "/dashboard/mosques", permission: "mosque:list:admin" },
-        { prefix: "/dashboard/reports", permission: "mosque:list:admin" },
-        { prefix: "/dashboard/profile", permission: "mosque:profile:manage" },
-        { prefix: "/dashboard/takmirs", permission: "takmir:manage" },
-        { prefix: "/dashboard/facilities", permission: "facility:manage" },
-        { prefix: "/dashboard/activities", permission: "activity:manage" },
-        { prefix: "/dashboard/qr-card", permission: "dashboard:view" },
-        { prefix: "/dashboard/help", permission: "help:view" },
-        { prefix: "/dashboard", permission: "dashboard:view" },
-    ];
+    if (!id || !id.trim()) {
+        redirect("/dashboard/publications");
+    }
+
+    return (
+        <section className="space-y-4 rounded-2xl border border-[#e2e8f0] bg-white p-6 shadow-xs">
+            <header>
+                <p className="text-[11px] font-bold tracking-wider text-[#16734f] uppercase">
+                    TakmirDigital · Publikasi Masjid
+                </p>
+                <h1 className="mt-1 text-xl font-bold text-[#172b24]">Detail Permohonan Publikasi</h1>
+            </header>
+            <p className="text-sm text-[#64748b]">
+                ID Permohonan: <span className="font-mono font-semibold text-[#172b24]">{id}</span>
+            </p>
+        </section>
+    );
+}

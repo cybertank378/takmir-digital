@@ -1,9 +1,10 @@
 import { err, ok, type Result } from "@/core/base/Result";
 import { type DomainError, NotFoundError } from "@/core/errors/DomainError";
 import { ValidationError } from "@/core/errors/ValidationError";
-import { UserRole } from "@/libs/enums";
+import { AccountStatus, NotificationCategory, UserRole } from "@/libs/enums";
 import type { RequestMetadata } from "@/modules/auth/application/usecases/RegisterPengurusUseCase";
 import type { MosqueVerificationRepositoryPort } from "@/modules/mosques/domain/interfaces/MosqueVerificationRepositoryPort";
+import type { WorkflowNotificationPort } from "@/modules/notifications/application/dispatchers/AutonomousWorkflowNotifier";
 import { getAuditIpSalt } from "@/security/auditIpSalt";
 import { hashIpAddress } from "@/security/auditLogger";
 import { type AuthenticatedActor, assertRole } from "@/security/Permissions";
@@ -12,7 +13,8 @@ export class DecideRegistrationAccountUseCase {
   constructor(
     private readonly repo: MosqueVerificationRepositoryPort,
     private readonly ipSalt = getAuditIpSalt(),
-  ) {}
+    private readonly workflowNotifier?: WorkflowNotificationPort,
+  ) { }
 
   async execute(
     actor: AuthenticatedActor | null,
@@ -22,11 +24,17 @@ export class DecideRegistrationAccountUseCase {
       readonly notes: string;
     },
     meta: RequestMetadata,
-  ): Promise<Result<{ readonly id: string; readonly status: string }, DomainError>> {
-    const roleCheck = assertRole(actor, [UserRole.ADMIN_LTMNU, UserRole.SUPER_ADMIN]);
+  ): Promise<
+    Result<{ readonly id: string; readonly status: string }, DomainError>
+  > {
+    const roleCheck = assertRole(actor, [
+      UserRole.ADMIN_LTMNU,
+      UserRole.SUPER_ADMIN,
+    ]);
     if (!roleCheck.ok) return err(roleCheck.error);
 
-    if (input.decision === "DITOLAK" && !input.notes.trim()) {
+    const trimmedNotes = input.notes.trim();
+    if (input.decision === "DITOLAK" && !trimmedNotes) {
       return err(
         new ValidationError("Alasan penolakan pendaftaran wajib diisi.", {
           notes: ["Alasan penolakan wajib diisi"],
@@ -38,7 +46,7 @@ export class DecideRegistrationAccountUseCase {
     const updated = await this.repo.decideRegistrationAccount({
       userId: input.userId,
       decision: input.decision,
-      notes: input.notes.trim(),
+      notes: trimmedNotes,
       audit: {
         userId: roleCheck.value.userId,
         ipHash: trimmedIp ? hashIpAddress(trimmedIp, this.ipSalt) : null,
@@ -48,6 +56,30 @@ export class DecideRegistrationAccountUseCase {
 
     if (!updated) {
       return err(new NotFoundError("Akun pendaftaran tidak ditemukan."));
+    }
+
+    if (this.workflowNotifier) {
+      const accountStatus =
+        input.decision === "AKTIF"
+          ? AccountStatus.AKTIF
+          : AccountStatus.DITOLAK;
+
+      const notificationPayload = {
+        actor: {
+          userId: roleCheck.value.userId,
+          role: roleCheck.value.role,
+        },
+        category: NotificationCategory.ACCOUNT,
+        accountStatus,
+        targetUserIds: [updated.id],
+        notes: trimmedNotes || undefined,
+      };
+
+      if (input.decision === "AKTIF") {
+        await this.workflowNotifier.notifyApproval(notificationPayload);
+      } else {
+        await this.workflowNotifier.notifyRejection(notificationPayload);
+      }
     }
 
     return ok(updated);

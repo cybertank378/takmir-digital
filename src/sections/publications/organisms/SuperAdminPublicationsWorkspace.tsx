@@ -2,7 +2,6 @@
 
 import {
   BarChart3,
-  Building2,
   Calendar,
   Check,
   CheckCircle2,
@@ -18,7 +17,6 @@ import {
   RotateCcw,
   Share2,
   ShieldCheck,
-  Users,
   X,
 } from "lucide-react";
 import Image from "next/image";
@@ -37,15 +35,16 @@ import { DataCompletionStatus, VerificationStatus, WorshipPlaceType } from "@/li
 import type { AdminMosqueSummaryDTO } from "@/modules/mosques/domain/interfaces/MosqueVerificationRepositoryPort";
 import { useMosquesApi } from "@/modules/mosques/presentation/hooks/useMosquesApi";
 import { generateStyledQrDataUrl } from "@/modules/mosques/presentation/utils/styledQrGenerator";
+import { notifyNotificationsChanged } from "@/sections/notifications/utils/notificationHelpers";
 import { Button } from "@/shared-ui/components/Button";
-import { LtmnuLogo, NahdlatulUlamaLogo } from "@/shared-ui/components/Icons";
+import { LtmnuLogo, MasjidIcon, NahdlatulUlamaLogo, PengurusIcon } from "@/shared-ui/components/Icons";
 import { Modal } from "@/shared-ui/components/Modal";
 import SearchField from "@/shared-ui/components/SearchField";
 import { SelectField } from "@/shared-ui/components/SelectField";
 import TextAreaField from "@/shared-ui/components/TextAreaField";
 import { showErrorToast, showSuccessToast } from "@/shared-ui/components/Toast";
 
-interface SuperAdminApprovalsWorkspaceProps {
+interface SuperAdminPublicationsWorkspaceProps {
   readonly initialMosques: readonly AdminMosqueSummaryDTO[];
 }
 
@@ -156,9 +155,9 @@ function buildProfileUrl(ltmnuCode: string): string {
   return `${origin}/profil/${encodeURIComponent(ltmnuCode)}`;
 }
 
-export function SuperAdminApprovalsWorkspace({
+export default function SuperAdminPublicationsWorkspace({
   initialMosques,
-}: SuperAdminApprovalsWorkspaceProps) {
+}: SuperAdminPublicationsWorkspaceProps) {
   const mosquesApi = useMosquesApi();
   const router = useRouter();
   const [mosques, setMosques] = useState<AdminMosqueSummaryDTO[]>(() => [...initialMosques]);
@@ -172,6 +171,10 @@ export function SuperAdminApprovalsWorkspace({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [pendingDecision, setPendingDecision] = useState<ApprovalDecision | null>(null);
   const [qrDataUrl, setQrDataUrl] = useState<string>("");
+
+  useEffect(() => {
+    setMosques([...initialMosques]);
+  }, [initialMosques]);
 
   const handleNavigate = (path: string) => () => {
     router.push(path);
@@ -385,7 +388,7 @@ export function SuperAdminApprovalsWorkspace({
         notes.trim() || "Disetujui oleh Super Admin berdasarkan rekomendasi Admin LTMNU.",
       );
       if (!result.ok) {
-        setErrorMessage(result.message ?? "Gagal menyimpan keputusan verifikasi.");
+        setErrorMessage(result.message ?? "Gagal menyimpan keputusan publikasi.");
         setPendingDecision(null);
         return;
       }
@@ -395,13 +398,14 @@ export function SuperAdminApprovalsWorkspace({
       );
       setSuccessMessage(
         pendingDecision === VerificationStatus.TERVERIFIKASI
-          ? `${selected.name} resmi berstatus TERVERIFIKASI.`
+          ? `${selected.name} resmi disetujui untuk publikasi.`
           : pendingDecision === VerificationStatus.PERLU_REVISI
             ? `${selected.name} dikembalikan untuk revisi.`
             : `${selected.name} ditolak.`,
       );
       setNotes("");
       setPendingDecision(null);
+      notifyNotificationsChanged();
       router.refresh();
     } finally {
       setIsSubmitting(false);
@@ -437,26 +441,10 @@ export function SuperAdminApprovalsWorkspace({
 
   return (
     <div className="space-y-6">
-      {/* Page Header */}
-      <div className="flex items-start gap-3.5">
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#16734f] text-white shadow-xs">
-          <Check className="h-5 w-5" strokeWidth={2.25} aria-hidden="true" />
-        </div>
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[#172b24]">
-            Persetujuan Verifikasi
-          </h1>
-          <p className="mt-0.5 text-sm text-[#64748b]">
-            Tinjau hasil verifikasi dan berikan keputusan persetujuan pendaftaran masjid.
-          </p>
-        </div>
-      </div>
-
-      {/* 4 KPI Summary Cards */}
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <div className="flex items-center gap-4 rounded-2xl border border-[#e2e8f0] bg-white p-4 shadow-xs">
           <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#eaf5ef] text-[#16734f]">
-            <Users className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
+            <PengurusIcon className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
           </div>
           <div className="min-w-0">
             <p className="text-[11px] font-semibold tracking-wider text-[#64748b] uppercase">
@@ -503,7 +491,6 @@ export function SuperAdminApprovalsWorkspace({
         </div>
       </section>
 
-      {/* Analytics Row: Horizontal Stacked Bar Chart + Donut Chart */}
       <section className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         <div className="rounded-2xl border border-[#e2e8f0] bg-white p-5 shadow-xs lg:col-span-8">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -682,12 +669,10 @@ export function SuperAdminApprovalsWorkspace({
         </div>
       ) : null}
 
-      {/* Master-Detail 2-Column Layout */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        {/* Left: Daftar Pengajuan Verifikasi */}
         <section className="rounded-2xl border border-[#e2e8f0] bg-white p-5 shadow-xs lg:col-span-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-base font-bold text-[#172b24]">Daftar Pengajuan Verifikasi</h2>
+            <h2 className="text-base font-bold text-[#172b24]">Daftar Pengajuan Publikasi</h2>
             {districtFilter ? (
               <Button
                 variant="label"
@@ -711,7 +696,7 @@ export function SuperAdminApprovalsWorkspace({
               className="flex-1"
             />
             <SelectField
-              aria-label="Filter status verifikasi"
+              aria-label="Filter status publikasi"
               size="sm"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as StatusFilterValue)}
@@ -744,8 +729,8 @@ export function SuperAdminApprovalsWorkspace({
                       setErrorMessage(null);
                     }}
                     className={`w-full rounded-xl border p-3.5 text-left transition-colors ${isActive
-                        ? "border-[#16734f] bg-[#eef8f2]"
-                        : "border-[#e2e8f0] bg-white hover:bg-[#f8fafc]"
+                      ? "border-[#16734f] bg-[#eef8f2]"
+                      : "border-[#e2e8f0] bg-white hover:bg-[#f8fafc]"
                       }`}
                   >
                     <p className="truncate text-sm font-bold text-[#172b24]">
@@ -768,10 +753,9 @@ export function SuperAdminApprovalsWorkspace({
           </div>
         </section>
 
-        {/* Right: Detail Pengajuan Verifikasi */}
         <section className="rounded-2xl border border-[#e2e8f0] bg-white p-5 shadow-xs lg:col-span-7">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-base font-bold text-[#172b24]">Detail Pengajuan Verifikasi</h2>
+            <h2 className="text-base font-bold text-[#172b24]">Detail Pengajuan Publikasi</h2>
             {selected ? (
               <Button
                 variant="outline"
@@ -789,11 +773,10 @@ export function SuperAdminApprovalsWorkspace({
 
           {selected ? (
             <div className="mt-4 space-y-4">
-              {/* Identity Header */}
               <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#e2e8f0] pb-4">
                 <div className="flex min-w-0 items-start gap-3">
                   <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#eaf5ef] text-[#16734f]">
-                    <Building2 className="h-6 w-6" strokeWidth={1.75} aria-hidden="true" />
+                    <MasjidIcon className="h-6 w-6" strokeWidth={1.75} aria-hidden="true" />
                   </div>
                   <div className="min-w-0">
                     <h3 className="truncate text-lg font-bold text-[#172b24]">{selected.name}</h3>
@@ -819,10 +802,8 @@ export function SuperAdminApprovalsWorkspace({
                 </span>
               </div>
 
-              {/* Kartu QR Lanskap + Panel Generate & Kelola QR Code */}
               {isSelectedVerified ? (
                 <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
-                  {/* Kartu QR Lanskap */}
                   <div className="xl:col-span-8">
                     <article
                       aria-label="Kartu QR Code Registrasi Masjid LTMNU"
@@ -975,7 +956,6 @@ export function SuperAdminApprovalsWorkspace({
                     </article>
                   </div>
 
-                  {/* Panel Generate & Kelola QR Code */}
                   <div className="flex flex-col justify-between gap-4 rounded-2xl border border-[#e2e8f0] bg-[#f8fafc] p-4 xl:col-span-4">
                     <div className="space-y-2.5">
                       <h4 className="text-sm font-bold text-[#172b24]">
@@ -1045,7 +1025,6 @@ export function SuperAdminApprovalsWorkspace({
                 </div>
               ) : null}
 
-              {/* Ringkasan Data Pendaftaran */}
               <div className="rounded-xl border border-[#e2e8f0] bg-[#f8fafc] p-4">
                 <h4 className="text-sm font-bold text-[#172b24]">Ringkasan Data Pendaftaran</h4>
                 <dl className="mt-2.5 space-y-1.5 text-xs">
@@ -1074,7 +1053,6 @@ export function SuperAdminApprovalsWorkspace({
                 </dl>
               </div>
 
-              {/* Kelengkapan Data Wajib */}
               <div className="rounded-xl border border-[#e2e8f0] bg-[#f8fafc] p-4">
                 <div className="flex items-center justify-between gap-2">
                   <h4 className="text-sm font-bold text-[#172b24]">Kelengkapan Data Wajib</h4>
@@ -1122,7 +1100,6 @@ export function SuperAdminApprovalsWorkspace({
                 </div>
               </div>
 
-              {/* Keputusan Persetujuan */}
               <div className="rounded-xl border border-[#e2e8f0] bg-white p-4">
                 <h4 className="text-sm font-bold text-[#172b24]">Keputusan Persetujuan</h4>
                 <p className="mt-0.5 text-xs text-[#64748b]">
@@ -1149,7 +1126,7 @@ export function SuperAdminApprovalsWorkspace({
                         onClick={() => handleOpenModal(VerificationStatus.TERVERIFIKASI)}
                         fullWidth
                       >
-                        Setujui &amp; Verifikasi
+                        Setujui Publikasi
                       </Button>
                       <Button
                         type="button"
@@ -1178,20 +1155,9 @@ export function SuperAdminApprovalsWorkspace({
                     <div className="flex items-center gap-2">
                       <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
                       <span className="font-semibold">
-                        Masjid ini sudah disahkan TERVERIFIKASI dan siap diproses di menu
-                        Persetujuan Publikasi.
+                        Masjid ini sudah disahkan TERVERIFIKASI dan tampil di portal publik.
                       </span>
                     </div>
-                    <Button
-                      variant="filled"
-                      color="primary"
-                      size="sm"
-                      onClick={handleNavigate("/dashboard/publications")}
-                      rightIcon={<ExternalLink className="h-3 w-3" aria-hidden="true" />}
-                      className="bg-[#16734f] font-semibold hover:bg-[#064d36]"
-                    >
-                      Buka Publikasi
-                    </Button>
                   </div>
                 ) : (
                   <div className="mt-3 rounded-xl border border-[#0b8c87]/30 bg-[#f0fdfa] p-3.5 text-xs text-[#115e59]">
@@ -1216,7 +1182,7 @@ export function SuperAdminApprovalsWorkspace({
           ) : (
             <div className="flex flex-col items-center justify-center py-12 text-center text-sm text-[#64748b]">
               <CheckCircle2 className="mb-2 h-7 w-7 text-[#16734f]" strokeWidth={1.75} />
-              <p>Pilih masjid di sebelah kiri untuk meninjau pengajuan verifikasi.</p>
+              <p>Pilih masjid di sebelah kiri untuk meninjau pengajuan publikasi.</p>
             </div>
           )}
         </section>
@@ -1226,10 +1192,10 @@ export function SuperAdminApprovalsWorkspace({
         open={pendingDecision !== null}
         title={
           pendingDecision === VerificationStatus.TERVERIFIKASI
-            ? "Konfirmasi Pengesahan Verifikasi"
+            ? "Konfirmasi Persetujuan Publikasi"
             : pendingDecision === VerificationStatus.PERLU_REVISI
               ? "Konfirmasi Permintaan Revisi"
-              : "Konfirmasi Penolakan Verifikasi"
+              : "Konfirmasi Penolakan Publikasi"
         }
         onClose={() => {
           if (!isSubmitting) setPendingDecision(null);
@@ -1242,10 +1208,10 @@ export function SuperAdminApprovalsWorkspace({
       >
         <p className="text-sm text-[#172b24]">
           {pendingDecision === VerificationStatus.TERVERIFIKASI
-            ? `Anda akan mengesahkan ${selected?.name ?? ""} sebagai masjid TERVERIFIKASI sehingga siap diajukan untuk publikasi.`
+            ? `Anda akan menyetujui ${selected?.name ?? ""} untuk dipublikasikan ke portal publik TakmirDigital.`
             : pendingDecision === VerificationStatus.PERLU_REVISI
               ? `Anda akan mengembalikan ${selected?.name ?? ""} kepada pengurus untuk revisi.`
-              : `Anda akan menolak pengajuan verifikasi ${selected?.name ?? ""}.`}
+              : `Anda akan menolak pengajuan publikasi ${selected?.name ?? ""}.`}
         </p>
       </Modal>
     </div>

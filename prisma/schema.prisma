@@ -83,6 +83,27 @@ enum BrandingRequestStatus {
   DITOLAK
 }
 
+enum NotificationChannel {
+  IN_APP
+  WHATSAPP
+  BOTH
+}
+
+enum NotificationCategory {
+  VERIFICATION
+  PUBLICATION
+  ACCOUNT
+  BRANDING
+  SYSTEM
+}
+
+enum NotificationDeliveryStatus {
+  PENDING
+  SENT
+  FAILED
+  SKIPPED
+}
+
 // ============================================================================
 // MASTER WILAYAH & REFERENSI
 // ============================================================================
@@ -172,6 +193,7 @@ model User {
   submittedPublicationRequests PublicationRequest[]   @relation("PublicationSubmittedBy")
   reviewedPublicationRequests  PublicationRequest[]   @relation("PublicationReviewedBy")
   auditLogs                    AuditLog[]
+  notifications Notification[]
 
   @@index([role, status])
   @@index([mosqueId])
@@ -270,6 +292,7 @@ model Mosque {
   publicationRequests  PublicationRequest[]
   activityAssessments  MosqueActivityAssessment[]
   auditLogs            AuditLog[]
+  notifications Notification[]
 
   @@index([verificationStatus, publicationStatus])
   @@index([districtCode, subDistrictCode])
@@ -564,4 +587,33 @@ model AuditLog {
   @@index([userId, createdAt])
   @@index([action, createdAt])
   @@map("audit_logs")
+}
+
+
+model Notification {
+  id           String                     @id @default(uuid()) @db.Uuid
+  userId       String                     @map("user_id") @db.Uuid
+  mosqueId     String?                    @map("mosque_id") @db.Uuid
+  category     NotificationCategory       @default(SYSTEM)
+  channel      NotificationChannel        @default(BOTH)
+  stateCode    String                     @map("state_code") @db.VarChar(64)
+  title        String                     @db.VarChar(200)
+  message      String                     @db.Text
+  isRead       Boolean                    @default(false) @map("is_read")
+  readAt       DateTime?                  @map("read_at")
+  waStatus     NotificationDeliveryStatus @default(PENDING) @map("wa_status")
+  waMessageId  String?                    @map("wa_message_id") @db.VarChar(128)
+  waError      String?                    @map("wa_error") @db.Text
+  metadata     Json?
+  deletedAt    DateTime?                  @map("deleted_at")
+  createdAt    DateTime                   @default(now()) @map("created_at")
+  updatedAt    DateTime                   @updatedAt @map("updated_at")
+
+  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mosque Mosque? @relation(fields: [mosqueId], references: [id], onDelete: SetNull)
+
+  @@index([userId, isRead, deletedAt])
+  @@index([mosqueId, category])
+  @@index([waStatus, createdAt])
+  @@map("notifications")
 }

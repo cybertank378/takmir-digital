@@ -1,13 +1,12 @@
-//Files: src/shared-ui/component/Avatar.tsx
 "use client";
 
 import Image from "next/image";
-import type { FC } from "react";
+import { type FC, useEffect, useState } from "react";
 
-type AvatarSize = "sm" | "md" | "lg" | "xl";
+export type AvatarSize = "sm" | "md" | "lg" | "xl";
 
-interface AvatarProps {
-  readonly name: string;
+export interface AvatarProps {
+  readonly name?: string | null;
   readonly image?: string | null;
   readonly size?: AvatarSize;
   readonly className?: string;
@@ -20,12 +19,24 @@ const sizeClasses: Record<AvatarSize, string> = {
   xl: "h-20 w-20 text-2xl",
 };
 
-function getInitials(name: string): string {
-  const words = name
-    .trim()
-    .split(" ")
-    .filter((word) => word.length > 0);
+function toSafeText(value: unknown): string {
+  if (typeof value === "string") {
+    return value;
+  }
+  if (typeof value === "number" || typeof value === "boolean") {
+    return String(value);
+  }
+  return "";
+}
 
+function getInitials(rawName: unknown): string {
+  const safeName = toSafeText(rawName);
+  const cleaned = safeName.replace(/^\s+|\s+$/g, "");
+  if (!cleaned) {
+    return "";
+  }
+
+  const words = cleaned.split(/\s+/).filter((word) => word.length > 0);
   if (words.length === 0) {
     return "";
   }
@@ -40,9 +51,20 @@ function getInitials(name: string): string {
   return `${firstInitial}${lastInitial}`.toUpperCase();
 }
 
-const Avatar: FC<AvatarProps> = ({ name, image, size = "md", className = "" }) => {
-  const initials = getInitials(name);
-  const hasImage = typeof image === "string" && image.length > 0;
+export const Avatar: FC<AvatarProps> = ({ name, image, size = "md", className = "" }) => {
+  const [imageFailed, setImageFailed] = useState(false);
+
+  const safeName = toSafeText(name);
+  const trimmedName = safeName.replace(/^\s+|\s+$/g, "");
+  const safeImage = toSafeText(image).replace(/^\s+|\s+$/g, "");
+
+  useEffect(() => {
+    setImageFailed(false);
+  }, [safeImage]);
+
+  const initials = getInitials(trimmedName);
+  const hasImage = safeImage.length > 0 && !imageFailed;
+  const altText = trimmedName.length > 0 ? trimmedName : "Avatar";
 
   return (
     <div
@@ -56,7 +78,14 @@ const Avatar: FC<AvatarProps> = ({ name, image, size = "md", className = "" }) =
       ].join(" ")}
     >
       {hasImage ? (
-        <Image src={image} alt={name} fill sizes="100%" className="object-cover" />
+        <Image
+          src={safeImage}
+          alt={altText}
+          fill
+          sizes="100%"
+          className="object-cover"
+          onError={() => setImageFailed(true)}
+        />
       ) : (
         <span>{initials}</span>
       )}
