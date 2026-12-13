@@ -29,6 +29,7 @@ function resolveStateCode(request: SendWorkflowStatusBlastRequestDTO): string {
     return (
         request.verificationStatus ??
         request.publicationStatus ??
+        request.papanisasiStatus ??
         request.accountStatus ??
         request.brandingStatus ??
         "SYSTEM_UPDATE"
@@ -168,8 +169,10 @@ export class SendWorkflowStatusBlastUseCase {
                     ltmnuCode: request.ltmnuCode,
                     verificationStatus: request.verificationStatus,
                     publicationStatus: request.publicationStatus,
+                    papanisasiStatus: request.papanisasiStatus,
                     accountStatus: request.accountStatus,
                     brandingStatus: request.brandingStatus,
+                    actionUrl: request.actionUrl,
                     notes: request.notes,
                     triggeredByUserId: request.actorId,
                 },

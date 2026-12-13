@@ -1,5 +1,7 @@
 "use client";
 
+import { Button } from "@/shared-ui/components/Button";
+
 import { BarChart3, Home, Map as MapIcon } from "lucide-react";
 import type { ComponentType } from "react";
 import { MasjidIcon } from "@/shared-ui/components/Icons";
@@ -71,24 +73,15 @@ export function PortalMobileBottomNav({
                         const Icon = tab.icon;
                         const isActive = activeTab === tab.id;
                         return (
-                            <button
+                            <Button
                                 key={tab.id}
                                 type="button"
+                                variant="ghost"
                                 onClick={() => onSelectTab(tab.id)}
                                 aria-current={isActive ? "page" : undefined}
+                                className="h-auto min-w-0 flex-1 flex-col gap-0.5 rounded-full px-1 py-1.5"
                                 style={{
-                                    flex: "1 1 0%",
-                                    minWidth: 0,
                                     minHeight: "48px",
-                                    display: "flex",
-                                    flexDirection: "column",
-                                    alignItems: "center",
-                                    justifyContent: "center",
-                                    gap: "2px",
-                                    borderRadius: "9999px",
-                                    padding: "6px 4px",
-                                    border: "none",
-                                    cursor: "pointer",
                                     backgroundColor: isActive ? "#064d36" : "transparent",
                                     color: isActive ? "#ffffff" : "#64748b",
                                 }}
@@ -100,7 +93,7 @@ export function PortalMobileBottomNav({
                                 <span className="truncate text-[10px] font-semibold">
                                     {tab.label}
                                 </span>
-                            </button>
+                            </Button>
                         );
                     })}
                 </nav>

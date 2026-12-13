@@ -1,6 +1,7 @@
 "use client";
 
 import { Check, CheckCircle2, ExternalLink, Info, RotateCcw, X } from "lucide-react";
+import { APP_ROUTES } from "@/libs/Constants";
 import { VerificationStatus } from "@/libs/enums";
 import type { AdminMosqueSummaryDTO } from "@/modules/mosques/domain/interfaces/MosqueVerificationRepositoryPort";
 import { VerifiedMosqueQrPanel } from "@/sections/approvals/organisms/VerifiedMosqueQrPanel";
@@ -42,7 +43,7 @@ export function ApprovalDetailPanel({
                     <Button
                         variant="outline"
                         size="sm"
-                        onClick={onNavigate(`/dashboard/mosques/${selected.id}`)}
+                        onClick={onNavigate(APP_ROUTES.dashboardMosqueDetail(selected.id))}
                         rightIcon={
                             <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                         }
@@ -90,7 +91,7 @@ export function ApprovalDetailPanel({
                         <VerifiedMosqueQrPanel
                             mosque={selected}
                             onOpenPdfPage={onNavigate(
-                                `/dashboard/qr-card?mosqueId=${encodeURIComponent(selected.id)}`,
+                                APP_ROUTES.dashboardQrCard(selected.id),
                             )}
                         />
                     ) : null}
@@ -236,7 +237,7 @@ export function ApprovalDetailPanel({
                                     variant="filled"
                                     color="primary"
                                     size="sm"
-                                    onClick={onNavigate("/dashboard/publications")}
+                                    onClick={onNavigate(APP_ROUTES.DASHBOARD_PUBLICATIONS)}
                                     rightIcon={<ExternalLink className="h-3 w-3" aria-hidden="true" />}
                                     className="bg-[#16734f] font-semibold hover:bg-[#064d36]"
                                 >

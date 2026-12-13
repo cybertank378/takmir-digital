@@ -3,6 +3,7 @@
 import { ChevronsLeft, ChevronsRight, LogOut } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { APP_ROUTES } from "@/libs/Constants";
 import { UserRole } from "@/libs/enums";
 import { useAuthApi } from "@/modules/auth/presentation/hooks/useAuthApi";
 import type { ProfileResponseDTO } from "@/modules/profile/domain/dto/ProfileResponseDTO";
@@ -53,7 +54,7 @@ function resolveAvatarUrl(
   let baseSrc = trimmed;
   if (!/^https?:\/\//i.test(trimmed) && !trimmed.startsWith("/")) {
     const cleanKey = trimmed.replace(/^\/+/, "");
-    baseSrc = publicBaseUrl ? `${publicBaseUrl}/${cleanKey}` : `/api/files/${cleanKey}`;
+    baseSrc = publicBaseUrl ? `${publicBaseUrl}/${cleanKey}` : "/api/profile/me/avatar";
   }
 
   if (version === undefined || version === null) {
@@ -87,6 +88,7 @@ export default function AppSidebar({
   const [openKey, setOpenKey] = useState<string | null>(null);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [profileData, setProfileData] = useState<ProfileResponseDTO | null>(null);
+  const [avatarVersion, setAvatarVersion] = useState(0);
 
   const syncProfile = useCallback(async () => {
     const nextProfile = await fetchMyProfile();
@@ -98,7 +100,14 @@ export default function AppSidebar({
   useEffect(() => {
     void syncProfile();
 
-    const handleProfileUpdated = () => {
+    const handleProfileUpdated = (event: Event) => {
+      const customEvent = event as CustomEvent<ProfileResponseDTO | undefined>;
+      if (customEvent.detail && typeof customEvent.detail === "object") {
+        setProfileData(customEvent.detail);
+        setAvatarVersion((v) => v + 1);
+        return;
+      }
+      setAvatarVersion((v) => v + 1);
       void syncProfile();
     };
 
@@ -119,11 +128,16 @@ export default function AppSidebar({
     profileData?.email?.trim() || user?.email?.trim() || roleConfig[role].label;
 
   const resolvedProfileAvatar = useMemo(
-    () => resolveAvatarUrl(profileData?.avatar ?? user?.avatar, profileData?.updatedAt),
-    [profileData?.avatar, profileData?.updatedAt, user?.avatar],
+    () =>
+      resolveAvatarUrl(
+        profileData !== null ? profileData.avatar : user?.avatar,
+        `${profileData?.updatedAt ?? ""}-${avatarVersion}`,
+      ),
+    [profileData, user?.avatar, avatarVersion],
   );
 
-  const normalizedAvatarSrc = avatarSrc?.trim() || resolvedProfileAvatar || null;
+  const normalizedAvatarSrc =
+    profileData !== null ? resolvedProfileAvatar : avatarSrc?.trim() || resolvedProfileAvatar || null;
 
   const handleToggleCollapse = () => {
     setCollapsed((prev) => !prev);
@@ -135,7 +149,7 @@ export default function AppSidebar({
     try {
       setIsLoggingOut(true);
       await logout();
-      router.push("/login");
+      router.push(APP_ROUTES.LOGIN);
       router.refresh();
     } finally {
       setIsLoggingOut(false);
@@ -274,7 +288,7 @@ export default function AppSidebar({
                   name={displayName}
                   image={normalizedAvatarSrc}
                   size="md"
-                  className="h-full w-full rounded-2xl border-0 bg-white text-[#16734f]"
+                  className="h-full w-full rounded-2xl border-0 bg-white !text-[#16734f]"
                 />
                 <span className="absolute -right-0.5 -bottom-0.5 h-3 w-3 rounded-full border-2 border-[#16734f] bg-emerald-400" />
               </button>
@@ -298,7 +312,7 @@ export default function AppSidebar({
                       name={displayName}
                       image={normalizedAvatarSrc}
                       size="md"
-                      className="h-full w-full rounded-xl border-0 bg-white text-[#16734f]"
+                      className="h-full w-full rounded-xl border-0 bg-white !text-[#16734f]"
                     />
                     <span className="absolute -right-0.5 -bottom-0.5 h-3 w-3 rounded-full border-2 border-[#115a3d] bg-emerald-400" />
                   </div>

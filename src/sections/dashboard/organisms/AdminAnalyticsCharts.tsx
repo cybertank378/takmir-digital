@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowUpRight, BarChart3, PieChart as PieChartIcon, TrendingUp } from "lucide-react";
-import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
   Bar,
@@ -16,7 +16,9 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { APP_ROUTES } from "@/libs/Constants";
 import type { AdminDashboardStatsDTO } from "@/modules/dashboard/domain/types/AdminDashboardTypes";
+import { Button } from "@/shared-ui/components/Button";
 import { PengurusIcon } from "@/shared-ui/components/Icons";
 
 interface AdminAnalyticsChartsProps {
@@ -42,9 +44,14 @@ function getStatusMeta(status: string): { readonly label: string; readonly color
 
 export function AdminAnalyticsCharts({
   stats,
-  detailHref = "/dashboard/verifications",
+  detailHref = APP_ROUTES.DASHBOARD_VERIFICATIONS,
 }: AdminAnalyticsChartsProps) {
+  const router = useRouter();
   const [isMounted, setIsMounted] = useState(false);
+
+  const handleNavigateDetail = () => {
+    router.push(detailHref);
+  };
 
   useEffect(() => {
     setIsMounted(true);
@@ -282,13 +289,17 @@ export function AdminAnalyticsCharts({
               </h2>
               <p className="mt-0.5 text-xs text-[#64748b]">5 akun pengurus masjid terakhir.</p>
             </div>
-            <Link
-              href={detailHref}
-              className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-[#e2e8f0] px-3 text-xs font-semibold text-[#16734f] transition-colors hover:bg-[#eaf5ef]"
+            <Button
+              type="button"
+              variant="outline"
+              color="primary"
+              size="sm"
+              rightIcon={ArrowUpRight}
+              onClick={handleNavigateDetail}
+              className="min-h-11 rounded-xl border-[#e2e8f0] text-xs font-semibold text-[#16734f] hover:bg-[#eaf5ef]"
             >
-              <span>Lihat Semua</span>
-              <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </Link>
+              Lihat Semua
+            </Button>
           </div>
 
           {stats.latestRegistrations.length === 0 ? (

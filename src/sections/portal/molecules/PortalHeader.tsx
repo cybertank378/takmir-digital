@@ -1,6 +1,7 @@
 "use client";
 
 import { LogIn } from "lucide-react";
+import { APP_ROUTES } from "@/libs/Constants";
 import { Button } from "@/shared-ui/components/Button";
 import { LtmnuLogo } from "@/shared-ui/components/Icons";
 
@@ -84,7 +85,7 @@ export function PortalHeader({
                     <Button
                         type="button"
                         variant="secondary"
-                        onClick={() => onNavigate("/login")}
+                        onClick={() => onNavigate(APP_ROUTES.LOGIN)}
                         aria-label="Login"
                         style={{
                             backgroundColor: "#ffffff",

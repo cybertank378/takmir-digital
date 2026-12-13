@@ -1,6 +1,6 @@
 "use client";
 
-import { Send } from "lucide-react";
+import { Clock, Info, Send } from "lucide-react";
 import type { FormEvent } from "react";
 import type { DomainBrandingRequestType } from "@/modules/branding-requests/domain/types/BrandingRequestTypes";
 import { Button } from "@/shared-ui/components/Button";
@@ -63,6 +63,28 @@ export function BrandingRequestForm({
                     Formulir permohonan fasilitas identitas masjid/mushollah NU kepada
                     LTMNU Kota Tangerang.
                 </p>
+            </div>
+
+            <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50/80 px-4 py-3.5 text-xs leading-relaxed text-amber-950">
+                <Clock className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
+                <div className="space-y-1">
+                    <p className="font-bold text-amber-900">
+                        Informasi Alur &amp; Waktu Tunggu Pengajuan Papanisasi
+                    </p>
+                    <p>
+                        Setelah Anda mengirim pengajuan, <strong>Admin LTMNU</strong> akan mengambil
+                        dokumen pendukung dan foto posisi penempatan plang di lokasi masjid, lalu
+                        meneruskannya kepada <strong>Super Admin</strong> untuk proses persetujuan.
+                    </p>
+                    <p className="flex items-center gap-1.5 text-amber-800">
+                        <Info className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        <span>
+                            Proses ini memiliki <strong>waktu tunggu</strong> sesuai antrean verifikasi
+                            lapangan &amp; persetujuan. Setiap perubahan status akan diberitahukan
+                            otomatis melalui <strong>WhatsApp</strong> dan <strong>Lonceng Notifikasi</strong>.
+                        </span>
+                    </p>
+                </div>
             </div>
 
             {feedback ? (

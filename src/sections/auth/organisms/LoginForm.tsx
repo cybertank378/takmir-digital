@@ -3,6 +3,7 @@
 import { AlertCircle, Lock, LogIn, ShieldCheck, User, UserCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useState } from "react";
+import { APP_ROUTES } from "@/libs/Constants";
 import { UserRole } from "@/libs/enums";
 import { useAuthApi } from "@/modules/auth/presentation/hooks/useAuthApi";
 import { AuthShellCard } from "@/sections/auth/organisms/AuthShellCard";
@@ -65,7 +66,7 @@ export function LoginForm() {
         return;
       }
 
-      router.push("/dashboard");
+      router.push(APP_ROUTES.DASHBOARD);
       router.refresh();
     } finally {
       setIsSubmitting(false);
@@ -144,7 +145,7 @@ export function LoginForm() {
             <Button
               variant="text"
               size="sm"
-              onClick={handleNavigate("/forgot-password")}
+              onClick={handleNavigate(APP_ROUTES.FORGOT_PASSWORD)}
               className="h-auto px-1 py-0.5 text-xs font-medium text-[#16734f] hover:bg-transparent hover:text-[#064d36] hover:underline"
             >
               Lupa password?
@@ -198,7 +199,7 @@ export function LoginForm() {
           <Button
             variant="text"
             size="sm"
-            onClick={handleNavigate("/register")}
+            onClick={handleNavigate(APP_ROUTES.REGISTER)}
             className="px-1 py-0 text-sm font-semibold text-[#16734f] hover:bg-transparent hover:text-[#064d36] hover:underline"
           >
             Daftar Pengurus

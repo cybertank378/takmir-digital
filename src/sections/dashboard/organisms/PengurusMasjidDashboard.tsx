@@ -8,9 +8,9 @@ import {
   Layers,
   MapPin,
 } from "lucide-react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { APP_ROUTES } from "@/libs/Constants";
 import type { PengurusDashboardDTO } from "@/modules/mosques/domain/types/MosqueTypes";
 import { useMosquesApi } from "@/modules/mosques/presentation/hooks/useMosquesApi";
 import { DashboardTrackingCard } from "@/sections/dashboard/molecules/DashboardTrackingCard";
@@ -31,25 +31,25 @@ interface PengurusMasjidDashboardProps {
 
 const QUICK_LINKS = [
   {
-    href: "/dashboard/profile",
+    href: APP_ROUTES.DASHBOARD_PROFILE,
     title: "Profil Masjid",
     desc: "Identitas dan informasi masjid",
     icon: MasjidIcon,
   },
   {
-    href: "/dashboard/takmirs",
+    href: APP_ROUTES.DASHBOARD_TAKMIRS,
     title: "Data Takmir",
     desc: "Susunan takmir dan pengurus",
     icon: PengurusIcon,
   },
   {
-    href: "/dashboard/facilities",
+    href: APP_ROUTES.DASHBOARD_FACILITIES,
     title: "Data Fasilitas",
     desc: "Inventaris fasilitas masjid",
     icon: FasilitasIcon,
   },
   {
-    href: "/dashboard/activities",
+    href: APP_ROUTES.DASHBOARD_ACTIVITIES,
     title: "Data Kegiatan",
     desc: "Pendataan kegiatan dan aktivitas masjid",
     icon: CalendarRange,
@@ -122,6 +122,10 @@ export function PengurusMasjidDashboard({ dashboard }: PengurusMasjidDashboardPr
       icon: CalendarRange,
     },
   ] as const;
+
+  const handleNavigate = (path: string) => () => {
+    router.push(path);
+  };
 
   return (
     <div className="flex flex-col gap-6">
@@ -236,13 +240,17 @@ export function PengurusMasjidDashboard({ dashboard }: PengurusMasjidDashboardPr
             </div>
           </div>
 
-          <Link
-            href="/dashboard/profile"
-            className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-xl border border-[#078447] bg-white px-3.5 text-xs font-bold text-[#087642] transition-colors hover:bg-[#e4f8eb]"
+          <Button
+            type="button"
+            variant="outline"
+            color="primary"
+            size="sm"
+            rightIcon={ChevronRight}
+            onClick={handleNavigate(APP_ROUTES.DASHBOARD_PROFILE)}
+            className="min-h-11 shrink-0 rounded-xl border-[#078447] bg-white px-3.5 text-xs font-bold text-[#087642] hover:bg-[#e4f8eb]"
           >
-            <span>Lengkapi Data</span>
-            <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-          </Link>
+            Lengkapi Data
+          </Button>
         </div>
 
         <div className="rounded-2xl border border-[#e2e8f0] bg-white p-5 shadow-sm lg:col-span-7">
@@ -271,19 +279,22 @@ export function PengurusMasjidDashboard({ dashboard }: PengurusMasjidDashboardPr
           {QUICK_LINKS.map((card) => {
             const Icon = card.icon;
             return (
-              <Link
+              <Button
                 key={card.href}
-                href={card.href}
-                className="flex min-h-[88px] items-start gap-3.5 rounded-2xl border border-[#dce6e7] bg-white p-4 shadow-xs transition-all hover:-translate-y-0.5 hover:border-[#0bb65d] hover:shadow-md"
+                type="button"
+                variant="ghost"
+                color="secondary"
+                onClick={handleNavigate(card.href)}
+                className="h-auto min-h-[88px] w-full items-start justify-start gap-3.5 whitespace-normal rounded-2xl border border-[#dce6e7] bg-white p-4 text-left shadow-xs hover:-translate-y-0.5 hover:border-[#0bb65d] hover:bg-white hover:shadow-md"
               >
                 <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#e4f8eb] text-[#078447]">
                   <Icon className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
                 </span>
                 <span className="min-w-0">
                   <span className="block text-sm font-bold text-[#172b24]">{card.title}</span>
-                  <span className="mt-0.5 block text-xs text-[#64748b]">{card.desc}</span>
+                  <span className="mt-0.5 block text-xs font-normal text-[#64748b]">{card.desc}</span>
                 </span>
-              </Link>
+              </Button>
             );
           })}
         </div>
@@ -308,9 +319,9 @@ export function PengurusMasjidDashboard({ dashboard }: PengurusMasjidDashboardPr
             </p>
           ) : (
             <ul className="divide-y divide-[#e2e8f0] text-sm">
-              {dashboard.recentActivities.map((act, index) => (
+              {dashboard.recentActivities.map((act) => (
                 <li
-                  key={`${act.id}-${act.createdAt}-${index}`}
+                  key={`${act.id}-${act.createdAt}`}
                   className="flex items-center justify-between gap-3 py-2.5"
                 >
                   <span className="font-medium text-[#172b24]">{act.action}</span>

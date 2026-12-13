@@ -154,23 +154,31 @@ export function PublicationInspectionModal({
 
                                 {totalSlides > 1 ? (
                                     <>
-                                        <button
+                                        <Button
                                             type="button"
+                                            size="sm"
+                                            shape="circle"
+                                            iconOnly
+                                            variant="filled"
+                                            color="secondary"
+                                            leftIcon={ChevronLeft}
                                             onClick={handlePrev}
                                             aria-label="Geser foto ke kiri"
-                                            className="absolute left-2.5 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-slate-800 shadow-sm transition hover:bg-white"
-                                        >
-                                            <ChevronLeft className="h-4 w-4" />
-                                        </button>
+                                            className="absolute left-2.5 top-1/2 h-8 w-8 -translate-y-1/2 bg-white/90 text-slate-800 shadow-sm hover:bg-white"
+                                        />
 
-                                        <button
+                                        <Button
                                             type="button"
+                                            size="sm"
+                                            shape="circle"
+                                            iconOnly
+                                            variant="filled"
+                                            color="secondary"
+                                            leftIcon={ChevronRight}
                                             onClick={handleNext}
                                             aria-label="Geser foto ke kanan"
-                                            className="absolute right-2.5 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-slate-800 shadow-sm transition hover:bg-white"
-                                        >
-                                            <ChevronRight className="h-4 w-4" />
-                                        </button>
+                                            className="absolute right-2.5 top-1/2 h-8 w-8 -translate-y-1/2 bg-white/90 text-slate-800 shadow-sm hover:bg-white"
+                                        />
                                     </>
                                 ) : null}
                             </div>
@@ -181,12 +189,15 @@ export function PublicationInspectionModal({
                                 {evidences.map((evidence, idx) => {
                                     const active = idx === safeIndex;
                                     return (
-                                        <button
+                                        <Button
                                             key={evidence.id || `dot-${idx}`}
                                             type="button"
+                                            variant="ghost"
                                             onClick={() => setActiveSlide(idx)}
                                             aria-label={`Lihat foto ke-${idx + 1}`}
-                                            className={`h-2 rounded-full transition-all ${active ? "w-6 bg-emerald-600" : "w-2 bg-slate-300 hover:bg-slate-400"
+                                            className={`h-2 min-w-0 rounded-full p-0 ${active
+                                                    ? "w-6 bg-emerald-600 hover:bg-emerald-600"
+                                                    : "w-2 bg-slate-300 hover:bg-slate-400"
                                                 }`}
                                         />
                                     );

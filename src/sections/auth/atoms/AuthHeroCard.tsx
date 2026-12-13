@@ -1,5 +1,9 @@
+"use client";
+
 import { ArrowLeft, CheckCircle2, MapPin } from "lucide-react";
-import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { APP_ROUTES } from "@/libs/Constants";
+import { Button } from "@/shared-ui/components/Button";
 import { LtmnuLogo, MasjidIcon, PengurusIcon } from "@/shared-ui/components/Icons";
 
 interface AuthHeroCardProps {
@@ -28,6 +32,12 @@ const HIGHLIGHTS = [
 ] as const;
 
 export function AuthHeroCard({ title, subtitle }: AuthHeroCardProps) {
+  const router = useRouter();
+
+  const handleNavigateHome = () => {
+    router.push(APP_ROUTES.HOME);
+  };
+
   return (
     <aside className="relative flex flex-col justify-between overflow-hidden bg-[#064d36] px-6 py-7 text-white sm:px-10 lg:min-h-screen lg:px-12 lg:py-10">
       {/* Subtle geometric masjid-arch motif (identity accent, no generic grid) */}
@@ -52,13 +62,16 @@ export function AuthHeroCard({ title, subtitle }: AuthHeroCardProps) {
 
       <div className="relative z-10 flex flex-col gap-8">
         <div className="flex items-center justify-between gap-4">
-          <Link
-            href="/"
-            className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-white/20 bg-white/10 px-3.5 py-2 text-xs font-medium text-[#eaf5ef] transition-colors hover:bg-white/20"
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            leftIcon={ArrowLeft}
+            onClick={handleNavigateHome}
+            className="min-h-11 rounded-lg border border-white/20 bg-white/10 px-3.5 py-2 text-xs font-medium text-[#eaf5ef] hover:bg-white/20 hover:text-white"
           >
-            <ArrowLeft className="h-4 w-4" strokeWidth={1.75} />
-            <span>Portal Publik</span>
-          </Link>
+            Portal Publik
+          </Button>
         </div>
 
         <div className="flex items-center gap-3.5">

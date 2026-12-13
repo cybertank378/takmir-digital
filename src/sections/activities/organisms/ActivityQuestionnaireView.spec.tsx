@@ -61,7 +61,7 @@ describe("ActivityQuestionnaireView", () => {
       expect(saveSectionMock).toHaveBeenCalledTimes(1);
     });
 
-    fireEvent.click(screen.getByRole("button", { name: /Bidang B/i }));
+    fireEvent.click(screen.getByRole("tab", { name: /Bidang B/i }));
     expect(screen.getByRole("button", { name: /Simpan Bidang B/i })).toBeTruthy();
   });
 });

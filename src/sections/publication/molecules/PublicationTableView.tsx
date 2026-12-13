@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { APP_ROUTES } from "@/libs/Constants";
 import type { PublicationStatus } from "@/libs/enums";
 import type { PublicationResponseDTO } from "@/modules/publication/domain/dto/PublicationResponseDTO";
 import {
@@ -83,7 +84,7 @@ export function PublicationTableView({
             handler(item);
             return;
         }
-        router.push(`/dashboard/publication-request/${encodeURIComponent(item.id)}`);
+        router.push(APP_ROUTES.dashboardPublicationRequestDetail(item.id));
     };
 
     return (

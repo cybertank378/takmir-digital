@@ -59,6 +59,13 @@ enum PublicationStatus {
   DITOLAK
 }
 
+enum PapanisasiStatus {
+  MENUNGGU_PERSETUJUAN
+  DISETUJUI
+  PERLU_REVISI
+  DITOLAK
+}
+
 enum DocumentCategory {
   FOTO_UTAMA
   LOGO_MASJID
@@ -174,6 +181,7 @@ model User {
   email           String        @unique @db.VarChar(255)
   username        String        @unique @db.VarChar(50)
   phone           String?       @db.VarChar(32)
+  avatar          String?       @db.VarChar(512)
   passwordHash    String        @map("password_hash") @db.Text
   role            UserRole      @default(PENGURUS_MASJID)
   status          AccountStatus @default(MENUNGGU_VERIFIKASI_EMAIL)
@@ -192,6 +200,8 @@ model User {
   brandingRequests             BrandingRequest[]      @relation("BrandingRequestedBy")
   submittedPublicationRequests PublicationRequest[]   @relation("PublicationSubmittedBy")
   reviewedPublicationRequests  PublicationRequest[]   @relation("PublicationReviewedBy")
+  submittedPapanisasiRequests  PapanisasiRequest[]    @relation("PapanisasiSubmittedBy")
+  reviewedPapanisasiRequests   PapanisasiRequest[]    @relation("PapanisasiReviewedBy")
   auditLogs                    AuditLog[]
   notifications Notification[]
 
@@ -290,6 +300,7 @@ model Mosque {
   facilities           MosqueFacility[]
   brandingRequests     BrandingRequest[]
   publicationRequests  PublicationRequest[]
+  papanisasiRequests   PapanisasiRequest[]
   activityAssessments  MosqueActivityAssessment[]
   auditLogs            AuditLog[]
   notifications Notification[]
@@ -541,6 +552,49 @@ model PublicationEvidence {
 
   @@index([publicationRequestId, sortOrder])
   @@map("publication_evidences")
+}
+
+// ============================================================================
+// PAPANISASI REQUESTS (PENGAJUAN & PERSETUJUAN PLANG MASJID)
+// ============================================================================
+
+model PapanisasiRequest {
+  id                  String           @id @default(uuid()) @db.Uuid
+  mosqueId            String           @map("mosque_id") @db.Uuid
+  submittedById       String           @map("submitted_by_id") @db.Uuid
+  positionDescription String           @map("position_description") @db.Text
+  status              PapanisasiStatus @default(MENUNGGU_PERSETUJUAN)
+  submittedAt         DateTime         @default(now()) @map("submitted_at")
+  reviewedById        String?          @map("reviewed_by_id") @db.Uuid
+  reviewedAt          DateTime?        @map("reviewed_at")
+  reviewNotes         String?          @map("review_notes") @db.Text
+  createdAt           DateTime         @default(now()) @map("created_at")
+  updatedAt           DateTime         @updatedAt @map("updated_at")
+
+  mosque      Mosque            @relation(fields: [mosqueId], references: [id], onDelete: Cascade)
+  submittedBy User              @relation("PapanisasiSubmittedBy", fields: [submittedById], references: [id], onDelete: Restrict)
+  reviewedBy  User?             @relation("PapanisasiReviewedBy", fields: [reviewedById], references: [id], onDelete: SetNull)
+  photos      PapanisasiPhoto[]
+
+  @@index([mosqueId, status])
+  @@index([status, submittedAt])
+  @@map("papanisasi_requests")
+}
+
+model PapanisasiPhoto {
+  id                  String   @id @default(uuid()) @db.Uuid
+  papanisasiRequestId String   @map("papanisasi_request_id") @db.Uuid
+  storageKey          String   @map("storage_key") @db.VarChar(255)
+  fileName            String   @map("file_name") @db.VarChar(255)
+  mimeType            String   @map("mime_type") @db.VarChar(120)
+  sizeBytes           Int      @map("size_bytes")
+  sortOrder           Int      @default(0) @map("sort_order")
+  createdAt           DateTime @default(now()) @map("created_at")
+
+  papanisasiRequest PapanisasiRequest @relation(fields: [papanisasiRequestId], references: [id], onDelete: Cascade)
+
+  @@index([papanisasiRequestId, sortOrder])
+  @@map("papanisasi_photos")
 }
 
 // ============================================================================

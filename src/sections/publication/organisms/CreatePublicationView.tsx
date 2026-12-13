@@ -3,6 +3,7 @@
 import { ArrowLeft } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
+import { APP_ROUTES } from "@/libs/Constants";
 import { usePublicationApi } from "@/modules/publication/presentation/hooks/usePublicationApi";
 import { PublicationFormView } from "@/sections/publication/molecules/PublicationFormView";
 import { Button } from "@/shared-ui/components/Button";
@@ -24,7 +25,7 @@ export function CreatePublicationView() {
     }, [fetchEligibleMosques]);
 
     const handleNavigateBack = () => {
-        router.push("/dashboard/publication-request");
+        router.push(APP_ROUTES.DASHBOARD_PUBLICATION_REQUEST);
     };
 
     const handleSubmit = async (payload: {
@@ -34,7 +35,7 @@ export function CreatePublicationView() {
     }) => {
         const created = await submitPublication(payload);
         if (created) {
-            router.push("/dashboard/publication-request");
+            router.push(APP_ROUTES.DASHBOARD_PUBLICATION_REQUEST);
             router.refresh();
         }
     };

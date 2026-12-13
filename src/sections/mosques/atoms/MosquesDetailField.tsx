@@ -1,7 +1,11 @@
+"use client";
+
 import { ExternalLink } from "lucide-react";
-import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { APP_ROUTES } from "@/libs/Constants";
 import type { AdminMosqueSummaryDTO } from "@/modules/mosques/domain/interfaces/MosqueVerificationRepositoryPort";
 import { Badge } from "@/shared-ui/components/Badge";
+import { Button } from "@/shared-ui/components/Button";
 import { MasjidIcon } from "@/shared-ui/components/Icons";
 import { TableCell, TableRow } from "@/shared-ui/components/Table";
 
@@ -48,8 +52,13 @@ function getPublicationBadge(status: string): {
 }
 
 export function MosquesDetailField({ mosque }: MosquesDetailFieldProps) {
+  const router = useRouter();
   const verBadge = getVerificationBadge(mosque.verificationStatus);
   const pubBadge = getPublicationBadge(mosque.publicationStatus);
+
+  const handleNavigateDetail = () => {
+    router.push(APP_ROUTES.dashboardMosqueDetail(mosque.id));
+  };
 
   return (
     <TableRow className="hover:bg-[#f4f7f5]">
@@ -90,13 +99,17 @@ export function MosquesDetailField({ mosque }: MosquesDetailFieldProps) {
         <Badge variant={pubBadge.variant}>{pubBadge.label}</Badge>
       </TableCell>
       <TableCell className="px-3 py-3.5 text-right">
-        <Link
-          href={`/dashboard/mosques/${mosque.id}`}
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[#e2e8f0] bg-white px-3 py-2 text-xs font-medium text-[#064d36] transition-colors hover:bg-[#eaf5ef]"
+        <Button
+          type="button"
+          variant="outline"
+          color="primary"
+          size="sm"
+          rightIcon={ExternalLink}
+          onClick={handleNavigateDetail}
+          className="min-h-11 border-[#e2e8f0] bg-white text-xs font-medium text-[#064d36] hover:bg-[#eaf5ef]"
         >
-          <span>Detail &amp; Riwayat</span>
-          <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.75} />
-        </Link>
+          Detail &amp; Riwayat
+        </Button>
       </TableCell>
     </TableRow>
   );
