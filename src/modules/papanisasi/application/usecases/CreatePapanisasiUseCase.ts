@@ -158,37 +158,63 @@ export class CreatePapanisasiUseCase {
 
       if (this.workflowNotifier) {
         const submitterLabel = created.submittedByName || actor.name || "Admin LTMNU";
-        // 1. Notifikasi ke Super Admin untuk proses persetujuan papanisasi
-        await this.workflowNotifier.notifySubmission({
-          actor: {
-            userId: actor.userId,
-            role: actor.role,
-          },
-          category: NotificationCategory.BRANDING,
-          mosqueId: created.mosqueId,
-          mosqueName: created.mosqueName,
-          ltmnuCode: created.mosqueLtmnuCode,
-          papanisasiStatus: PapanisasiStatus.MENUNGGU_PERSETUJUAN,
-          actionUrl: "/dashboard/papanisasi",
-          targetRoles: [UserRole.SUPER_ADMIN],
-          notes: `Pengajuan papanisasi oleh ${submitterLabel}. Posisi plang: ${created.positionDescription}`,
-        });
+        const mosqueWaitingMessage = `Dokumen & foto posisi plang telah diambil oleh ${submitterLabel} dan diajukan ke Super Admin. Mohon menunggu proses persetujuan sesuai antrean; keputusan akan diinformasikan otomatis melalui WhatsApp & notifikasi aplikasi.`;
 
-        // 2. Pemberitahuan ke Pengurus Masjid terkait status & waktu tunggu persetujuan
-        await this.workflowNotifier.notifySubmission({
-          actor: {
-            userId: actor.userId,
-            role: actor.role,
-          },
-          category: NotificationCategory.BRANDING,
-          mosqueId: created.mosqueId,
-          mosqueName: created.mosqueName,
-          ltmnuCode: created.mosqueLtmnuCode,
-          papanisasiStatus: PapanisasiStatus.MENUNGGU_PERSETUJUAN,
-          actionUrl: "/dashboard/facilities",
-          targetRoles: [UserRole.PENGURUS_MASJID],
-          notes: `Dokumen & foto posisi plang telah diambil oleh ${submitterLabel} dan diajukan ke Super Admin. Mohon menunggu proses persetujuan sesuai antrean; keputusan akan diinformasikan otomatis melalui WhatsApp & notifikasi aplikasi.`,
-        });
+        if (this.workflowNotifier.notifyPhase2Escalation) {
+          await this.workflowNotifier.notifyPhase2Escalation({
+            actor: {
+              userId: actor.userId,
+              role: actor.role,
+            },
+            category: NotificationCategory.BRANDING,
+            mosqueId: created.mosqueId,
+            referenceId: created.id,
+            mosqueName: created.mosqueName,
+            ltmnuCode: created.mosqueLtmnuCode,
+            serviceLabel: "Papanisasi / Plang Masjid",
+            papanisasiStatus: PapanisasiStatus.MENUNGGU_PERSETUJUAN,
+            escalatedByAdminId: actor.userId,
+            superAdminActionUrl: "/dashboard/papanisasi",
+            adminActionUrl: "/dashboard/papanisasi",
+            mosqueActionUrl: "/dashboard/facilities",
+            notifyMosqueWaiting: true,
+            mosqueWaitingMessage,
+            notes: `Pengajuan papanisasi oleh ${submitterLabel}. Posisi plang: ${created.positionDescription}`,
+          });
+        } else {
+          // Fallback untuk unit test mock yang hanya mengimplementasikan 3 method legacy
+          await this.workflowNotifier.notifySubmission({
+            actor: {
+              userId: actor.userId,
+              role: actor.role,
+            },
+            category: NotificationCategory.BRANDING,
+            mosqueId: created.mosqueId,
+            referenceId: created.id,
+            mosqueName: created.mosqueName,
+            ltmnuCode: created.mosqueLtmnuCode,
+            papanisasiStatus: PapanisasiStatus.MENUNGGU_PERSETUJUAN,
+            actionUrl: "/dashboard/papanisasi",
+            targetRoles: [UserRole.SUPER_ADMIN],
+            notes: `Pengajuan papanisasi oleh ${submitterLabel}. Posisi plang: ${created.positionDescription}`,
+          });
+
+          await this.workflowNotifier.notifySubmission({
+            actor: {
+              userId: actor.userId,
+              role: actor.role,
+            },
+            category: NotificationCategory.BRANDING,
+            mosqueId: created.mosqueId,
+            referenceId: created.id,
+            mosqueName: created.mosqueName,
+            ltmnuCode: created.mosqueLtmnuCode,
+            papanisasiStatus: PapanisasiStatus.MENUNGGU_PERSETUJUAN,
+            actionUrl: "/dashboard/facilities",
+            targetRoles: [UserRole.PENGURUS_MASJID],
+            notes: mosqueWaitingMessage,
+          });
+        }
       }
 
       return ok(mapPapanisasiToDTO(created));

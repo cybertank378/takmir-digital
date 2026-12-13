@@ -35,8 +35,11 @@ function createSampleNotificationDTO(
     return {
         id: VALID_NOTIFICATION_ID,
         userId: VALID_USER_ID,
+        roleTarget: UserRole.PENGURUS_MASJID,
         mosqueId: VALID_MOSQUE_ID,
+        referenceId: null,
         category: NotificationCategory.VERIFICATION,
+        type: "verifikasi",
         channel: NotificationChannel.BOTH,
         stateCode: "TERVERIFIKASI",
         title: "Masjid Terverifikasi",
@@ -46,6 +49,8 @@ function createSampleNotificationDTO(
         waStatus: NotificationDeliveryStatus.SENT,
         waMessageId: "wamid.12345",
         waError: null,
+        waAttempts: 1,
+        waNextRetryAt: null,
         metadata: {
             mosqueName: "Masjid Al-Falah",
             verificationStatus: VerificationStatus.TERVERIFIKASI,

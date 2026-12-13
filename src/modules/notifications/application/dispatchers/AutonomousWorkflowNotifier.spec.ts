@@ -251,4 +251,157 @@ describe("AutonomousWorkflowNotifier", () => {
         expect(consoleSpy).toHaveBeenCalledTimes(1);
         consoleSpy.mockRestore();
     });
+
+    it("notifyPhase1Submission() mengirim notifikasi dual-channel ke ADMIN_LTMNU (pengajuan baru) dan PENGURUS_MASJID (pengajuan terkirim)", async () => {
+        const service = createMockNotificationService();
+        vi.mocked(service.sendWorkflowStatusBlast).mockResolvedValue({
+            ok: true,
+            value: {
+                stateCode: "DIAJUKAN",
+                totalRecipients: 1,
+                inAppCreatedCount: 1,
+                waSentCount: 0,
+                waFailedCount: 0,
+                waSkippedCount: 0,
+                waQueuedCount: 1,
+                deliveries: [],
+            },
+        });
+        const notifier = new AutonomousWorkflowNotifier(service);
+
+        const summary = await notifier.notifyPhase1Submission({
+            actor: { userId: "pm-1", role: UserRole.PENGURUS_MASJID },
+            category: NotificationCategory.VERIFICATION,
+            mosqueId: "mosque-1",
+            referenceId: "ref-verif-1",
+            mosqueName: "Masjid Al-Fattah",
+            ltmnuCode: "LTMNU-001",
+            verificationStatus: VerificationStatus.DIAJUKAN,
+        });
+
+        expect(summary.phase).toBe("PHASE_1_SUBMISSION");
+        expect(summary.referenceId).toBe("ref-verif-1");
+        expect(summary.targets).toHaveLength(2);
+        expect(service.sendWorkflowStatusBlast).toHaveBeenNthCalledWith(
+            1,
+            expect.objectContaining({
+                roleTarget: UserRole.ADMIN_LTMNU,
+                targetRoles: [UserRole.ADMIN_LTMNU],
+                referenceId: "ref-verif-1",
+                phase: "PHASE_1_SUBMISSION",
+                deliveryMode: "async",
+                customTitle: expect.stringContaining("Ada Pengajuan Baru"),
+            }),
+        );
+        expect(service.sendWorkflowStatusBlast).toHaveBeenNthCalledWith(
+            2,
+            expect.objectContaining({
+                roleTarget: UserRole.PENGURUS_MASJID,
+                targetUserIds: ["pm-1"],
+                referenceId: "ref-verif-1",
+                phase: "PHASE_1_SUBMISSION",
+                deliveryMode: "async",
+                customTitle: expect.stringContaining("Pengajuan Terkirim"),
+            }),
+        );
+    });
+
+    it("notifyPhase2Escalation() mengirim notifikasi ke SUPER_ADMIN (butuh persetujuan) dan ADMIN_LTMNU (berhasil diteruskan)", async () => {
+        const service = createMockNotificationService();
+        vi.mocked(service.sendWorkflowStatusBlast).mockResolvedValue({
+            ok: true,
+            value: {
+                stateCode: "DIREKOMENDASIKAN",
+                totalRecipients: 1,
+                inAppCreatedCount: 1,
+                waSentCount: 0,
+                waFailedCount: 0,
+                waSkippedCount: 0,
+                waQueuedCount: 1,
+                deliveries: [],
+            },
+        });
+        const notifier = new AutonomousWorkflowNotifier(service);
+
+        const summary = await notifier.notifyPhase2Escalation({
+            actor: { userId: "admin-1", role: UserRole.ADMIN_LTMNU },
+            category: NotificationCategory.PUBLICATION,
+            mosqueId: "mosque-1",
+            referenceId: "pub-req-1",
+            mosqueName: "Masjid Al-Fattah",
+            publicationStatus: PublicationStatus.MENUNGGU_PERSETUJUAN,
+        });
+
+        expect(summary.phase).toBe("PHASE_2_ESCALATION");
+        expect(summary.targets).toHaveLength(2);
+        expect(service.sendWorkflowStatusBlast).toHaveBeenNthCalledWith(
+            1,
+            expect.objectContaining({
+                roleTarget: UserRole.SUPER_ADMIN,
+                targetRoles: [UserRole.SUPER_ADMIN],
+                referenceId: "pub-req-1",
+                phase: "PHASE_2_ESCALATION",
+                customTitle: expect.stringContaining("Butuh Persetujuan"),
+            }),
+        );
+        expect(service.sendWorkflowStatusBlast).toHaveBeenNthCalledWith(
+            2,
+            expect.objectContaining({
+                roleTarget: UserRole.ADMIN_LTMNU,
+                targetUserIds: ["admin-1"],
+                referenceId: "pub-req-1",
+                phase: "PHASE_2_ESCALATION",
+                customTitle: expect.stringContaining("Berhasil Diteruskan"),
+            }),
+        );
+    });
+
+    it("notifyPhase3Decision() mengirim notifikasi alur balik ke ADMIN_LTMNU dan PENGURUS_MASJID", async () => {
+        const service = createMockNotificationService();
+        vi.mocked(service.sendWorkflowStatusBlast).mockResolvedValue({
+            ok: true,
+            value: {
+                stateCode: "TERVERIFIKASI",
+                totalRecipients: 1,
+                inAppCreatedCount: 1,
+                waSentCount: 0,
+                waFailedCount: 0,
+                waSkippedCount: 0,
+                waQueuedCount: 1,
+                deliveries: [],
+            },
+        });
+        const notifier = new AutonomousWorkflowNotifier(service);
+
+        const summary = await notifier.notifyPhase3Decision({
+            actor: { userId: "sa-1", role: UserRole.SUPER_ADMIN },
+            category: NotificationCategory.VERIFICATION,
+            mosqueId: "mosque-1",
+            referenceId: "mosque-1",
+            mosqueName: "Masjid Al-Fattah",
+            verificationStatus: VerificationStatus.TERVERIFIKASI,
+            notes: "Seluruh berkas telah lengkap.",
+        });
+
+        expect(summary.phase).toBe("PHASE_3_DECISION");
+        expect(summary.targets).toHaveLength(2);
+        expect(service.sendWorkflowStatusBlast).toHaveBeenNthCalledWith(
+            1,
+            expect.objectContaining({
+                roleTarget: UserRole.ADMIN_LTMNU,
+                targetRoles: [UserRole.ADMIN_LTMNU],
+                phase: "PHASE_3_DECISION",
+                customTitle: expect.stringContaining("Status Diperbarui Super Admin"),
+            }),
+        );
+        expect(service.sendWorkflowStatusBlast).toHaveBeenNthCalledWith(
+            2,
+            expect.objectContaining({
+                roleTarget: UserRole.PENGURUS_MASJID,
+                targetRoles: [UserRole.PENGURUS_MASJID],
+                phase: "PHASE_3_DECISION",
+                customTitle: expect.stringContaining("Pengajuan Disetujui"),
+            }),
+        );
+    });
 });

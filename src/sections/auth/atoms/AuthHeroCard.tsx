@@ -16,11 +16,11 @@ const HIGHLIGHTS = [
     icon: MasjidIcon,
     title: "Profil Masjid 5 Tahap",
     description:
-      "Pendataan identitas, Ke-NU-an, legalitas tanah wakaf, dan dokumentasi terstruktur.",
+      "Pendataan identitas, Tradisi Aswaja, legalitas tanah wakaf, dan dokumentasi terstruktur.",
   },
   {
     icon: PengurusIcon,
-    title: "Manajemen Takmir & Amanah NU",
+    title: "Manajemen Takmir/DKM",
     description: "Pencatatan kepengurusan takmir, bidang khidmah, serta rekap amanah organisasi.",
   },
   {
@@ -86,13 +86,13 @@ export function AuthHeroCard({ title, subtitle }: AuthHeroCardProps) {
 
         <div className="hidden space-y-6 pt-4 lg:block">
           <h2 className="font-display text-2xl font-bold leading-snug tracking-tight text-white">
-            Sistem Pendataan &amp; Manajemen Takmir Masjid Dan Musholla NU Kota Tangerang
+            Sistem Pendataan &amp; Manajemen Takmir Masjid serta Musholla Berhaluan/Berkarakter ASWAJA di Kota Tangerang
           </h2>
-          <ul className="space-y-4">
+          <div className="space-y-4">
             {HIGHLIGHTS.map((item) => {
               const Icon = item.icon;
               return (
-                <li
+                <div
                   key={item.title}
                   className="flex items-start gap-3.5 rounded-xl border border-white/15 bg-white/5 p-4 transition-colors hover:bg-white/10"
                 >
@@ -105,10 +105,10 @@ export function AuthHeroCard({ title, subtitle }: AuthHeroCardProps) {
                       {item.description}
                     </p>
                   </div>
-                </li>
+                </div>
               );
             })}
-          </ul>
+          </div>
         </div>
       </div>
 

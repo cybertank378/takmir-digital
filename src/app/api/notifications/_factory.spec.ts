@@ -114,7 +114,14 @@ describe("notifications _factory", () => {
         expect(MockNotificationService).toHaveBeenCalledWith(
             mockRepositoryInstance,
             mockSelfHostedGatewayInstance,
-            { delayMs: 1_500 },
+            expect.objectContaining({
+                delayMs: 1_500,
+                whatsAppQueue: expect.objectContaining({
+                    enqueue: expect.any(Function),
+                    drainDueJobs: expect.any(Function),
+                    getStats: expect.any(Function),
+                }),
+            }),
         );
         expect(service).toBe(mockServiceInstance);
     });

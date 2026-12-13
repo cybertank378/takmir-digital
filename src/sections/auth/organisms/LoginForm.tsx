@@ -6,10 +6,14 @@ import { type FormEvent, useEffect, useState } from "react";
 import { APP_ROUTES } from "@/libs/Constants";
 import { UserRole } from "@/libs/enums";
 import { useAuthApi } from "@/modules/auth/presentation/hooks/useAuthApi";
+import {
+  getPasswordValidationErrors,
+  PASSWORD_POLICY_HINT,
+} from "@/modules/users/domain/value-objects/PlainPassword";
 import { AuthShellCard } from "@/sections/auth/organisms/AuthShellCard";
 import Button from "@/shared-ui/components/Button";
-import TextField from "@/shared-ui/components/TextField";
 import { PengurusIcon } from "@/shared-ui/components/Icons";
+import TextField from "@/shared-ui/components/TextField";
 
 const IS_DEV_MODE = process.env.NODE_ENV === "development";
 const DEV_QUICK_ROLES = [
@@ -35,6 +39,7 @@ export function LoginForm() {
   const router = useRouter();
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
+  const [passwordError, setPasswordError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [sessionNotice, setSessionNotice] = useState<string | null>(null);
@@ -75,6 +80,15 @@ export function LoginForm() {
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    const passwordErrors = getPasswordValidationErrors(password);
+    if (passwordErrors.length > 0) {
+      const firstError = passwordErrors[0] ?? PASSWORD_POLICY_HINT;
+      setPasswordError(firstError);
+      setErrorMessage(passwordErrors.join(". "));
+      return;
+    }
+
+    setPasswordError(null);
     await runAuthAction(
       () => authApi.login(identifier, password),
       "Gagal masuk. Periksa kembali kredensial Anda.",
@@ -82,10 +96,7 @@ export function LoginForm() {
   };
 
   const handleDevQuickLogin = async (role: UserRole) => {
-    await runAuthAction(
-      () => authApi.devQuickLogin(role),
-      "Gagal masuk mode development.",
-    );
+    await runAuthAction(() => authApi.devQuickLogin(role), "Gagal masuk mode development.");
   };
 
   return (
@@ -122,7 +133,7 @@ export function LoginForm() {
           required
           autoComplete="username"
           leftIcon={User}
-          placeholder="Masukan username atau email terdafta"
+          placeholder="Masukkan username atau email terdaftar"
           value={identifier}
           onChange={(e) => setIdentifier(e.target.value)}
         />
@@ -136,9 +147,18 @@ export function LoginForm() {
             autoComplete="current-password"
             leftIcon={Lock}
             enablePasswordToggle
-            placeholder="Minimal 4 karakter"
+            placeholder={PASSWORD_POLICY_HINT}
+            helperText={!passwordError ? PASSWORD_POLICY_HINT : undefined}
+            error={passwordError ?? undefined}
             value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            onChange={(e) => {
+              const nextValue = e.target.value;
+              setPassword(nextValue);
+              if (passwordError) {
+                const nextErrors = getPasswordValidationErrors(nextValue);
+                setPasswordError(nextErrors[0] ?? null);
+              }
+            }}
           />
 
           <div className="flex items-center justify-end">

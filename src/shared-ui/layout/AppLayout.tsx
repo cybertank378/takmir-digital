@@ -5,6 +5,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { APP_ROUTES } from "@/libs/Constants";
 import { UserRole } from "@/libs/enums";
 import type { DomainUserRole } from "@/modules/users/domain/types/UserTypes";
+import { AppMobileBottomNav } from "@/shared-ui/layout/AppMobileBottomNav";
 import AppSidebar, { type SidebarUserSummary } from "@/shared-ui/layout/AppSidebar";
 import AppTopbar from "@/shared-ui/layout/AppTopbar";
 
@@ -112,10 +113,22 @@ export default function AppLayout({
         />
 
         {/* SCROLLABLE CONTENT */}
-        <main ref={mainRef} className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto">
-          <div className="w-full px-4 py-6 md:px-6">{children}</div>
+        <main
+          ref={mainRef}
+          className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto scroll-smooth overscroll-y-contain"
+        >
+          <div className="w-full px-3 pt-4 pb-24 sm:px-4 md:px-6 md:py-6 md:pb-8">
+            {children}
+          </div>
         </main>
       </div>
+
+      {/* MOBILE PWA FLOATING BOTTOM NAVBAR */}
+      <AppMobileBottomNav
+        role={role}
+        hasMosque={hasMosque}
+        onOpenMoreMenu={handleOpenMobileSidebar}
+      />
     </div>
   );
 }

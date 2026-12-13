@@ -67,19 +67,27 @@ export class SubmitAdminRecommendationUseCase {
 
     if (this.workflowNotifier) {
       if (transition.value === "DIREKOMENDASIKAN") {
-        await this.workflowNotifier.notifySubmission({
+        const payload = {
           actor: {
             userId: roleCheck.value.userId,
             role: roleCheck.value.role,
           },
           category: NotificationCategory.VERIFICATION,
           mosqueId: mosque.id,
+          referenceId: mosque.id,
           mosqueName: mosque.name,
           ltmnuCode: mosque.ltmnuCode,
+          serviceLabel: "Verifikasi Masjid",
           verificationStatus: VerificationStatus.DIREKOMENDASIKAN,
+          escalatedByAdminId: roleCheck.value.userId,
           targetRoles: [UserRole.SUPER_ADMIN],
           notes: trimmedNotes || undefined,
-        });
+        };
+        if (this.workflowNotifier.notifyPhase2Escalation) {
+          await this.workflowNotifier.notifyPhase2Escalation(payload);
+        } else {
+          await this.workflowNotifier.notifySubmission(payload);
+        }
       } else {
         await this.workflowNotifier.notifyRejection({
           actor: {
@@ -88,8 +96,10 @@ export class SubmitAdminRecommendationUseCase {
           },
           category: NotificationCategory.VERIFICATION,
           mosqueId: mosque.id,
+          referenceId: mosque.id,
           mosqueName: mosque.name,
           ltmnuCode: mosque.ltmnuCode,
+          serviceLabel: "Verifikasi Masjid",
           verificationStatus: VerificationStatus.PERLU_REVISI,
           notes: trimmedNotes || undefined,
         });

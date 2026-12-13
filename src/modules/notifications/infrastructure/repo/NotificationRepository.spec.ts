@@ -39,7 +39,9 @@ function createPrismaNotificationRecord(
     return {
         id: "11111111-1111-4111-8111-111111111111",
         userId: "22222222-2222-4222-8222-222222222222",
+        roleTarget: UserRole.PENGURUS_MASJID,
         mosqueId: "33333333-3333-4333-8333-333333333333",
+        referenceId: null,
         category: NotificationCategory.VERIFICATION,
         channel: NotificationChannel.BOTH,
         stateCode: "TERVERIFIKASI",
@@ -50,6 +52,8 @@ function createPrismaNotificationRecord(
         waStatus: NotificationDeliveryStatus.PENDING,
         waMessageId: null,
         waError: null,
+        waAttempts: 0,
+        waNextRetryAt: null,
         metadata: {
             mosqueName: "Masjid Al-Falah",
             verificationStatus: VerificationStatus.TERVERIFIKASI,

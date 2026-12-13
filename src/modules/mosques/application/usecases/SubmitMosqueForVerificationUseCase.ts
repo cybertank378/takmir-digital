@@ -71,18 +71,26 @@ export class SubmitMosqueForVerificationUseCase {
     });
 
     if (this.workflowNotifier) {
-      await this.workflowNotifier.notifySubmission({
+      const payload = {
         actor: {
           userId: roleCheck.value.userId,
           role: roleCheck.value.role,
         },
         category: NotificationCategory.VERIFICATION,
         mosqueId: mosque.id,
+        referenceId: mosque.id,
         mosqueName: mosque.name,
         ltmnuCode: mosque.ltmnuCode,
+        serviceLabel: "Verifikasi Masjid",
         verificationStatus: VerificationStatus.DIAJUKAN,
+        submitterUserId: roleCheck.value.userId,
         notes: submissionNotes,
-      });
+      };
+      if (this.workflowNotifier.notifyPhase1Submission) {
+        await this.workflowNotifier.notifyPhase1Submission(payload);
+      } else {
+        await this.workflowNotifier.notifySubmission(payload);
+      }
     }
 
     return ok({

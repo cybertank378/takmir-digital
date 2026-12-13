@@ -1,7 +1,7 @@
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@prisma/client";
 
-const PRISMA_CLIENT_SCHEMA_REV = "2026-12-13-user-avatar";
+const PRISMA_CLIENT_SCHEMA_REV = "2026-12-13-branding-publikasi-portal";
 
 const globalForPrisma = globalThis as unknown as {
   prismaClient?: PrismaClient;

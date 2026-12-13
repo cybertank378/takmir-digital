@@ -14,6 +14,7 @@ import type {
     NotificationRecipientRecord,
     NotificationRepositoryPort,
     PaginatedNotificationEntities,
+    PendingWhatsAppDeliveryRecord,
 } from "@/modules/notifications/domain/interfaces/NotificationInterfaces";
 import type { NotificationFilter } from "@/modules/notifications/domain/types/NotificationFilter";
 import type { NotificationMetadata } from "@/modules/notifications/domain/types/NotificationMetadata";
@@ -36,7 +37,9 @@ export class NotificationRepository implements NotificationRepositoryPort {
         return new NotificationEntity({
             id: record.id,
             userId: record.userId,
+            roleTarget: record.roleTarget ?? null,
             mosqueId: record.mosqueId,
+            referenceId: record.referenceId ?? null,
             category: record.category,
             channel: record.channel,
             stateCode: record.stateCode,
@@ -47,6 +50,8 @@ export class NotificationRepository implements NotificationRepositoryPort {
             waStatus: record.waStatus,
             waMessageId: record.waMessageId,
             waError: record.waError,
+            waAttempts: record.waAttempts ?? 0,
+            waNextRetryAt: record.waNextRetryAt ?? null,
             metadata: parseMetadata(record.metadata),
             deletedAt: record.deletedAt,
             createdAt: record.createdAt,
@@ -67,8 +72,16 @@ export class NotificationRepository implements NotificationRepositoryPort {
             where.userId = filter.userId;
         }
 
+        if (filter.roleTarget) {
+            where.roleTarget = filter.roleTarget;
+        }
+
         if (filter.mosqueId) {
             where.mosqueId = filter.mosqueId;
+        }
+
+        if (filter.referenceId) {
+            where.referenceId = filter.referenceId;
         }
 
         if (filter.category) {
@@ -106,13 +119,17 @@ export class NotificationRepository implements NotificationRepositoryPort {
         const created = await prisma.notification.create({
             data: {
                 userId: data.userId,
+                roleTarget: data.roleTarget ?? null,
                 mosqueId: data.mosqueId ?? null,
+                referenceId: data.referenceId ?? null,
                 category: data.category,
                 channel: data.channel,
                 stateCode: data.stateCode,
                 title: data.title,
                 message: data.message,
                 waStatus: data.waStatus ?? "PENDING",
+                waAttempts: data.waAttempts ?? 0,
+                waNextRetryAt: data.waNextRetryAt ?? null,
                 metadata: data.metadata
                     ? (data.metadata as Prisma.InputJsonValue)
                     : Prisma.JsonNull,
@@ -202,6 +219,12 @@ export class NotificationRepository implements NotificationRepositoryPort {
                     ? { waMessageId: data.waMessageId }
                     : {}),
                 ...(data.waError !== undefined ? { waError: data.waError } : {}),
+                ...(data.waAttempts !== undefined
+                    ? { waAttempts: data.waAttempts }
+                    : {}),
+                ...(data.waNextRetryAt !== undefined
+                    ? { waNextRetryAt: data.waNextRetryAt }
+                    : {}),
             },
         });
 
@@ -319,6 +342,49 @@ export class NotificationRepository implements NotificationRepositoryPort {
             name: user.name,
             phone: user.phone,
             role: user.role,
+        }));
+    }
+
+    async findPendingWhatsAppDeliveries(params: {
+        readonly limit: number;
+        readonly maxAttempts: number;
+        readonly now?: Date;
+    }): Promise<readonly PendingWhatsAppDeliveryRecord[]> {
+        const now = params.now ?? new Date();
+        const safeLimit = Math.max(1, Math.min(200, Math.floor(params.limit)));
+        const safeMaxAttempts = Math.max(1, Math.floor(params.maxAttempts));
+
+        const rows = await prisma.notification.findMany({
+            where: {
+                deletedAt: null,
+                channel: { in: ["WHATSAPP", "BOTH"] },
+                waStatus: "PENDING",
+                waAttempts: { lt: safeMaxAttempts },
+                OR: [
+                    { waNextRetryAt: null },
+                    { waNextRetryAt: { lte: now } },
+                ],
+            },
+            include: {
+                user: {
+                    select: {
+                        name: true,
+                        phone: true,
+                    },
+                },
+            },
+            orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+            take: safeLimit,
+        });
+
+        return rows.map((row) => ({
+            notificationId: row.id,
+            userId: row.userId,
+            recipientName: row.user.name,
+            recipientPhone: row.user.phone,
+            title: row.title,
+            message: row.message,
+            waAttempts: row.waAttempts,
         }));
     }
 }

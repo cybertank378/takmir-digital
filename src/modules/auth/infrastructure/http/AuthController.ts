@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { type NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { err, ok } from "@/core/base/Result";
 import { RateLimitError, UnauthorizedError } from "@/core/errors/DomainError";
@@ -14,6 +14,7 @@ import type { RegisterPengurusUseCase } from "@/modules/auth/application/usecase
 import type { RequestPasswordResetUseCase } from "@/modules/auth/application/usecases/RequestPasswordResetUseCase";
 import type { ResetPasswordUseCase } from "@/modules/auth/application/usecases/ResetPasswordUseCase";
 import type { VerifyEmailOtpUseCase } from "@/modules/auth/application/usecases/VerifyEmailOtpUseCase";
+import { SESSION_COOKIE_NAME } from "@/modules/auth/infrastructure/session/JoseSessionManager";
 import {
   changePasswordSchema,
   forgotPasswordSchema,
@@ -166,11 +167,21 @@ export class AuthController {
     return resultToHttpResponse(result, 200);
   }
 
-  me(actor: AuthenticatedActor | null) {
+  me(actor: AuthenticatedActor | null, request?: NextRequest) {
     if (!actor) {
-      return resultToHttpResponse(
+      const response = resultToHttpResponse(
         err(new UnauthorizedError("Sesi tidak valid atau telah berakhir.")),
       );
+      if (request?.cookies.has(SESSION_COOKIE_NAME)) {
+        response.cookies.set(SESSION_COOKIE_NAME, "", {
+          httpOnly: true,
+          secure: process.env.NODE_ENV === "production",
+          sameSite: "lax",
+          path: "/",
+          maxAge: 0,
+        });
+      }
+      return response;
     }
     return resultToHttpResponse(ok(actor), 200);
   }

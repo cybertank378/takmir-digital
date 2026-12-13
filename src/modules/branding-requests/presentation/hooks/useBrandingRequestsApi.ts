@@ -2,6 +2,7 @@
 
 import { useCallback, useState } from "react";
 import type { ApiCallResult } from "@/libs/apiFetch";
+import { getBrandingRequestLabel } from "@/modules/branding-requests/domain/constants/brandingRequestCatalog";
 import type {
   BrandingRequestDTO,
   DomainBrandingRequestType,
@@ -16,7 +17,6 @@ export function useBrandingRequestsApi() {
     async (payload: {
       readonly mosqueId: string;
       readonly type: DomainBrandingRequestType;
-      readonly notes: string | null;
     }): Promise<ApiCallResult<BrandingRequestDTO>> => {
       setIsSubmitting(true);
       setError(null);
@@ -39,7 +39,7 @@ export function useBrandingRequestsApi() {
             fieldErrors: json?.fieldErrors,
           };
         }
-        showSuccessToast("Pengajuan QR/Plang berhasil dikirim.");
+        showSuccessToast(`Pengajuan ${getBrandingRequestLabel(payload.type)} berhasil dikirim.`);
         return { ok: true, status: res.status, data: json.data };
       } catch (err) {
         const msg = err instanceof Error ? err.message : "Terjadi kesalahan jaringan.";

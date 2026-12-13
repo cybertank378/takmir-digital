@@ -212,6 +212,7 @@ export default function SearchField({
       <input
         ref={inputRef}
         type="text"
+        suppressHydrationWarning
         value={internalValue}
         onChange={handleChange}
         onKeyDown={handleKeyDown}

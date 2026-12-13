@@ -1,9 +1,30 @@
 import { describe, expect, it } from "vitest";
 import { WorshipPlaceType } from "@/libs/enums";
-import { formatLtmnuRegistrationCode } from "@/modules/mosques/domain/utils/ltmnuCodeGenerator";
+import {
+  DEFAULT_LTMNU_TIER,
+  formatLtmnuRegistrationCode,
+  LTMNU_TIER_BADGE_LABELS,
+  LTMNU_TIER_LABELS,
+  parseLtmnuRegistrationTier,
+  upgradeLtmnuRegistrationTier,
+} from "@/modules/mosques/domain/utils/ltmnuCodeGenerator";
 
-describe("formatLtmnuRegistrationCode", () => {
-  it("formats Masjid registration code as LTMNU-MA-<kotaKecKel><seq5>", () => {
+describe("ltmnuCodeGenerator", () => {
+  it("exports default tier T1 and complete tier labels & badge labels", () => {
+    expect(DEFAULT_LTMNU_TIER).toBe("T1");
+    expect(LTMNU_TIER_LABELS).toEqual({
+      T1: "Terverifikasi",
+      T2: "Terpublikasi + QR LTMNU",
+      T3: "Terpasang Papanisasi",
+    });
+    expect(LTMNU_TIER_BADGE_LABELS).toEqual({
+      T1: "T1 · Terverifikasi",
+      T2: "T2 · Terpublikasi + QR LTMNU",
+      T3: "T3 · Terpasang Papanisasi",
+    });
+  });
+
+  it("uses default tier T1 when tier is omitted for Masjid", () => {
     expect(
       formatLtmnuRegistrationCode({
         type: WorshipPlaceType.MASJID,
@@ -11,27 +32,96 @@ describe("formatLtmnuRegistrationCode", () => {
         subDistrictCode: "3671031002",
         sequence: 1,
       }),
-    ).toBe("LTMNU-MA-367103100200001");
+    ).toBe("LTMNU-MA-T1 367103100200001");
   });
 
-  it("formats Musholla registration code as LTMNU-MU-<kotaKecKel><seq5>", () => {
+  it("formats Masjid with explicit tier T1 (Terverifikasi)", () => {
+    expect(
+      formatLtmnuRegistrationCode({
+        type: WorshipPlaceType.MASJID,
+        tier: "T1",
+        districtCode: "367106",
+        subDistrictCode: "3671061007",
+        sequence: 1,
+      }),
+    ).toBe("LTMNU-MA-T1 367106100700001");
+  });
+
+  it("formats Musholla with tier T2 (Terpublikasi + QR LTMNU)", () => {
     expect(
       formatLtmnuRegistrationCode({
         type: WorshipPlaceType.MUSHOLLA,
+        tier: "T2",
         districtCode: "367103",
         subDistrictCode: "3671031002",
         sequence: 12,
       }),
-    ).toBe("LTMNU-MU-367103100200012");
+    ).toBe("LTMNU-MU-T2 367103100200012");
   });
 
-  it("falls back to district6 when subDistrictCode is omitted and preserves 5-digit sequences", () => {
+  it("formats Masjid with tier T3 (Terpasang Papanisasi)", () => {
+    expect(
+      formatLtmnuRegistrationCode({
+        type: WorshipPlaceType.MASJID,
+        tier: "T3",
+        districtCode: "367106",
+        subDistrictCode: "3671061007",
+        sequence: 1,
+      }),
+    ).toBe("LTMNU-MA-T3 367106100700001");
+  });
+
+  it("handles short city/district/subDistrict codes, district6 fallback, and clamps sequence >= 1", () => {
+    expect(
+      formatLtmnuRegistrationCode({
+        type: WorshipPlaceType.MASJID,
+        tier: "T2",
+        cityCode: "3671",
+        districtCode: "06",
+        subDistrictCode: "1007",
+        sequence: 7,
+      }),
+    ).toBe("LTMNU-MA-T2 367106100700007");
+
     expect(
       formatLtmnuRegistrationCode({
         type: WorshipPlaceType.MASJID,
         districtCode: "367101",
         sequence: 10542,
       }),
-    ).toBe("LTMNU-MA-36710110542");
+    ).toBe("LTMNU-MA-T1 36710110542");
+
+    expect(
+      formatLtmnuRegistrationCode({
+        type: WorshipPlaceType.MUSHOLLA,
+        cityCode: "3671",
+        districtCode: "03",
+        sequence: 0,
+      }),
+    ).toBe("LTMNU-MU-T1 36710300001");
+  });
+
+  it("parses tier from new, legacy, and invalid registration codes", () => {
+    expect(parseLtmnuRegistrationTier("LTMNU-MA-T1 367106100700001")).toBe("T1");
+    expect(parseLtmnuRegistrationTier("LTMNU-MU-T2 367103100200012")).toBe("T2");
+    expect(parseLtmnuRegistrationTier("LTMNU-MA-T3 367106100700001")).toBe("T3");
+    expect(parseLtmnuRegistrationTier("LTMNU-MA-367106100700001")).toBe("T1");
+    expect(parseLtmnuRegistrationTier("UNKNOWN-CODE")).toBe("T1");
+  });
+
+  it("upgrades tier safely without downgrading and supports legacy/unknown formats", () => {
+    expect(upgradeLtmnuRegistrationTier("LTMNU-MA-T1 367106100700001", "T2")).toBe(
+      "LTMNU-MA-T2 367106100700001",
+    );
+    expect(upgradeLtmnuRegistrationTier("LTMNU-MA-T2 367106100700001", "T3")).toBe(
+      "LTMNU-MA-T3 367106100700001",
+    );
+    expect(upgradeLtmnuRegistrationTier("LTMNU-MA-T3 367106100700001", "T2")).toBe(
+      "LTMNU-MA-T3 367106100700001",
+    );
+    expect(upgradeLtmnuRegistrationTier("LTMNU-MA-367106100700001", "T3")).toBe(
+      "LTMNU-MA-T3 367106100700001",
+    );
+    expect(upgradeLtmnuRegistrationTier("  CUSTOM-001  ", "T2")).toBe("CUSTOM-001");
   });
 });

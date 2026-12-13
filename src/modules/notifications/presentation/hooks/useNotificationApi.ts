@@ -11,10 +11,14 @@ import type {
     UserRole,
     VerificationStatus,
 } from "@/libs/enums";
-import type { CreateNotificationRequestDTO } from "@/modules/notifications/domain/dto/NotificationRequestDTO";
+import type {
+    CreateNotificationRequestDTO,
+    TriggerWorkflowPhaseEventRequestDTO,
+} from "@/modules/notifications/domain/dto/NotificationRequestDTO";
 import type {
     NotificationResponseDTO,
     PaginatedNotificationsResponseDTO,
+    WorkflowPhaseDispatchSummaryDTO,
     WorkflowStatusBlastResponseDTO,
 } from "@/modules/notifications/domain/dto/NotificationResponseDTO";
 
@@ -31,7 +35,9 @@ export interface FetchNotificationsParams {
     readonly page?: number;
     readonly limit?: number;
     readonly userId?: string;
+    readonly roleTarget?: UserRole;
     readonly mosqueId?: string;
+    readonly referenceId?: string;
     readonly category?: NotificationCategory;
     readonly channel?: NotificationChannel;
     readonly isRead?: boolean;
@@ -92,7 +98,9 @@ function buildQueryString(params?: FetchNotificationsParams): string {
     if (params.page !== undefined) searchParams.set("page", String(params.page));
     if (params.limit !== undefined) searchParams.set("limit", String(params.limit));
     if (params.userId) searchParams.set("userId", params.userId);
+    if (params.roleTarget) searchParams.set("roleTarget", params.roleTarget);
     if (params.mosqueId) searchParams.set("mosqueId", params.mosqueId);
+    if (params.referenceId) searchParams.set("referenceId", params.referenceId);
     if (params.category) searchParams.set("category", params.category);
     if (params.channel) searchParams.set("channel", params.channel);
     if (typeof params.isRead === "boolean") {
@@ -563,6 +571,40 @@ export function useNotificationApi(options: UseNotificationApiOptions = {}) {
         [baseUrl],
     );
 
+    const triggerWorkflowPhaseEvent = useCallback(
+        async (
+            payload: TriggerWorkflowPhaseEventRequestDTO,
+        ): Promise<NotificationApiActionResult<WorkflowPhaseDispatchSummaryDTO>> => {
+            setIsSubmitting(true);
+            setError(null);
+
+            try {
+                const response = await fetch(`${baseUrl}/workflow-event`, {
+                    method: "POST",
+                    credentials: "include",
+                    headers: {
+                        "Content-Type": "application/json",
+                    },
+                    body: JSON.stringify(payload),
+                });
+
+                const parsed =
+                    await parseApiEnvelope<WorkflowPhaseDispatchSummaryDTO>(response);
+                if (!parsed.ok) {
+                    setError(parsed.error);
+                }
+                return parsed;
+            } catch (err: unknown) {
+                const networkError = toNetworkError(err);
+                setError(networkError);
+                return { ok: false, error: networkError };
+            } finally {
+                setIsSubmitting(false);
+            }
+        },
+        [baseUrl],
+    );
+
     return {
         notifications,
         unreadCount,
@@ -580,5 +622,6 @@ export function useNotificationApi(options: UseNotificationApiOptions = {}) {
         deleteNotification,
         restoreNotification,
         sendWorkflowStatusBlast,
+        triggerWorkflowPhaseEvent,
     };
 }

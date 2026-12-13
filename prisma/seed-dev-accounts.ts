@@ -1,4 +1,5 @@
 import "dotenv/config";
+import { formatLtmnuRegistrationCode } from "../src/modules/mosques/domain/utils/ltmnuCodeGenerator";
 import { hashPasswordArgon2id } from "./seed/lib/password";
 import { createSeedPrismaClient } from "./seed/lib/prisma";
 
@@ -24,8 +25,16 @@ async function seedDevAccounts() {
       throw new Error("Master regions belum tersedia. Jalankan `npm run db:seed` terlebih dahulu.");
     }
 
+    const devLtmnuCode = formatLtmnuRegistrationCode({
+      type: "MASJID",
+      tier: "T1",
+      districtCode: subDistrict.districtCode,
+      subDistrictCode: subDistrict.code,
+      sequence: 99999,
+    });
+
     const devMosque = await prisma.mosque.upsert({
-      where: { ltmnuCode: "LTMNU-DEV-001" },
+      where: { ltmnuCode: devLtmnuCode },
       update: {
         name: "Masjid Al-Ittihad (Dev)",
         type: "MASJID",
@@ -36,7 +45,7 @@ async function seedDevAccounts() {
         longitude: 106.6319,
       },
       create: {
-        ltmnuCode: "LTMNU-DEV-001",
+        ltmnuCode: devLtmnuCode,
         name: "Masjid Al-Ittihad (Dev)",
         type: "MASJID",
         districtCode: subDistrict.districtCode,

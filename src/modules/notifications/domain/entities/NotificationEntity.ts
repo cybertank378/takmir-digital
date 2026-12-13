@@ -2,13 +2,16 @@ import type {
     NotificationCategory,
     NotificationChannel,
     NotificationDeliveryStatus,
+    UserRole,
 } from "@/libs/enums";
 import type { NotificationMetadata } from "@/modules/notifications/domain/types/NotificationMetadata";
 
 export interface NotificationEntityProps {
     readonly id: string;
     readonly userId: string;
+    readonly roleTarget?: UserRole | null;
     readonly mosqueId: string | null;
+    readonly referenceId?: string | null;
     readonly category: NotificationCategory;
     readonly channel: NotificationChannel;
     readonly stateCode: string;
@@ -19,6 +22,8 @@ export interface NotificationEntityProps {
     readonly waStatus: NotificationDeliveryStatus;
     readonly waMessageId: string | null;
     readonly waError: string | null;
+    readonly waAttempts?: number;
+    readonly waNextRetryAt?: Date | null;
     readonly metadata: NotificationMetadata | null;
     readonly deletedAt: Date | null;
     readonly createdAt: Date;

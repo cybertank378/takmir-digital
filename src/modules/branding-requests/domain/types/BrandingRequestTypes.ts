@@ -1,4 +1,4 @@
-export type DomainBrandingRequestType = "QR_CODE_LTMNU" | "PLANG_PAPANISASI";
+export type DomainBrandingRequestType = "PUBLIKASI_PORTAL" | "QR_CODE_LTMNU" | "PLANG_PAPANISASI";
 
 export type DomainBrandingRequestStatus = "DIAJUKAN" | "DIPROSES" | "SELESAI" | "DITOLAK";
 
@@ -6,6 +6,7 @@ export interface BrandingRequestDTO {
   readonly id: string;
   readonly mosqueId: string;
   readonly mosqueName: string;
+  readonly mosqueLtmnuCode?: string;
   readonly requestedById: string;
   readonly type: DomainBrandingRequestType;
   readonly status: DomainBrandingRequestStatus;
@@ -16,10 +17,17 @@ export interface BrandingRequestDTO {
   readonly updatedAt: Date;
 }
 
+export interface MosqueBrandingEligibility {
+  readonly id: string;
+  readonly name: string;
+  readonly ltmnuCode: string;
+  readonly verificationStatus: string;
+  readonly publicationStatus: string;
+}
+
 export interface SubmitBrandingRequestInput {
   readonly mosqueId: string;
   readonly type: DomainBrandingRequestType;
-  readonly notes?: string | null;
 }
 
 export interface ProcessBrandingRequestInput {

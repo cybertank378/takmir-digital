@@ -9,6 +9,8 @@ import type {
     NotificationRepositoryPort,
     NotificationResult,
     WhatsAppGatewayPort,
+    WhatsAppQueueJob,
+    WhatsAppQueuePort,
 } from "@/modules/notifications/domain/interfaces/NotificationInterfaces";
 import { canSendWorkflowBlast } from "@/modules/notifications/domain/policies/NotificationAuthorizationPolicy";
 import { NotificationPhoneNumber } from "@/modules/notifications/domain/value-objects/NotificationPhoneNumber";
@@ -18,6 +20,8 @@ export interface SendWorkflowStatusBlastOptions {
     readonly delayMs?: number;
     /** Fungsi sleep injectable agar unit test tetap instan */
     readonly sleepFn?: (ms: number) => Promise<void>;
+    /** Antrean asinkron untuk pengiriman WAHA tanpa memblokir HTTP response */
+    readonly whatsAppQueue?: WhatsAppQueuePort;
 }
 
 const defaultSleep = (ms: number): Promise<void> =>
@@ -65,7 +69,17 @@ function buildNotificationCopy(
     request: SendWorkflowStatusBlastRequestDTO,
     stateCode: string,
 ): { readonly title: string; readonly message: string } {
-    const categoryLabel = CATEGORY_LABELS[request.category] ?? request.category;
+    if (request.customTitle?.trim() && request.customMessage?.trim()) {
+        return {
+            title: request.customTitle.trim(),
+            message: request.customMessage.trim(),
+        };
+    }
+
+    const categoryLabel =
+        request.serviceLabel?.trim() ||
+        CATEGORY_LABELS[request.category] ||
+        request.category;
     const stateLabel = STATE_LABELS[stateCode] ?? stateCode;
     const mosqueLabel = request.mosqueName?.trim() || "Masjid Anda";
     const codeSuffix = request.ltmnuCode ? ` (${request.ltmnuCode})` : "";
@@ -73,8 +87,12 @@ function buildNotificationCopy(
         ? `\nCatatan: ${request.notes.trim()}`
         : "";
 
-    const title = `[${categoryLabel}] ${stateLabel} - ${mosqueLabel}`;
-    const message = `Status ${categoryLabel.toLowerCase()} untuk ${mosqueLabel}${codeSuffix} kini diperbarui menjadi ${stateLabel}.${notesSuffix}`;
+    const title =
+        request.customTitle?.trim() ||
+        `[${categoryLabel}] ${stateLabel} - ${mosqueLabel}`;
+    const message =
+        request.customMessage?.trim() ||
+        `Status ${categoryLabel.toLowerCase()} untuk ${mosqueLabel}${codeSuffix} kini diperbarui menjadi ${stateLabel}.${notesSuffix}`;
 
     return { title, message };
 }
@@ -82,6 +100,7 @@ function buildNotificationCopy(
 export class SendWorkflowStatusBlastUseCase {
     private readonly delayMs: number;
     private readonly sleepFn: (ms: number) => Promise<void>;
+    private readonly whatsAppQueue?: WhatsAppQueuePort;
 
     constructor(
         private readonly repository: NotificationRepositoryPort,
@@ -90,6 +109,7 @@ export class SendWorkflowStatusBlastUseCase {
     ) {
         this.delayMs = Math.max(0, Math.floor(options.delayMs ?? 0));
         this.sleepFn = options.sleepFn ?? defaultSleep;
+        this.whatsAppQueue = options.whatsAppQueue;
     }
 
     async execute(
@@ -144,11 +164,15 @@ export class SendWorkflowStatusBlastUseCase {
         }
 
         const recipients = Array.from(recipientMap.values());
+        const useAsyncQueue =
+            Boolean(this.whatsAppQueue) && request.deliveryMode !== "sync";
 
         const deliveries: WorkflowBlastDeliveryItemDTO[] = [];
+        const queuedJobs: WhatsAppQueueJob[] = [];
         let waSentCount = 0;
         let waFailedCount = 0;
         let waSkippedCount = 0;
+        let waQueuedCount = 0;
         let waAttemptCount = 0;
 
         for (const recipient of recipients) {
@@ -157,7 +181,9 @@ export class SendWorkflowStatusBlastUseCase {
 
             const created = await this.repository.create({
                 userId: recipient.id,
+                roleTarget: request.roleTarget ?? recipient.role,
                 mosqueId: request.mosqueId ?? null,
+                referenceId: request.referenceId ?? request.mosqueId ?? null,
                 category: request.category,
                 channel: request.channel,
                 stateCode,
@@ -167,6 +193,9 @@ export class SendWorkflowStatusBlastUseCase {
                 metadata: {
                     mosqueName: request.mosqueName,
                     ltmnuCode: request.ltmnuCode,
+                    referenceId: request.referenceId,
+                    phase: request.phase,
+                    serviceLabel: request.serviceLabel,
                     verificationStatus: request.verificationStatus,
                     publicationStatus: request.publicationStatus,
                     papanisasiStatus: request.papanisasiStatus,
@@ -201,6 +230,7 @@ export class SendWorkflowStatusBlastUseCase {
                     waStatus: "SKIPPED",
                     waMessageId: null,
                     waError: skipReason,
+                    waNextRetryAt: null,
                 });
                 waSkippedCount += 1;
                 deliveries.push({
@@ -215,13 +245,33 @@ export class SendWorkflowStatusBlastUseCase {
                 continue;
             }
 
-            // Terapkan jeda hanya di antara pengiriman WA (penerima ke-2, ke-3, dst.)
+            const waBody = `*${title}*\n\nAssalamu'alaikum ${recipient.name},\n${message}`;
+
+            if (useAsyncQueue) {
+                queuedJobs.push({
+                    notificationId: created.id,
+                    to: normalizedPhone.value,
+                    body: waBody,
+                    attempt: 0,
+                });
+                waQueuedCount += 1;
+                deliveries.push({
+                    userId: recipient.id,
+                    name: recipient.name,
+                    role: recipient.role,
+                    phone: normalizedPhone.value,
+                    notificationId: created.id,
+                    waStatus: "PENDING",
+                });
+                continue;
+            }
+
+            // Fallback mode sinkron (unit test / request eksplisit deliveryMode: "sync")
             if (waAttemptCount > 0 && this.delayMs > 0) {
                 await this.sleepFn(this.delayMs);
             }
             waAttemptCount += 1;
 
-            const waBody = `*${title}*\n\nAssalamu'alaikum ${recipient.name},\n${message}`;
             const sendResult = await this.whatsAppGateway.sendTextMessage({
                 to: normalizedPhone.value,
                 body: waBody,
@@ -232,6 +282,8 @@ export class SendWorkflowStatusBlastUseCase {
                     waStatus: "SENT",
                     waMessageId: sendResult.messageId,
                     waError: null,
+                    waAttempts: 1,
+                    waNextRetryAt: null,
                 });
                 waSentCount += 1;
                 deliveries.push({
@@ -248,6 +300,8 @@ export class SendWorkflowStatusBlastUseCase {
                     waStatus: "FAILED",
                     waMessageId: null,
                     waError: sendResult.error,
+                    waAttempts: 1,
+                    waNextRetryAt: null,
                 });
                 waFailedCount += 1;
                 deliveries.push({
@@ -262,6 +316,10 @@ export class SendWorkflowStatusBlastUseCase {
             }
         }
 
+        if (useAsyncQueue && this.whatsAppQueue && queuedJobs.length > 0) {
+            this.whatsAppQueue.enqueue(queuedJobs);
+        }
+
         return {
             ok: true,
             value: {
@@ -271,6 +329,7 @@ export class SendWorkflowStatusBlastUseCase {
                 waSentCount,
                 waFailedCount,
                 waSkippedCount,
+                ...(useAsyncQueue ? { waQueuedCount } : {}),
                 deliveries,
             },
         };

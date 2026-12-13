@@ -214,11 +214,15 @@ export function PublicPortalWorkspace({
         >
           <Card title="Tentang TakmirDigital">
             <p className="text-sm leading-relaxed text-[#64748b]">
-              TakmirDigital merupakan platform resmi pendataan, verifikasi, dan
-              pemetaan masjid serta musholla di bawah naungan Lembaga Takmir
-              Masjid Nahdlatul Ulama (LTMNU) Pengurus Cabang Nahdlatul Ulama
-              Kota Tangerang Masa Khidmat 2026-2031. Data pribadi pengurus tidak
-              ditampilkan pada portal publik demi perlindungan privasi.
+              TakmirDigital merupakan platform resmi pendataan, verifikasi, dan pemetaan
+              masjid serta mushollah yang berhaluan/berkarakter ahlussunnah wal jamaah
+              (ASWAJA) yang telah di validasi, registrasi dan dipublikasi oleh Lembaga
+              Takmir Masjid Nahdlatul Ulama (LTMNU) Kota Tangerang Masa Khidmat
+              2026-2031.{" "}
+              <strong className="font-bold">
+                Data pribadi pengurus tidak ditampilkan pada portal publik demi
+                perlindungan privasi.
+              </strong>
             </p>
           </Card>
         </section>

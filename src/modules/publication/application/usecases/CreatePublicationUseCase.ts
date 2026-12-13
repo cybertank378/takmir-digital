@@ -158,19 +158,27 @@ export class CreatePublicationUseCase {
             });
 
             if (this.workflowNotifier) {
-                await this.workflowNotifier.notifySubmission({
+                const payload = {
                     actor: {
                         userId: actor.userId,
                         role: actor.role,
                     },
                     category: NotificationCategory.PUBLICATION,
                     mosqueId: created.mosqueId,
+                    referenceId: created.id,
                     mosqueName: created.mosqueName,
                     ltmnuCode: created.mosqueLtmnuCode,
+                    serviceLabel: "Publikasi Masjid",
                     publicationStatus: PublicationStatus.MENUNGGU_PERSETUJUAN,
+                    escalatedByAdminId: actor.userId,
                     targetRoles: [UserRole.SUPER_ADMIN],
                     notes: created.chronology,
-                });
+                };
+                if (this.workflowNotifier.notifyPhase2Escalation) {
+                    await this.workflowNotifier.notifyPhase2Escalation(payload);
+                } else {
+                    await this.workflowNotifier.notifySubmission(payload);
+                }
             }
 
             return ok(mapPublicationToDTO(created));

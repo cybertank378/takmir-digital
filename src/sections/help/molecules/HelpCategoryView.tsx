@@ -67,15 +67,23 @@ export function HelpCategoryView({
         </div>
         <div className="rounded-2xl border border-[#dce7e1] bg-white p-5 shadow-xs">
           <h2 className="mb-3 text-base font-bold text-[#174c43]">Prinsip Pengisian</h2>
-          <ul className="list-disc space-y-2 pl-5 text-sm text-[#425b50]">
-            <li>Gunakan nama resmi masjid/musholla dan ejaan yang benar.</li>
-            <li>Isi data sesuai dokumen legalitas (AIW/Wakaf, SIMAS, SK Pengurus).</li>
-            <li>Lengkapi seluruh kolom bertanda wajib (*) sebelum mengajukan verifikasi.</li>
-            <li>Gunakan angka 0 jika jumlah fasilitas tertentu tidak tersedia.</li>
-            <li>
-              Unggah Foto Utama dan Logo Masjid berformat JPG, PNG, atau WebP (maks. 5 MB).
-            </li>
-          </ul>
+          <div className="space-y-2 text-sm text-[#425b50]">
+            {[
+              "Gunakan nama resmi masjid/musholla dan ejaan yang benar.",
+              "Isi data sesuai dokumen legalitas (AIW/Wakaf, SIMAS, SK Pengurus).",
+              "Lengkapi seluruh kolom bertanda wajib (*) sebelum mengajukan verifikasi.",
+              "Gunakan angka 0 jika jumlah fasilitas tertentu tidak tersedia.",
+              "Unggah Foto Utama dan Logo Masjid berformat JPG, PNG, atau WebP (maks. 5 MB).",
+            ].map((item) => (
+              <div key={item} className="flex items-start gap-2.5">
+                <span
+                  aria-hidden="true"
+                  className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#087447]"
+                />
+                <p className="min-w-0 flex-1">{item}</p>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     );
@@ -144,10 +152,10 @@ export function HelpCategoryView({
             Untuk bantuan aktivasi akun, perubahan data pasca-verifikasi, atau konsultasi pengisian
             aplikasi TakmirDigital, silakan hubungi tim Admin LTMNU Kota Tangerang.
           </p>
-          <ul className="mt-3 space-y-1 text-xs font-medium text-[#17352d]">
-            <li>Layanan: Senin – Jumat, 09.00 – 16.00 WIB</li>
-            <li>Portal: TakmirDigital LTMNU Kota Tangerang</li>
-          </ul>
+          <div className="mt-3 space-y-1 text-xs font-medium text-[#17352d]">
+            <p>Layanan: Senin – Jumat, 09.00 – 16.00 WIB</p>
+            <p>Portal: TakmirDigital LTMNU Kota Tangerang</p>
+          </div>
         </div>
       </div>
     );

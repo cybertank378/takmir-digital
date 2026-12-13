@@ -1,8 +1,27 @@
+import type { NotificationCategory } from "@/libs/enums";
 import type {
     NotificationResponseDTO,
+    NotificationSpecType,
     PaginatedNotificationsResponseDTO,
 } from "@/modules/notifications/domain/dto/NotificationResponseDTO";
 import type { NotificationEntity } from "@/modules/notifications/domain/entities/NotificationEntity";
+
+export function mapCategoryToSpecType(
+    category: NotificationCategory,
+): NotificationSpecType {
+    switch (category) {
+        case "BRANDING":
+            return "qr_code";
+        case "PUBLICATION":
+            return "publikasi";
+        case "VERIFICATION":
+            return "verifikasi";
+        case "ACCOUNT":
+            return "akun";
+        default:
+            return "sistem";
+    }
+}
 
 export function toNotificationResponseDTO(
     entity: NotificationEntity,
@@ -11,8 +30,11 @@ export function toNotificationResponseDTO(
     return {
         id: props.id,
         userId: props.userId,
+        roleTarget: props.roleTarget ?? null,
         mosqueId: props.mosqueId,
+        referenceId: props.referenceId ?? props.metadata?.referenceId ?? null,
         category: props.category,
+        type: mapCategoryToSpecType(props.category),
         channel: props.channel,
         stateCode: props.stateCode,
         title: props.title,
@@ -22,6 +44,8 @@ export function toNotificationResponseDTO(
         waStatus: props.waStatus,
         waMessageId: props.waMessageId,
         waError: props.waError,
+        waAttempts: props.waAttempts ?? 0,
+        waNextRetryAt: props.waNextRetryAt ? props.waNextRetryAt.toISOString() : null,
         metadata: props.metadata,
         createdAt: props.createdAt.toISOString(),
         updatedAt: props.updatedAt.toISOString(),

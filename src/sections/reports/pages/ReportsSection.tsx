@@ -1,12 +1,14 @@
 import { BarChart3 } from "lucide-react";
 import type { AdminMosqueSummaryDTO } from "@/modules/mosques/domain/interfaces/MosqueVerificationRepositoryPort";
+import type { DomainUserRole } from "@/modules/users/domain/types/UserTypes";
 import { ReportsAnalyticsWorkspace } from "@/sections/reports/organisms/ReportsAnalyticsWorkspace";
 
 interface ReportsSectionProps {
   readonly initialMosques: readonly AdminMosqueSummaryDTO[];
+  readonly actorRole: DomainUserRole;
 }
 
-export function ReportsSection({ initialMosques }: ReportsSectionProps) {
+export function ReportsSection({ initialMosques, actorRole }: ReportsSectionProps) {
   return (
     <div className="space-y-6">
       <div className="flex items-start gap-3.5">
@@ -24,7 +26,7 @@ export function ReportsSection({ initialMosques }: ReportsSectionProps) {
         </div>
       </div>
 
-      <ReportsAnalyticsWorkspace mosques={initialMosques} />
+      <ReportsAnalyticsWorkspace mosques={initialMosques} actorRole={actorRole} />
     </div>
   );
 }

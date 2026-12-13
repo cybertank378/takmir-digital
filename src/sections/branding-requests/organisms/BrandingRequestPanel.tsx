@@ -1,6 +1,8 @@
 "use client";
 
 import { type FormEvent, useState } from "react";
+import { PublicationStatus, VerificationStatus } from "@/libs/enums";
+import { getBrandingRequestPackage } from "@/modules/branding-requests/domain/constants/brandingRequestCatalog";
 import type {
   BrandingRequestDTO,
   DomainBrandingRequestType,
@@ -14,10 +16,13 @@ import {
 import { BrandingRequestHistoryList } from "@/sections/branding-requests/molecules/BrandingRequestHistoryList";
 import { notifyNotificationsChanged } from "@/sections/notifications/utils/notificationHelpers";
 
-interface BrandingRequestPanelProps {
+export interface BrandingRequestPanelProps {
   readonly mosqueId: string;
   readonly mosqueName: string;
   readonly ltmnuCode: string;
+  readonly canPrintQr?: boolean;
+  readonly verificationStatus?: string;
+  readonly publicationStatus?: string;
   readonly initialRequests: readonly BrandingRequestDTO[];
 }
 
@@ -25,18 +30,23 @@ export function BrandingRequestPanel({
   mosqueId,
   mosqueName,
   ltmnuCode,
+  canPrintQr = false,
+  verificationStatus,
+  publicationStatus,
   initialRequests,
 }: BrandingRequestPanelProps) {
   const brandingApi = useBrandingRequestsApi();
-  const [requests, setRequests] =
-    useState<readonly BrandingRequestDTO[]>(initialRequests);
-  const [selectedType, setSelectedType] =
-    useState<DomainBrandingRequestType>("QR_CODE_LTMNU");
-  const [notes, setNotes] = useState("");
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [feedback, setFeedback] = useState<BrandingRequestFeedback | null>(
-    null,
+  const isVerified = verificationStatus
+    ? verificationStatus === VerificationStatus.TERVERIFIKASI
+    : true;
+  const isAlreadyPublished = publicationStatus === PublicationStatus.DISETUJUI;
+
+  const [requests, setRequests] = useState<readonly BrandingRequestDTO[]>(initialRequests);
+  const [selectedType, setSelectedType] = useState<DomainBrandingRequestType>(
+    isAlreadyPublished ? "QR_CODE_LTMNU" : "PUBLIKASI_PORTAL",
   );
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [feedback, setFeedback] = useState<BrandingRequestFeedback | null>(null);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -47,7 +57,6 @@ export function BrandingRequestPanel({
       const result = await brandingApi.submitRequest({
         mosqueId,
         type: selectedType,
-        notes: notes || null,
       });
 
       if (!result.ok) {
@@ -59,11 +68,11 @@ export function BrandingRequestPanel({
       }
 
       const created = result.data;
+      const pkg = getBrandingRequestPackage(created.type);
       setRequests((prev) => [created, ...prev]);
-      setNotes("");
       setFeedback({
         ok: true,
-        text: "Permohonan identitas LTMNU berhasil diajukan.",
+        text: `Permohonan "${pkg.shortLabel}" berhasil diajukan ke Admin LTMNU. Pantau perkembangan status melalui WhatsApp & Lonceng Notifikasi.`,
       });
       notifyNotificationsChanged();
     } catch {
@@ -78,12 +87,19 @@ export function BrandingRequestPanel({
 
   return (
     <div className="flex flex-col gap-5">
-      <BrandingRequestBanner mosqueName={mosqueName} ltmnuCode={ltmnuCode} />
+      <BrandingRequestBanner
+        mosqueId={mosqueId}
+        mosqueName={mosqueName}
+        ltmnuCode={ltmnuCode}
+        canPrintQr={canPrintQr}
+      />
 
       <BrandingRequestForm
         mosqueName={mosqueName}
         selectedType={selectedType}
         onSelectType={setSelectedType}
+        isVerified={isVerified}
+        isAlreadyPublished={isAlreadyPublished}
         isSubmitting={isSubmitting}
         feedback={feedback}
         onSubmit={handleSubmit}

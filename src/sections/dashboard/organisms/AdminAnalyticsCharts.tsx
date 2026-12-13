@@ -323,9 +323,11 @@ export function AdminAnalyticsCharts({
                       </span>
                       <div className="min-w-0">
                         <p className="truncate text-sm font-semibold text-[#172b24]">{title}</p>
-                        <p className="truncate text-xs text-[#64748b]">
+                        <p suppressHydrationWarning className="truncate text-xs text-[#64748b]">
                           {reg.districtName ?? "Kota Tangerang"} ·{" "}
-                          {new Date(reg.createdAt).toLocaleDateString("id-ID")}
+                          {new Date(reg.createdAt).toLocaleDateString("id-ID", {
+                            timeZone: "Asia/Jakarta",
+                          })}
                         </p>
                       </div>
                     </div>

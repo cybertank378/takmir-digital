@@ -81,16 +81,23 @@ export class ReviewPapanisasiUseCase {
         },
         category: NotificationCategory.BRANDING,
         mosqueId: updated.mosqueId,
+        referenceId: updated.id,
         mosqueName: updated.mosqueName,
         ltmnuCode: updated.mosqueLtmnuCode,
+        serviceLabel: "Papanisasi / Plang Masjid",
         papanisasiStatus,
+        escalatedByAdminId: updated.submittedById,
         actionUrl: "/dashboard/papanisasi",
+        adminActionUrl: "/dashboard/papanisasi",
+        mosqueActionUrl: "/dashboard/facilities",
         targetRoles: [UserRole.PENGURUS_MASJID],
         targetUserIds: [updated.submittedById],
         notes: trimmedNotes ?? undefined,
       };
 
-      if (dto.decision === "DISETUJUI") {
+      if (this.workflowNotifier.notifyPhase3Decision) {
+        await this.workflowNotifier.notifyPhase3Decision(payload);
+      } else if (dto.decision === "DISETUJUI") {
         await this.workflowNotifier.notifyApproval(payload);
       } else {
         await this.workflowNotifier.notifyRejection(payload);

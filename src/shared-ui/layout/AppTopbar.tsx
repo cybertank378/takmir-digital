@@ -1,6 +1,6 @@
 "use client";
 
-import { HelpCircle, Home, LogOut, Menu, User } from "lucide-react";
+import { HelpCircle, Home, LogOut, User } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import {
   useCallback,
@@ -168,7 +168,7 @@ export default function AppTopbar({
   username,
   email,
   avatarSrc,
-  onMenuClick,
+  onMenuClick: _onMenuClick,
 }: AppTopbarProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -279,26 +279,15 @@ export default function AppTopbar({
   }, [isOpen]);
 
   return (
-    <header className="sticky top-0 z-30 border-b border-slate-200/90 bg-white px-4 py-3 md:px-6 print:hidden">
-      <div className="flex min-w-0 items-center justify-between gap-4">
+    <header className="mobile-safe-top sticky top-0 z-40 border-b border-white/20 bg-[#16734f]/85 px-4 py-3 text-white shadow-[0_8px_24px_rgba(6,77,54,0.18)] backdrop-blur-xl backdrop-saturate-150 md:border-slate-200/90 md:bg-white md:px-6 md:py-3 md:text-slate-900 md:shadow-none md:backdrop-blur-none print:hidden">
+      <div className="flex min-w-0 items-center justify-between gap-3 md:gap-4">
         {/* LEFT SECTION: PAGE TITLE */}
         <div className="flex min-w-0 items-center gap-3">
-          <Button
-            size="lg"
-            iconOnly
-            variant="ghost"
-            color="secondary"
-            leftIcon={Menu}
-            onClick={onMenuClick}
-            aria-label="Buka menu navigasi"
-            className="rounded-xl border border-slate-200/80 md:hidden"
-          />
-
           <div className="min-w-0">
-            <h1 className="truncate text-base font-extrabold tracking-tight text-slate-900 sm:text-lg">
+            <h1 className="truncate text-base font-extrabold tracking-tight text-white md:text-lg md:text-slate-900">
               {headerMeta.title}
             </h1>
-            <p className="hidden truncate text-xs font-medium text-slate-500 sm:block">
+            <p className="hidden truncate text-xs font-medium text-slate-500 md:block">
               {headerMeta.subtitle}
             </p>
           </div>
@@ -329,7 +318,7 @@ export default function AppTopbar({
               onClick={handleToggleDropdown}
               aria-label="Menu Profil Pengguna"
               aria-expanded={isOpen}
-              className="h-10 w-10 overflow-hidden border border-emerald-700/20 !p-0 shadow-xs transition-transform hover:scale-105"
+              className="h-10 w-10 overflow-hidden border border-white/30 !p-0 shadow-xs transition-transform active:scale-95 hover:scale-105 md:border-emerald-700/20"
               leftIcon={
                 <Avatar
                   name={displayName}

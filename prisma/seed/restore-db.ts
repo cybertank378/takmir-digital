@@ -3,6 +3,10 @@ import { readdir, readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { createInterface } from "node:readline/promises";
 import { Prisma } from "@prisma/client";
+import {
+    type LtmnuRegistrationTier,
+    upgradeLtmnuRegistrationTier,
+} from "../../src/modules/mosques/domain/utils/ltmnuCodeGenerator";
 import { createSeedPrismaClient } from "./lib/prisma";
 
 interface BackupPayload {
@@ -28,10 +32,52 @@ interface BackupPayload {
         readonly brandingRequests?: Prisma.BrandingRequestCreateManyInput[];
         readonly publicationRequests?: Prisma.PublicationRequestCreateManyInput[];
         readonly publicationEvidences?: Prisma.PublicationEvidenceCreateManyInput[];
+        readonly papanisasiRequests?: Prisma.PapanisasiRequestCreateManyInput[];
+        readonly papanisasiPhotos?: Prisma.PapanisasiPhotoCreateManyInput[];
         readonly mosqueActivityAssessments?: Prisma.MosqueActivityAssessmentCreateManyInput[];
         readonly notifications?: Array<Record<string, unknown>>;
         readonly auditLogs?: Array<Record<string, unknown>>;
     };
+}
+
+function resolveRestoredMosqueTier(
+    mosque: Prisma.MosqueCreateManyInput,
+    data: BackupPayload["data"],
+): LtmnuRegistrationTier {
+    const mosqueId = mosque.id;
+    if (!mosqueId) {
+        return mosque.publicationStatus === "DISETUJUI" ? "T2" : "T1";
+    }
+
+    const hasApprovedPapanisasi =
+        data.papanisasiRequests?.some(
+            (req) => req.mosqueId === mosqueId && req.status === "DISETUJUI",
+        ) ?? false;
+    const hasCompletedPlang =
+        data.brandingRequests?.some(
+            (req) =>
+                req.mosqueId === mosqueId &&
+                req.type === "PLANG_PAPANISASI" &&
+                req.status === "SELESAI",
+        ) ?? false;
+
+    if (hasApprovedPapanisasi || hasCompletedPlang) {
+        return "T3";
+    }
+
+    const hasCompletedQr =
+        data.brandingRequests?.some(
+            (req) =>
+                req.mosqueId === mosqueId &&
+                req.type === "QR_CODE_LTMNU" &&
+                req.status === "SELESAI",
+        ) ?? false;
+
+    if (mosque.publicationStatus === "DISETUJUI" || hasCompletedQr) {
+        return "T2";
+    }
+
+    return "T1";
 }
 
 function toNullableJsonInput(
@@ -173,6 +219,8 @@ async function restoreDatabase() {
                     if (hasTable("mosque_activity_assessments")) {
                         await tx.mosqueActivityAssessment.deleteMany();
                     }
+                    if (hasTable("papanisasi_photos")) await tx.papanisasiPhoto.deleteMany();
+                    if (hasTable("papanisasi_requests")) await tx.papanisasiRequest.deleteMany();
                     if (hasTable("publication_evidences")) await tx.publicationEvidence.deleteMany();
                     if (hasTable("publication_requests")) await tx.publicationRequest.deleteMany();
                     if (hasTable("branding_requests")) await tx.brandingRequest.deleteMany();
@@ -214,7 +262,16 @@ async function restoreDatabase() {
                     await tx.facilityMaster.createMany({ data: data.facilityMasters, skipDuplicates: true });
                 }
                 if (data.mosques?.length && hasTable("mosques")) {
-                    await tx.mosque.createMany({ data: data.mosques, skipDuplicates: true });
+                    await tx.mosque.createMany({
+                        data: data.mosques.map((mosque) => ({
+                            ...mosque,
+                            ltmnuCode: upgradeLtmnuRegistrationTier(
+                                mosque.ltmnuCode,
+                                resolveRestoredMosqueTier(mosque, data),
+                            ),
+                        })),
+                        skipDuplicates: true,
+                    });
                 }
                 if (data.users?.length && hasTable("users")) {
                     await tx.user.createMany({ data: data.users, skipDuplicates: true });
@@ -277,6 +334,18 @@ async function restoreDatabase() {
                 if (data.publicationEvidences?.length && hasTable("publication_evidences")) {
                     await tx.publicationEvidence.createMany({
                         data: data.publicationEvidences,
+                        skipDuplicates: true,
+                    });
+                }
+                if (data.papanisasiRequests?.length && hasTable("papanisasi_requests")) {
+                    await tx.papanisasiRequest.createMany({
+                        data: data.papanisasiRequests,
+                        skipDuplicates: true,
+                    });
+                }
+                if (data.papanisasiPhotos?.length && hasTable("papanisasi_photos")) {
+                    await tx.papanisasiPhoto.createMany({
+                        data: data.papanisasiPhotos,
                         skipDuplicates: true,
                     });
                 }

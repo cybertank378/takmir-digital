@@ -139,7 +139,7 @@ export function NotificationBellDropdown({
                     title="Notifikasi"
                     aria-label={`Notifikasi (${unreadCount} belum dibaca)`}
                     aria-expanded={isOpen}
-                    className="rounded-xl border border-slate-200/90 bg-slate-50/70"
+                    className="rounded-xl border border-white/25 bg-white/10 !text-white hover:bg-white/20 md:border-slate-200/90 md:bg-slate-50/70 md:!text-slate-600 md:hover:bg-slate-100"
                 />
 
                 {unreadCount > 0 ? (

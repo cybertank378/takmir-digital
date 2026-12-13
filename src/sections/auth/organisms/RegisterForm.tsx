@@ -6,6 +6,7 @@ import type { FormEvent } from "react";
 import { useEffect, useMemo, useState } from "react";
 import { APP_ROUTES } from "@/libs/Constants";
 import { type DistrictOption, useAuthApi } from "@/modules/auth/presentation/hooks/useAuthApi";
+import { evaluatePasswordRules } from "@/modules/users/domain/value-objects/PlainPassword";
 import {
   type PasswordRuleItem,
   RegisterStep1Account,
@@ -73,16 +74,7 @@ export function RegisterForm() {
   }, [districts, districtCode]);
 
   const passwordRules: readonly PasswordRuleItem[] = useMemo(
-    () => [
-      { id: "length", label: "Minimal 12 karakter", valid: password.length >= 12 },
-      {
-        id: "case",
-        label: "Huruf besar & kecil",
-        valid: /[a-z]/.test(password) && /[A-Z]/.test(password),
-      },
-      { id: "digit", label: "Angka", valid: /[0-9]/.test(password) },
-      { id: "symbol", label: "Simbol", valid: /[^A-Za-z0-9]/.test(password) },
-    ],
+    () => evaluatePasswordRules(password),
     [password],
   );
 

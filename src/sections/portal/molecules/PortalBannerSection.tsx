@@ -25,12 +25,13 @@ export function PortalBannerSection({
             </div>
 
             <h1 className="mt-3 max-w-3xl font-display text-2xl font-bold tracking-tight sm:text-4xl">
-                Portal Data Masjid &amp; Musholla Nahdlatul Ulama Kota Tangerang
+                Portal Data Masjid &amp; Musholla ASWAJA Kota Tangerang
             </h1>
             <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[#eaf5ef] sm:text-base">
-                Direktori resmi, peta sebaran geospasial, dan rekapitulasi pendataan
-                masjid serta musholla terverifikasi oleh Lembaga Takmir Masjid Nahdlatul
-                Ulama (LTMNU) Kota Tangerang.
+                Direktori resmi, peta sebaran geospasial, dan rekapitulasi pendataan masjid
+                dan musholla berhaluan/berkarakter ahlussunnah wal jamaah (ASWAJA) yang
+                terverifikasi oleh Lembaga Takmir Masjid Nahdlatul Ulama (LTMNU) Kota
+                Tangerang.
             </p>
             <div className="mt-5 grid grid-cols-1 gap-2.5 sm:mt-6 sm:flex sm:flex-wrap sm:gap-3">
                 <Button

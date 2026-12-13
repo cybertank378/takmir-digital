@@ -119,6 +119,7 @@ export class SelfHostedWhatsAppGatewayAdapter implements WhatsAppGatewayPort {
         this.baseUrl = (
             config.baseUrl ??
             process.env.WA_SELF_HOSTED_BASE_URL ??
+            process.env.WAHA_API_URL ??
             ""
         )
             .trim()
@@ -126,11 +127,13 @@ export class SelfHostedWhatsAppGatewayAdapter implements WhatsAppGatewayPort {
         this.apiKey = (
             config.apiKey ??
             process.env.WA_SELF_HOSTED_API_KEY ??
+            process.env.WAHA_API_KEY ??
             ""
         ).trim();
         this.session = (
             config.session ??
             process.env.WA_SELF_HOSTED_SESSION ??
+            process.env.WAHA_SESSION ??
             DEFAULT_SESSION
         ).trim();
         this.timeoutMs = config.timeoutMs ?? DEFAULT_TIMEOUT_MS;

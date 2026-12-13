@@ -99,9 +99,9 @@ export function StatusPendataanDonutCard({
                     </div>
                 </div>
 
-                <ul className="flex w-full flex-col gap-2.5 text-xs">
+                <div className="flex w-full flex-col gap-2.5 text-xs">
                     {legendItems.map((item) => (
-                        <li key={item.key} className="flex items-center justify-between gap-2">
+                        <div key={item.key} className="flex items-center justify-between gap-2">
                             <span className="flex items-center gap-2 text-[#475569]">
                                 <span
                                     className="h-2.5 w-2.5 shrink-0 rounded-full"
@@ -113,9 +113,9 @@ export function StatusPendataanDonutCard({
                             <span className="tabular-nums font-bold text-[#172b24]">
                                 {item.count} ({item.pct}%)
                             </span>
-                        </li>
+                        </div>
                     ))}
-                </ul>
+                </div>
             </div>
         </div>
     );
