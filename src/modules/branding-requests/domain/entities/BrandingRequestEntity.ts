@@ -10,6 +10,7 @@ import type {
 export interface BrandingRequestProps {
   readonly mosqueId: string;
   readonly mosqueName: string;
+  readonly mosqueLtmnuCode?: string;
   readonly requestedById: string;
   readonly type: DomainBrandingRequestType;
   readonly status: DomainBrandingRequestStatus;

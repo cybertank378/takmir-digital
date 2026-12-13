@@ -117,6 +117,23 @@ const nextConfig: NextConfig = {
           },
         ],
       },
+      ...(process.env.NODE_ENV !== "production"
+        ? [
+            {
+              source: "/_next/static/(.*)",
+              headers: [
+                {
+                  key: "CDN-Cache-Control",
+                  value: "no-store",
+                },
+                {
+                  key: "Cloudflare-CDN-Cache-Control",
+                  value: "no-store",
+                },
+              ],
+            },
+          ]
+        : []),
     ];
   },
 };

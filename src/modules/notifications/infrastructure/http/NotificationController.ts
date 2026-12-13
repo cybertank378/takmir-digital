@@ -1,19 +1,30 @@
+import { timingSafeEqual } from "node:crypto";
 import { type NextRequest, NextResponse } from "next/server";
 import type { UserRole } from "@/libs/enums";
+import {
+    AutonomousWorkflowNotifier,
+    type WorkflowNotificationPort,
+} from "@/modules/notifications/application/dispatchers/AutonomousWorkflowNotifier";
 import type { NotificationService } from "@/modules/notifications/application/services/NotificationService";
 import type {
     NotificationDomainError,
     NotificationDomainErrorCode,
     NotificationResult,
 } from "@/modules/notifications/domain/interfaces/NotificationInterfaces";
-import { canSendWorkflowBlast } from "@/modules/notifications/domain/policies/NotificationAuthorizationPolicy";
+import {
+    canProcessNotificationQueue,
+    canSendWorkflowBlast,
+    canTriggerWorkflowPhase,
+} from "@/modules/notifications/domain/policies/NotificationAuthorizationPolicy";
 import { resolveNotificationActor } from "@/modules/notifications/infrastructure/http/resolveNotificationActor";
 import {
     createNotificationSchema,
     formatNotificationZodError,
     notificationIdParamSchema,
     paginateNotificationsQuerySchema,
+    processQueueBodySchema,
     sendWorkflowStatusBlastBodySchema,
+    triggerWorkflowPhaseBodySchema,
     updateNotificationSchema,
 } from "@/modules/notifications/infrastructure/validators/notification.validator";
 import { isAllowedMutationOrigin } from "@/security/csrfOriginCheck";
@@ -87,8 +98,28 @@ async function parseJsonBody(
     }
 }
 
+function hasValidCronAuthorization(request: NextRequest): boolean {
+    const secret = process.env.CRON_SECRET?.trim();
+    if (!secret) return false;
+    const authHeader = request.headers.get("authorization")?.trim() ?? "";
+    if (!authHeader.startsWith("Bearer ")) return false;
+    const provided = authHeader.slice("Bearer ".length).trim();
+    const a = Buffer.from(provided);
+    const b = Buffer.from(secret);
+    if (a.length !== b.length) return false;
+    return timingSafeEqual(a, b);
+}
+
 export class NotificationController {
-    constructor(private readonly service: NotificationService) { }
+    private readonly workflowNotifier: WorkflowNotificationPort;
+
+    constructor(
+        private readonly service: NotificationService,
+        workflowNotifier?: WorkflowNotificationPort,
+    ) {
+        this.workflowNotifier =
+            workflowNotifier ?? new AutonomousWorkflowNotifier(service);
+    }
 
     async handlePaginate(request: NextRequest): Promise<NextResponse> {
         const auth = await resolveNotificationActor(request);
@@ -346,6 +377,168 @@ export class NotificationController {
                 actorRole: auth.actor.role,
             });
 
+            return mapResultResponse(result, 200);
+        } catch (error) {
+            return unexpectedErrorResponse(error);
+        }
+    }
+
+    async handleMarkAsRead(id: string, request: NextRequest): Promise<NextResponse> {
+        if (!isAllowedMutationOrigin(request)) {
+            return mapErrorResponse({
+                code: "FORBIDDEN",
+                message: "Origin tidak diizinkan.",
+            });
+        }
+        const auth = await resolveNotificationActor(request);
+        if (!auth.ok) return auth.response;
+
+        const parsedId = notificationIdParamSchema.safeParse({ id });
+        if (!parsedId.success) {
+            return mapErrorResponse({
+                code: "VALIDATION_ERROR",
+                message: formatNotificationZodError(parsedId.error),
+            });
+        }
+
+        try {
+            const result = await this.service.update({
+                id: parsedId.data.id,
+                actorId: auth.actor.userId,
+                actorRole: auth.actor.role,
+                data: { isRead: true },
+            });
+
+            return mapResultResponse(result, 200);
+        } catch (error) {
+            return unexpectedErrorResponse(error);
+        }
+    }
+
+    async handleTriggerWorkflowPhase(request: NextRequest): Promise<NextResponse> {
+        if (!isAllowedMutationOrigin(request)) {
+            return mapErrorResponse({
+                code: "FORBIDDEN",
+                message: "Origin tidak diizinkan.",
+            });
+        }
+        const auth = await resolveNotificationActor(request);
+        if (!auth.ok) return auth.response;
+
+        const parsedJson = await parseJsonBody(request);
+        if (!parsedJson.ok) {
+            return mapErrorResponse({
+                code: "VALIDATION_ERROR",
+                message: "Format body JSON tidak valid.",
+            });
+        }
+
+        const parsedBody = triggerWorkflowPhaseBodySchema.safeParse(parsedJson.data);
+        if (!parsedBody.success) {
+            return mapErrorResponse({
+                code: "VALIDATION_ERROR",
+                message: formatNotificationZodError(parsedBody.error),
+            });
+        }
+
+        if (!canTriggerWorkflowPhase(auth.actor.role, parsedBody.data.phase)) {
+            return mapErrorResponse({
+                code: "FORBIDDEN",
+                message:
+                    "Peran akun Anda tidak diizinkan memicu fase notifikasi tersebut.",
+            });
+        }
+
+        if (!this.workflowNotifier.triggerPhaseEvent) {
+            return unexpectedErrorResponse(new Error("Workflow phase handler tidak tersedia."));
+        }
+
+        try {
+            const summary = await this.workflowNotifier.triggerPhaseEvent(
+                {
+                    userId: auth.actor.userId,
+                    role: auth.actor.role,
+                },
+                parsedBody.data,
+            );
+
+            return NextResponse.json(
+                {
+                    success: true,
+                    data: summary,
+                },
+                { status: 202 },
+            );
+        } catch (error) {
+            return unexpectedErrorResponse(error);
+        }
+    }
+
+    async handleGetQueueStats(request: NextRequest): Promise<NextResponse> {
+        if (!hasValidCronAuthorization(request)) {
+            const auth = await resolveNotificationActor(request);
+            if (!auth.ok) return auth.response;
+            if (!canProcessNotificationQueue(auth.actor.role)) {
+                return mapErrorResponse({
+                    code: "FORBIDDEN",
+                    message: "Hanya Super Admin yang dapat melihat statistik antrean WAHA.",
+                });
+            }
+        }
+
+        return NextResponse.json(
+            {
+                success: true,
+                data: this.service.getWhatsAppQueueStats(),
+            },
+            { status: 200 },
+        );
+    }
+
+    async handleProcessQueue(request: NextRequest): Promise<NextResponse> {
+        const isCronAuthorized = hasValidCronAuthorization(request);
+        if (!isCronAuthorized) {
+            if (!isAllowedMutationOrigin(request)) {
+                return mapErrorResponse({
+                    code: "FORBIDDEN",
+                    message: "Origin tidak diizinkan.",
+                });
+            }
+            const auth = await resolveNotificationActor(request);
+            if (!auth.ok) return auth.response;
+            if (!canProcessNotificationQueue(auth.actor.role)) {
+                return mapErrorResponse({
+                    code: "FORBIDDEN",
+                    message: "Hanya Super Admin yang dapat memproses antrean WAHA.",
+                });
+            }
+        }
+
+        let rawBody: unknown = {};
+        try {
+            const text = await request.text();
+            if (text.trim().length > 0) {
+                rawBody = JSON.parse(text);
+            }
+        } catch {
+            return mapErrorResponse({
+                code: "VALIDATION_ERROR",
+                message: "Format body JSON tidak valid.",
+            });
+        }
+
+        const parsedBody = processQueueBodySchema.safeParse(rawBody);
+        if (!parsedBody.success) {
+            return mapErrorResponse({
+                code: "VALIDATION_ERROR",
+                message: formatNotificationZodError(parsedBody.error),
+            });
+        }
+
+        try {
+            const result = await this.service.processWhatsAppQueue(
+                parsedBody.data.limit,
+            );
             return mapResultResponse(result, 200);
         } catch (error) {
             return unexpectedErrorResponse(error);

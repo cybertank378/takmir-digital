@@ -153,11 +153,15 @@ export function RegistrationQueueCard({
                                     <TableCell>
                                         <Badge variant={badge.variant}>{badge.label}</Badge>
                                     </TableCell>
-                                    <TableCell className="tabular-nums text-xs text-[#64748b]">
+                                    <TableCell
+                                        suppressHydrationWarning
+                                        className="tabular-nums text-xs text-[#64748b]"
+                                    >
                                         {new Date(item.createdAt).toLocaleDateString("id-ID", {
                                             day: "2-digit",
                                             month: "short",
                                             year: "numeric",
+                                            timeZone: "Asia/Jakarta",
                                         })}
                                     </TableCell>
                                     <TableCell className="text-right">

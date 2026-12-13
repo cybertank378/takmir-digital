@@ -1,5 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/libs/prisma";
+import { upgradeLtmnuRegistrationTier } from "@/modules/mosques/domain/utils/ltmnuCodeGenerator";
 import type {
   CreatePapanisasiPersistenceInput,
   PapanisasiRepositoryPort,
@@ -164,15 +165,36 @@ export class PapanisasiRepository implements PapanisasiRepositoryPort {
   }
 
   async review(input: ReviewPapanisasiPersistenceInput): Promise<PapanisasiRequestRecord> {
-    const row = await prisma.papanisasiRequest.update({
-      where: { id: input.id },
-      data: {
-        status: input.decision,
-        reviewedById: input.reviewedById,
-        reviewedAt: input.reviewedAt,
-        reviewNotes: input.reviewNotes,
-      },
-      include: PAPANISASI_INCLUDE,
+    const row = await prisma.$transaction(async (tx) => {
+      const updated = await tx.papanisasiRequest.update({
+        where: { id: input.id },
+        data: {
+          status: input.decision,
+          reviewedById: input.reviewedById,
+          reviewedAt: input.reviewedAt,
+          reviewNotes: input.reviewNotes,
+        },
+        include: PAPANISASI_INCLUDE,
+      });
+
+      if (input.decision === "DISETUJUI") {
+        const upgradedCode = upgradeLtmnuRegistrationTier(updated.mosque.ltmnuCode, "T3");
+        if (upgradedCode !== updated.mosque.ltmnuCode) {
+          await tx.mosque.update({
+            where: { id: updated.mosqueId },
+            data: { ltmnuCode: upgradedCode },
+          });
+          return {
+            ...updated,
+            mosque: {
+              ...updated.mosque,
+              ltmnuCode: upgradedCode,
+            },
+          };
+        }
+      }
+
+      return updated;
     });
 
     return mapRowToRecord(row);

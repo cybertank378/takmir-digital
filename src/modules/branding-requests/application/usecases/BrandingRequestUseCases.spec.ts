@@ -1,10 +1,18 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { ConflictError, ForbiddenError } from "@/core/errors/DomainError";
+import { ValidationError } from "@/core/errors/ValidationError";
+import {
+  NotificationCategory,
+  PublicationStatus,
+  UserRole,
+  VerificationStatus,
+} from "@/libs/enums";
 import { ListBrandingRequestsUseCase } from "@/modules/branding-requests/application/usecases/ListBrandingRequestsUseCase";
 import { ProcessBrandingRequestUseCase } from "@/modules/branding-requests/application/usecases/ProcessBrandingRequestUseCase";
 import { SubmitBrandingRequestUseCase } from "@/modules/branding-requests/application/usecases/SubmitBrandingRequestUseCase";
 import { BrandingRequestEntity } from "@/modules/branding-requests/domain/entities/BrandingRequestEntity";
 import type { BrandingRequestRepositoryPort } from "@/modules/branding-requests/domain/interfaces/BrandingRequestRepositoryPort";
+import type { WorkflowNotificationPort } from "@/modules/notifications/application/dispatchers/AutonomousWorkflowNotifier";
 import type { AuditLoggerPort } from "@/security/auditLogger";
 import type { AuthenticatedActor } from "@/security/Permissions";
 
@@ -38,7 +46,7 @@ describe("Branding Requests Use Cases (QR LTMNU & Plang)", () => {
           requestedById: input.requestedById,
           type: input.type,
           status: "DIAJUKAN",
-          notes: input.notes,
+          notes: null,
           adminNotes: null,
           processedAt: null,
           createdAt: now,
@@ -90,7 +98,7 @@ describe("Branding Requests Use Cases (QR LTMNU & Plang)", () => {
     // Act
     const first = await submitUseCase.execute(
       pengurusA,
-      { mosqueId: "mosque-a", type: "QR_CODE_LTMNU", notes: "Mohon QR" },
+      { mosqueId: "mosque-a", type: "QR_CODE_LTMNU" },
       meta,
     );
     const duplicate = await submitUseCase.execute(
@@ -180,5 +188,221 @@ describe("Branding Requests Use Cases (QR LTMNU & Plang)", () => {
       (await processUseCase.execute(adminLtmnu, { requestId: "missing", status: "DIPROSES" }, meta))
         .ok,
     ).toBe(false);
+  });
+
+  it("mendukung 3 opsi flow (PUBLIKASI_PORTAL, QR_CODE_LTMNU, PLANG_PAPANISASI) beserta guard verifikasi, sinkronisasi publikasi/QR, dan notifikasi 3 fase", async () => {
+    const requests = new Map<string, BrandingRequestEntity>();
+    let mosqueState = {
+      id: "mosque-a",
+      name: "Masjid Al-Ittihad",
+      ltmnuCode: "LTMNU-MA-001",
+      verificationStatus: VerificationStatus.DIAJUKAN as string,
+      publicationStatus: PublicationStatus.BELUM_DIAJUKAN as string,
+      qrPrintedAt: null as Date | null,
+    };
+
+    const syncCalls: Array<{
+      readonly mosqueId: string;
+      readonly publicationStatus?: PublicationStatus;
+      readonly qrPrintedAt?: Date;
+    }> = [];
+
+    const repo: BrandingRequestRepositoryPort = {
+      async findMosqueEligibility(mosqueId) {
+        return mosqueId === mosqueState.id ? { ...mosqueState } : null;
+      },
+      async findActiveByMosqueAndType(mosqueId, type) {
+        for (const req of requests.values()) {
+          if (req.mosqueId === mosqueId && req.type === type && req.isActiveRequest()) {
+            return req;
+          }
+        }
+        return null;
+      },
+      async hasOtherActiveRequest(mosqueId, excludeId) {
+        for (const req of requests.values()) {
+          if (req.mosqueId === mosqueId && req.id !== excludeId && req.isActiveRequest()) {
+            return true;
+          }
+        }
+        return false;
+      },
+      async findById(id) {
+        return requests.get(id) ?? null;
+      },
+      async listByMosque(mosqueId) {
+        return [...requests.values()].filter((r) => r.mosqueId === mosqueId).map((r) => r.toDTO());
+      },
+      async listAll() {
+        return [...requests.values()].map((r) => r.toDTO());
+      },
+      async create(input) {
+        const now = new Date("2026-12-13T12:00:00Z");
+        const entity = BrandingRequestEntity.reconstitute(`br-${requests.size + 1}`, {
+          mosqueId: input.mosqueId,
+          mosqueName: mosqueState.name,
+          mosqueLtmnuCode: mosqueState.ltmnuCode,
+          requestedById: input.requestedById,
+          type: input.type,
+          status: "DIAJUKAN",
+          notes: null,
+          adminNotes: null,
+          processedAt: null,
+          createdAt: now,
+          updatedAt: now,
+        });
+        requests.set(entity.id, entity);
+        return entity.toDTO();
+      },
+      async update(entity) {
+        requests.set(entity.id, entity);
+        return entity.toDTO();
+      },
+      async syncMosquePublicationAndQr(params) {
+        syncCalls.push(params);
+        if (params.publicationStatus) {
+          mosqueState = { ...mosqueState, publicationStatus: params.publicationStatus };
+        }
+        if (params.qrPrintedAt) {
+          mosqueState = { ...mosqueState, qrPrintedAt: params.qrPrintedAt };
+        }
+      },
+    };
+
+    const notifier: WorkflowNotificationPort = {
+      notifySubmission: vi.fn(async () => {}),
+      notifyApproval: vi.fn(async () => {}),
+      notifyRejection: vi.fn(async () => {}),
+      notifyPhase1Submission: vi.fn(async () => ({
+        phase: "PHASE_1_SUBMISSION" as const,
+        referenceId: "br-1",
+        targets: [],
+      })),
+      notifyPhase2Escalation: vi.fn(async () => ({
+        phase: "PHASE_2_ESCALATION" as const,
+        referenceId: "br-1",
+        targets: [],
+      })),
+      notifyPhase3Decision: vi.fn(async () => ({
+        phase: "PHASE_3_DECISION" as const,
+        referenceId: "br-1",
+        targets: [],
+      })),
+    };
+
+    const auditLogger: AuditLoggerPort = { async log() {} };
+    const submitUseCase = new SubmitBrandingRequestUseCase(repo, auditLogger, notifier);
+    const processUseCase = new ProcessBrandingRequestUseCase(repo, auditLogger, notifier);
+    const meta = { ipAddress: null, userAgent: null };
+
+    const pengurus: AuthenticatedActor = {
+      userId: "u-pm",
+      role: UserRole.PENGURUS_MASJID,
+      mosqueId: "mosque-a",
+      sessionVersion: 1,
+      name: "Pengurus",
+      email: "pm@masjid.or.id",
+    };
+    const adminLtmnu: AuthenticatedActor = {
+      userId: "u-al",
+      role: UserRole.ADMIN_LTMNU,
+      mosqueId: null,
+      sessionVersion: 1,
+      name: "Admin LTMNU",
+      email: "al@ltmnu.or.id",
+    };
+    const superAdmin: AuthenticatedActor = {
+      userId: "u-sa",
+      role: UserRole.SUPER_ADMIN,
+      mosqueId: null,
+      sessionVersion: 1,
+      name: "Super Admin",
+      email: "sa@ltmnu.or.id",
+    };
+
+    // 1. Belum TERVERIFIKASI -> ditolak dengan ValidationError
+    const unverifiedRes = await submitUseCase.execute(
+      pengurus,
+      { mosqueId: "mosque-a", type: "PUBLIKASI_PORTAL" },
+      meta,
+    );
+    expect(unverifiedRes.ok).toBe(false);
+    if (!unverifiedRes.ok) expect(unverifiedRes.error).toBeInstanceOf(ValidationError);
+
+    // 2. Setelah TERVERIFIKASI -> Opsi 1 (PUBLIKASI_PORTAL) berhasil, status publikasi jadi MENUNGGU_PERSETUJUAN, kategori PUBLICATION
+    mosqueState = { ...mosqueState, verificationStatus: VerificationStatus.TERVERIFIKASI };
+    const pubSubmit = await submitUseCase.execute(
+      pengurus,
+      { mosqueId: "mosque-a", type: "PUBLIKASI_PORTAL" },
+      meta,
+    );
+    expect(pubSubmit.ok).toBe(true);
+    expect(mosqueState.publicationStatus).toBe(PublicationStatus.MENUNGGU_PERSETUJUAN);
+    expect(notifier.notifyPhase1Submission).toHaveBeenCalledWith(
+      expect.objectContaining({
+        category: NotificationCategory.PUBLICATION,
+        ltmnuCode: "LTMNU-MA-001",
+      }),
+    );
+
+    // 3. Admin LTMNU memproses DIPROSES -> Fase 2 Eskalasi ke Super Admin
+    if (!pubSubmit.ok) throw new Error("Expected pubSubmit ok");
+    const escalated = await processUseCase.execute(
+      adminLtmnu,
+      { requestId: pubSubmit.value.id, status: "DIPROSES", adminNotes: "Berkas dicek Admin LTMNU" },
+      meta,
+    );
+    expect(escalated.ok).toBe(true);
+    expect(notifier.notifyPhase2Escalation).toHaveBeenCalledTimes(1);
+
+    // 4. Super Admin menyetujui Opsi 1 (SELESAI) -> publicationStatus=DISETUJUI, qrPrintedAt tetap null, Fase 3 Decision terpanggil
+    const pubDone = await processUseCase.execute(
+      superAdmin,
+      {
+        requestId: pubSubmit.value.id,
+        status: "SELESAI",
+        adminNotes: "Disetujui tayang di portal",
+      },
+      meta,
+    );
+    expect(pubDone.ok).toBe(true);
+    expect(mosqueState.publicationStatus).toBe(PublicationStatus.DISETUJUI);
+    expect(mosqueState.qrPrintedAt).toBeNull();
+    expect(notifier.notifyPhase3Decision).toHaveBeenCalledTimes(1);
+
+    // 5. Karena sudah DISETUJUI publikasi, Opsi 1 (PUBLIKASI_PORTAL saja) ditolak ConflictError, tapi Opsi 2 (QR_CODE_LTMNU) dan Opsi 3 (PLANG_PAPANISASI) tetap diizinkan
+    const pubAgain = await submitUseCase.execute(
+      pengurus,
+      { mosqueId: "mosque-a", type: "PUBLIKASI_PORTAL" },
+      meta,
+    );
+    expect(pubAgain.ok).toBe(false);
+    if (!pubAgain.ok) expect(pubAgain.error).toBeInstanceOf(ConflictError);
+
+    const qrSubmit = await submitUseCase.execute(
+      pengurus,
+      { mosqueId: "mosque-a", type: "QR_CODE_LTMNU" },
+      meta,
+    );
+    expect(qrSubmit.ok).toBe(true);
+
+    // 6. Super Admin menyelesaikan Opsi 2 (QR_CODE_LTMNU) -> qrPrintedAt terisi
+    if (!qrSubmit.ok) throw new Error("Expected qrSubmit ok");
+    const qrDone = await processUseCase.execute(
+      superAdmin,
+      { requestId: qrSubmit.value.id, status: "SELESAI", adminNotes: "Stiker QR siap cetak" },
+      meta,
+    );
+    expect(qrDone.ok).toBe(true);
+    expect(mosqueState.qrPrintedAt).toBeInstanceOf(Date);
+
+    // 7. Opsi 3 (PLANG_PAPANISASI) juga dapat diajukan
+    const plangSubmit = await submitUseCase.execute(
+      pengurus,
+      { mosqueId: "mosque-a", type: "PLANG_PAPANISASI" },
+      meta,
+    );
+    expect(plangSubmit.ok).toBe(true);
+    expect(syncCalls.length).toBeGreaterThanOrEqual(3);
   });
 });

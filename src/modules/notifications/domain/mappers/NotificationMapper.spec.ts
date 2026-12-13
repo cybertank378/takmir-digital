@@ -51,8 +51,11 @@ describe("NotificationMapper", () => {
         expect(dto).toEqual({
             id: "11111111-1111-4111-8111-111111111111",
             userId: "22222222-2222-4222-8222-222222222222",
+            roleTarget: null,
             mosqueId: "33333333-3333-4333-8333-333333333333",
+            referenceId: null,
             category: "VERIFICATION",
+            type: "verifikasi",
             channel: "BOTH",
             stateCode: "TERVERIFIKASI",
             title: "Masjid Terverifikasi",
@@ -62,6 +65,8 @@ describe("NotificationMapper", () => {
             waStatus: "SENT",
             waMessageId: "wamid.HBgNNjI4MTIz",
             waError: null,
+            waAttempts: 0,
+            waNextRetryAt: null,
             metadata: {
                 mosqueName: "Masjid Al-Falah",
                 verificationStatus: "TERVERIFIKASI",

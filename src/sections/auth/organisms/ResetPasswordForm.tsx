@@ -5,6 +5,10 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import { APP_ROUTES } from "@/libs/Constants";
 import { useAuthApi } from "@/modules/auth/presentation/hooks/useAuthApi";
+import {
+  getPasswordValidationErrors,
+  PASSWORD_POLICY_HINT,
+} from "@/modules/users/domain/value-objects/PlainPassword";
 import { AuthShellCard } from "@/sections/auth/organisms/AuthShellCard";
 import Button from "@/shared-ui/components/Button";
 import TextField from "@/shared-ui/components/TextField";
@@ -25,6 +29,13 @@ export function ResetPasswordForm() {
     event.preventDefault();
     setErrorMessage(null);
     setSuccessMessage(null);
+
+    const passwordErrors = getPasswordValidationErrors(newPassword, "Password baru");
+    if (passwordErrors.length > 0) {
+      setErrorMessage(passwordErrors.join(". "));
+      return;
+    }
+
     setIsSubmitting(true);
 
     try {
@@ -51,7 +62,7 @@ export function ResetPasswordForm() {
     <AuthShellCard
       activeTab="reset"
       title="Atur Ulang Password"
-      subtitle="Masukkan kode OTP 6 digit dan tetapkan password baru minimal 12 karakter."
+      subtitle={`Masukkan kode OTP 6 digit dan tetapkan password baru (${PASSWORD_POLICY_HINT}).`}
     >
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         {errorMessage ? (
@@ -92,7 +103,7 @@ export function ResetPasswordForm() {
           type="password"
           required
           enablePasswordToggle
-          placeholder="Minimal 12 karakter"
+          placeholder={PASSWORD_POLICY_HINT}
           value={newPassword}
           onChange={(e) => setNewPassword(e.target.value)}
         />

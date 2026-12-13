@@ -48,7 +48,7 @@ describe("BrandingRequests DDD Layers", () => {
     const meta = { ipAddress: null, userAgent: null };
 
     await service.list(pengurus, "m-1");
-    await service.submit(pengurus, { mosqueId: "m-1", type: "QR_CODE_LTMNU", notes: null }, meta);
+    await service.submit(pengurus, { mosqueId: "m-1", type: "QR_CODE_LTMNU" }, meta);
     await service.process(
       admin,
       { requestId: "br-1", status: "SELESAI", adminNotes: "Siap" },

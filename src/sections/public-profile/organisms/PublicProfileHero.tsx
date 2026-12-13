@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useState } from "react";
 import type { PublicMosqueProfileResponseDTO } from "@/modules/portal/domain/dto/PublicMosqueProfileResponseDTO";
+import { LtmnuTierBadge } from "@/sections/mosques/atoms/LtmnuTierBadge";
 import { StatBox } from "@/sections/public-profile/atoms/StatBox";
 import { Button } from "@/shared-ui/components/Button";
 
@@ -76,6 +77,7 @@ export function PublicProfileHero({
                             <span className="rounded-full bg-slate-100 px-2.5 py-0.5 font-mono text-xs font-semibold text-slate-700">
                                 ID: {profile.identity.ltmnuCode}
                             </span>
+                            <LtmnuTierBadge ltmnuCode={profile.identity.ltmnuCode} />
                             {profile.identity.simasRegistered &&
                                 profile.identity.simasNumber && (
                                     <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-800 ring-1 ring-amber-200">

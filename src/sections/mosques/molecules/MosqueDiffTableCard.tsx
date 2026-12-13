@@ -70,8 +70,8 @@ export function MosqueDiffTableCard({ history }: MosqueDiffTableCardProps) {
                     <span className="text-xs text-[#64748b]">({entry.reason})</span>
                   ) : null}
                 </div>
-                <span className="text-xs tabular-nums text-[#64748b]">
-                  {new Date(entry.createdAt).toLocaleString("id-ID")}
+                <span suppressHydrationWarning className="text-xs tabular-nums text-[#64748b]">
+                  {new Date(entry.createdAt).toLocaleString("id-ID", { timeZone: "Asia/Jakarta" })}
                 </span>
               </div>
 

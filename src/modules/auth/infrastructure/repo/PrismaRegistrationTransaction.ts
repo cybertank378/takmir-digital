@@ -24,6 +24,7 @@ export class PrismaRegistrationTransaction implements RegistrationTransactionPor
       let nextSequence = (await tx.mosque.count()) + 1;
       let ltmnuCode = formatLtmnuRegistrationCode({
         type: input.mosque.type,
+        tier: "T1",
         districtCode: input.mosque.districtCode,
         subDistrictCode: input.mosque.subDistrictCode,
         sequence: nextSequence,
@@ -33,6 +34,7 @@ export class PrismaRegistrationTransaction implements RegistrationTransactionPor
         nextSequence += 1;
         ltmnuCode = formatLtmnuRegistrationCode({
           type: input.mosque.type,
+          tier: "T1",
           districtCode: input.mosque.districtCode,
           subDistrictCode: input.mosque.subDistrictCode,
           sequence: nextSequence,

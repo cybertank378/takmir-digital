@@ -34,7 +34,7 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
     title: "Cara Mendaftar & Memverifikasi Email OTP 6 Digit",
     summary: "Panduan registrasi pengurus masjid hingga aktivasi akun melalui kode OTP.",
     steps: [
-      "Buka halaman Daftar Pengurus dan isi data pengurus, password minimal 12 karakter, serta lokasi kecamatan/kelurahan Kota Tangerang.",
+      "Buka halaman Daftar Pengurus dan isi data pengurus, password minimal 6 karakter (mengandung huruf besar, angka, dan karakter spesial), serta lokasi kecamatan/kelurahan Kota Tangerang.",
       "Periksa kotak masuk email untuk menerima kode OTP 6 digit yang berlaku 15 menit.",
       "Masukkan kode OTP pada halaman Verifikasi OTP agar akun aktif untuk login.",
     ],

@@ -40,6 +40,8 @@ async function backupDatabase() {
             brandingRequests,
             publicationRequests,
             publicationEvidences,
+            papanisasiRequests,
+            papanisasiPhotos,
             mosqueActivityAssessments,
             notifications,
             auditLogs,
@@ -63,6 +65,8 @@ async function backupDatabase() {
             safeFindMany("branding_requests", () => prisma.brandingRequest.findMany({ orderBy: { createdAt: "asc" } })),
             safeFindMany("publication_requests", () => prisma.publicationRequest.findMany({ orderBy: { submittedAt: "asc" } })),
             safeFindMany("publication_evidences", () => prisma.publicationEvidence.findMany({ orderBy: { createdAt: "asc" } })),
+            safeFindMany("papanisasi_requests", () => prisma.papanisasiRequest.findMany({ orderBy: { submittedAt: "asc" } })),
+            safeFindMany("papanisasi_photos", () => prisma.papanisasiPhoto.findMany({ orderBy: { createdAt: "asc" } })),
             safeFindMany("mosque_activity_assessments", () => prisma.mosqueActivityAssessment.findMany({ orderBy: { createdAt: "asc" } })),
             safeFindMany("notifications", () => prisma.notification.findMany({ orderBy: { createdAt: "asc" } })),
             safeFindMany("audit_logs", () => prisma.auditLog.findMany({ orderBy: { createdAt: "asc" } })),
@@ -88,6 +92,8 @@ async function backupDatabase() {
             brandingRequests,
             publicationRequests,
             publicationEvidences,
+            papanisasiRequests,
+            papanisasiPhotos,
             mosqueActivityAssessments,
             notifications,
             auditLogs,
@@ -98,7 +104,7 @@ async function backupDatabase() {
         );
 
         const payload = {
-            version: 1,
+            version: 2,
             exportedAt: new Date().toISOString(),
             counts,
             data,

@@ -73,37 +73,34 @@ export class SuperAdminDecideVerificationUseCase {
     });
 
     if (this.workflowNotifier) {
-      if (transition.value === "TERVERIFIKASI") {
-        await this.workflowNotifier.notifyApproval({
-          actor: {
-            userId: roleCheck.value.userId,
-            role: roleCheck.value.role,
-          },
-          category: NotificationCategory.VERIFICATION,
-          mosqueId: mosque.id,
-          mosqueName: mosque.name,
-          ltmnuCode: mosque.ltmnuCode,
-          verificationStatus: VerificationStatus.TERVERIFIKASI,
-          notes: finalNotes,
-        });
-      } else {
-        const verificationStatus =
-          transition.value === "PERLU_REVISI"
+      const verificationStatus =
+        transition.value === "TERVERIFIKASI"
+          ? VerificationStatus.TERVERIFIKASI
+          : transition.value === "PERLU_REVISI"
             ? VerificationStatus.PERLU_REVISI
             : VerificationStatus.DITOLAK;
 
-        await this.workflowNotifier.notifyRejection({
-          actor: {
-            userId: roleCheck.value.userId,
-            role: roleCheck.value.role,
-          },
-          category: NotificationCategory.VERIFICATION,
-          mosqueId: mosque.id,
-          mosqueName: mosque.name,
-          ltmnuCode: mosque.ltmnuCode,
-          verificationStatus,
-          notes: finalNotes,
-        });
+      const payload = {
+        actor: {
+          userId: roleCheck.value.userId,
+          role: roleCheck.value.role,
+        },
+        category: NotificationCategory.VERIFICATION,
+        mosqueId: mosque.id,
+        referenceId: mosque.id,
+        mosqueName: mosque.name,
+        ltmnuCode: mosque.ltmnuCode,
+        serviceLabel: "Verifikasi Masjid",
+        verificationStatus,
+        notes: finalNotes,
+      };
+
+      if (this.workflowNotifier.notifyPhase3Decision) {
+        await this.workflowNotifier.notifyPhase3Decision(payload);
+      } else if (transition.value === "TERVERIFIKASI") {
+        await this.workflowNotifier.notifyApproval(payload);
+      } else {
+        await this.workflowNotifier.notifyRejection(payload);
       }
     }
 

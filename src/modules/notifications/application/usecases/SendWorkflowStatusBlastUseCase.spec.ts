@@ -395,4 +395,76 @@ describe("SendWorkflowStatusBlastUseCase", () => {
             expect(result.value.waSentCount).toBe(1);
         }
     });
+
+    it("menggunakan WhatsAppQueuePort secara non-blocking saat whatsAppQueue disuntikkan (menyimpan DB lebih dulu lalu enqueue WAHA)", async () => {
+        // Arrange
+        const repo = createMockRepository();
+        const gateway = createMockGateway();
+        const whatsAppQueue = {
+            enqueue: vi.fn(),
+            drainDueJobs: vi.fn(),
+            getStats: vi.fn(),
+        };
+
+        vi.mocked(repo.findRecipientsByRoles).mockResolvedValue([
+            {
+                id: "admin-1",
+                name: "Admin LTMNU",
+                phone: "0812-3456-7890",
+                role: "ADMIN_LTMNU",
+            },
+            {
+                id: "admin-2",
+                name: "Admin Tanpa Nomor",
+                phone: null,
+                role: "ADMIN_LTMNU",
+            },
+        ]);
+
+        const useCase = new SendWorkflowStatusBlastUseCase(repo, gateway, {
+            whatsAppQueue,
+        });
+
+        // Act
+        const result = await useCase.execute({
+            actorId: "pm-1",
+            actorRole: "PENGURUS_MASJID",
+            category: "VERIFICATION",
+            channel: "BOTH",
+            roleTarget: "ADMIN_LTMNU",
+            mosqueId: "mosque-1",
+            referenceId: "ref-123",
+            mosqueName: "Masjid Al-Fattah",
+            verificationStatus: "DIAJUKAN",
+            targetRoles: ["ADMIN_LTMNU"],
+            customTitle: "[Verifikasi Masjid] Ada Pengajuan Baru - Masjid Al-Fattah",
+            customMessage: "Ada pengajuan verifikasi baru.",
+            isSystemDispatch: true,
+        });
+
+        // Assert
+        expect(result.ok).toBe(true);
+        if (result.ok) {
+            expect(result.value.inAppCreatedCount).toBe(2);
+            expect(result.value.waQueuedCount).toBe(1);
+            expect(result.value.waSkippedCount).toBe(1);
+            expect(result.value.waSentCount).toBe(0);
+        }
+        expect(gateway.sendTextMessage).not.toHaveBeenCalled();
+        expect(whatsAppQueue.enqueue).toHaveBeenCalledTimes(1);
+        expect(whatsAppQueue.enqueue).toHaveBeenCalledWith([
+            expect.objectContaining({
+                notificationId: "notif-1",
+                to: "6281234567890",
+                attempt: 0,
+            }),
+        ]);
+        expect(repo.create).toHaveBeenCalledWith(
+            expect.objectContaining({
+                roleTarget: "ADMIN_LTMNU",
+                referenceId: "ref-123",
+                waStatus: "PENDING",
+            }),
+        );
+    });
 });

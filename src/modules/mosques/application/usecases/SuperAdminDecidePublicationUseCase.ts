@@ -68,32 +68,32 @@ export class SuperAdminDecidePublicationUseCase {
     });
 
     if (this.workflowNotifier) {
-      if (policyCheck.value === "DISETUJUI") {
-        await this.workflowNotifier.notifyApproval({
-          actor: {
-            userId: roleCheck.value.userId,
-            role: roleCheck.value.role,
-          },
-          category: NotificationCategory.PUBLICATION,
-          mosqueId: mosque.id,
-          mosqueName: mosque.name,
-          ltmnuCode: mosque.ltmnuCode,
-          publicationStatus: PublicationStatus.DISETUJUI,
-          notes: trimmedNotes,
-        });
+      const publicationStatus =
+        policyCheck.value === "DISETUJUI"
+          ? PublicationStatus.DISETUJUI
+          : PublicationStatus.DITOLAK;
+
+      const payload = {
+        actor: {
+          userId: roleCheck.value.userId,
+          role: roleCheck.value.role,
+        },
+        category: NotificationCategory.PUBLICATION,
+        mosqueId: mosque.id,
+        referenceId: mosque.id,
+        mosqueName: mosque.name,
+        ltmnuCode: mosque.ltmnuCode,
+        serviceLabel: "Publikasi Masjid",
+        publicationStatus,
+        notes: trimmedNotes,
+      };
+
+      if (this.workflowNotifier.notifyPhase3Decision) {
+        await this.workflowNotifier.notifyPhase3Decision(payload);
+      } else if (policyCheck.value === "DISETUJUI") {
+        await this.workflowNotifier.notifyApproval(payload);
       } else {
-        await this.workflowNotifier.notifyRejection({
-          actor: {
-            userId: roleCheck.value.userId,
-            role: roleCheck.value.role,
-          },
-          category: NotificationCategory.PUBLICATION,
-          mosqueId: mosque.id,
-          mosqueName: mosque.name,
-          ltmnuCode: mosque.ltmnuCode,
-          publicationStatus: PublicationStatus.DITOLAK,
-          notes: trimmedNotes,
-        });
+        await this.workflowNotifier.notifyRejection(payload);
       }
     }
 

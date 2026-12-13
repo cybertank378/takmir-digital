@@ -4,6 +4,7 @@ import {
     NotificationCategory,
     NotificationChannel,
     NotificationDeliveryStatus,
+    PapanisasiStatus,
     PublicationStatus,
     UserRole,
     VerificationStatus,
@@ -12,6 +13,7 @@ import { z } from "zod";
 import type {
     CreateNotificationRequestDTO,
     PaginateNotificationsRequestDTO,
+    TriggerWorkflowPhaseEventRequestDTO,
     UpdateNotificationRequestDTO,
 } from "@/modules/notifications/domain/dto/NotificationRequestDTO";
 import type { NotificationMetadata } from "@/modules/notifications/domain/types/NotificationMetadata";
@@ -33,10 +35,17 @@ export const notificationMetadataSchema: z.ZodType<
 > = z.object({
     mosqueName: z.string().trim().min(1).max(200).optional(),
     ltmnuCode: z.string().trim().min(1).max(100).optional(),
+    referenceId: z.string().uuid().optional(),
+    phase: z
+        .enum(["PHASE_1_SUBMISSION", "PHASE_2_ESCALATION", "PHASE_3_DECISION"])
+        .optional(),
+    serviceLabel: z.string().trim().min(1).max(120).optional(),
     verificationStatus: z.nativeEnum(VerificationStatus).optional(),
     publicationStatus: z.nativeEnum(PublicationStatus).optional(),
+    papanisasiStatus: z.nativeEnum(PapanisasiStatus).optional(),
     accountStatus: z.nativeEnum(AccountStatus).optional(),
     brandingStatus: z.nativeEnum(BrandingRequestStatus).optional(),
+    actionUrl: z.string().trim().max(300).optional(),
     notes: z.string().trim().max(1000).optional(),
     triggeredByUserId: z.string().uuid().optional(),
     extra: z.record(z.string(), z.unknown()).optional(),
@@ -52,7 +61,13 @@ export const createNotificationSchema: z.ZodType<
     unknown
 > = z.object({
     userId: z.string().uuid("Format userId tidak valid."),
+    roleTarget: z.nativeEnum(UserRole).nullable().optional(),
     mosqueId: z.string().uuid("Format mosqueId tidak valid.").nullable().optional(),
+    referenceId: z
+        .string()
+        .uuid("Format referenceId tidak valid.")
+        .nullable()
+        .optional(),
     category: z.nativeEnum(NotificationCategory, {
         message: "Kategori notifikasi tidak valid.",
     }),
@@ -122,7 +137,9 @@ export const paginateNotificationsQuerySchema = z
             .max(100, "Limit maksimal 100.")
             .default(10),
         userId: z.string().uuid("Format userId tidak valid.").optional(),
+        roleTarget: z.nativeEnum(UserRole).optional(),
         mosqueId: z.string().uuid("Format mosqueId tidak valid.").optional(),
+        referenceId: z.string().uuid("Format referenceId tidak valid.").optional(),
         category: z.nativeEnum(NotificationCategory).optional(),
         channel: z.nativeEnum(NotificationChannel).optional(),
         isRead: booleanQueryParamSchema.optional(),
@@ -139,7 +156,9 @@ export const paginateNotificationsQuerySchema = z
             limit: raw.limit,
             filter: {
                 userId: raw.userId,
+                roleTarget: raw.roleTarget,
                 mosqueId: raw.mosqueId,
+                referenceId: raw.referenceId,
                 category: raw.category,
                 channel: raw.channel,
                 isRead: raw.isRead,
@@ -164,10 +183,12 @@ export const sendWorkflowStatusBlastBodySchema = z.object({
     }),
     channel: z.nativeEnum(NotificationChannel).default(NotificationChannel.BOTH),
     mosqueId: z.string().uuid("Format mosqueId tidak valid.").optional(),
+    referenceId: z.string().uuid("Format referenceId tidak valid.").optional(),
     mosqueName: z.string().trim().min(1).max(200).optional(),
     ltmnuCode: z.string().trim().min(1).max(100).optional(),
     verificationStatus: z.nativeEnum(VerificationStatus).optional(),
     publicationStatus: z.nativeEnum(PublicationStatus).optional(),
+    papanisasiStatus: z.nativeEnum(PapanisasiStatus).optional(),
     accountStatus: z.nativeEnum(AccountStatus).optional(),
     brandingStatus: z.nativeEnum(BrandingRequestStatus).optional(),
     targetRoles: z
@@ -175,11 +196,51 @@ export const sendWorkflowStatusBlastBodySchema = z.object({
         .min(1, "Minimal pilih satu role penerima.")
         .optional(),
     notes: z.string().trim().max(1000).optional(),
+    deliveryMode: z.enum(["async", "sync"]).optional(),
 });
 
 export type SendWorkflowStatusBlastBodyInput = z.infer<
     typeof sendWorkflowStatusBlastBodySchema
 >;
+
+export const triggerWorkflowPhaseBodySchema: z.ZodType<
+    TriggerWorkflowPhaseEventRequestDTO,
+    z.ZodTypeDef,
+    unknown
+> = z.object({
+    phase: z.enum(
+        ["PHASE_1_SUBMISSION", "PHASE_2_ESCALATION", "PHASE_3_DECISION"],
+        {
+            message:
+                "Fase notifikasi harus PHASE_1_SUBMISSION, PHASE_2_ESCALATION, atau PHASE_3_DECISION.",
+        },
+    ),
+    type: z.enum(["qr_code", "publikasi", "verifikasi", "papanisasi", "akun"], {
+        message: "Tipe layanan notifikasi tidak valid.",
+    }),
+    referenceId: z.string().uuid("Format referenceId tidak valid.").optional(),
+    mosqueId: z.string().uuid("Format mosqueId tidak valid.").optional(),
+    mosqueName: z.string().trim().min(1).max(200).optional(),
+    ltmnuCode: z.string().trim().min(1).max(100).optional(),
+    serviceLabel: z.string().trim().min(1).max(120).optional(),
+    submitterUserId: z.string().uuid("Format submitterUserId tidak valid.").optional(),
+    decision: z
+        .enum([
+            "DISETUJUI",
+            "TERVERIFIKASI",
+            "SELESAI",
+            "PERLU_REVISI",
+            "DITOLAK",
+            "DIPROSES",
+        ])
+        .optional(),
+    notes: z.string().trim().max(1000).optional(),
+    actionUrl: z.string().trim().max(300).optional(),
+});
+
+export const processQueueBodySchema = z.object({
+    limit: z.coerce.number().int().min(1).max(200).default(50),
+});
 
 export function formatNotificationZodError(error: z.ZodError): string {
     return error.issues

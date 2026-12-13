@@ -30,12 +30,15 @@ import type {
 import type {
     NotificationResponseDTO,
     PaginatedNotificationsResponseDTO,
+    WhatsAppQueueDrainSummaryDTO,
     WorkflowStatusBlastResponseDTO,
 } from "@/modules/notifications/domain/dto/NotificationResponseDTO";
 import type {
     NotificationRepositoryPort,
     NotificationResult,
     WhatsAppGatewayPort,
+    WhatsAppQueuePort,
+    WhatsAppQueueStats,
 } from "@/modules/notifications/domain/interfaces/NotificationInterfaces";
 
 export class NotificationService {
@@ -46,12 +49,14 @@ export class NotificationService {
     private readonly deleteUseCase: DeleteNotificationUseCase;
     private readonly restoreUseCase: RestoreNotificationUseCase;
     private readonly sendBlastUseCase: SendWorkflowStatusBlastUseCase;
+    private readonly whatsAppQueue?: WhatsAppQueuePort;
 
     constructor(
         private readonly repository: NotificationRepositoryPort,
         whatsAppGateway: WhatsAppGatewayPort,
         blastOptions?: SendWorkflowStatusBlastOptions,
     ) {
+        this.whatsAppQueue = blastOptions?.whatsAppQueue;
         this.createUseCase = new CreateNotificationUseCase(repository);
         this.getByIdUseCase = new GetNotificationByIdUseCase(repository);
         this.paginateUseCase = new PaginateNotificationsUseCase(repository);
@@ -126,5 +131,43 @@ export class NotificationService {
         request: SendWorkflowStatusBlastRequestDTO,
     ): Promise<NotificationResult<WorkflowStatusBlastResponseDTO>> {
         return this.sendBlastUseCase.execute(request);
+    }
+
+    async processWhatsAppQueue(
+        limit = 50,
+    ): Promise<NotificationResult<WhatsAppQueueDrainSummaryDTO>> {
+        if (!this.whatsAppQueue) {
+            return {
+                ok: true,
+                value: {
+                    processedCount: 0,
+                    sentCount: 0,
+                    retriedCount: 0,
+                    failedCount: 0,
+                    skippedCount: 0,
+                    remainingQueuedCount: 0,
+                },
+            };
+        }
+
+        const summary = await this.whatsAppQueue.drainDueJobs(limit);
+        return {
+            ok: true,
+            value: summary,
+        };
+    }
+
+    getWhatsAppQueueStats(): WhatsAppQueueStats {
+        if (!this.whatsAppQueue) {
+            return {
+                queuedCount: 0,
+                isProcessing: false,
+                maxAttempts: 0,
+                delayMs: 0,
+                retryBaseDelayMs: 0,
+            };
+        }
+
+        return this.whatsAppQueue.getStats();
     }
 }

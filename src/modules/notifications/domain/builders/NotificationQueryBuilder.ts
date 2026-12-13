@@ -2,6 +2,7 @@ import type {
     NotificationCategory,
     NotificationChannel,
     NotificationDeliveryStatus,
+    UserRole,
 } from "@/libs/enums";
 import type { NotificationFilter } from "@/modules/notifications/domain/types/NotificationFilter";
 
@@ -18,10 +19,25 @@ export class NotificationQueryBuilder {
         return this;
     }
 
+    forRoleTarget(roleTarget?: UserRole): this {
+        if (roleTarget) {
+            this.filter = { ...this.filter, roleTarget };
+        }
+        return this;
+    }
+
     forMosque(mosqueId?: string): this {
         const trimmed = mosqueId?.trim();
         if (trimmed) {
             this.filter = { ...this.filter, mosqueId: trimmed };
+        }
+        return this;
+    }
+
+    forReference(referenceId?: string): this {
+        const trimmed = referenceId?.trim();
+        if (trimmed) {
+            this.filter = { ...this.filter, referenceId: trimmed };
         }
         return this;
     }

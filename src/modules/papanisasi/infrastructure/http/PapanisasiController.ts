@@ -15,9 +15,7 @@ import {
 } from "@/modules/papanisasi/infrastructure/validators/papanisasi.validator";
 import { isAllowedMutationOrigin } from "@/security/csrfOriginCheck";
 
-export type PapanisasiActorResolver = (
-  request: NextRequest,
-) => Promise<PapanisasiActor | null>;
+export type PapanisasiActorResolver = (request: NextRequest) => Promise<PapanisasiActor | null>;
 
 function extractUploadedFiles(formData: FormData): File[] {
   const candidates = [...formData.getAll("files"), ...formData.getAll("file")];
@@ -33,7 +31,9 @@ export class PapanisasiController {
   async handleList(request: NextRequest): Promise<NextResponse> {
     const actor = await this.resolveActor(request);
     if (!actor) {
-      return resultToHttpResponse(err(new UnauthorizedError("Sesi tidak valid atau telah berakhir.")));
+      return resultToHttpResponse(
+        err(new UnauthorizedError("Sesi tidak valid atau telah berakhir.")),
+      );
     }
 
     const rawQuery = Object.fromEntries(request.nextUrl.searchParams.entries());
@@ -53,7 +53,9 @@ export class PapanisasiController {
 
     const actor = await this.resolveActor(request);
     if (!actor) {
-      return resultToHttpResponse(err(new UnauthorizedError("Sesi tidak valid atau telah berakhir.")));
+      return resultToHttpResponse(
+        err(new UnauthorizedError("Sesi tidak valid atau telah berakhir.")),
+      );
     }
 
     let formData: FormData;
@@ -109,7 +111,9 @@ export class PapanisasiController {
   async handleGetById(id: string, request: NextRequest): Promise<NextResponse> {
     const actor = await this.resolveActor(request);
     if (!actor) {
-      return resultToHttpResponse(err(new UnauthorizedError("Sesi tidak valid atau telah berakhir.")));
+      return resultToHttpResponse(
+        err(new UnauthorizedError("Sesi tidak valid atau telah berakhir.")),
+      );
     }
 
     const parsedId = papanisasiIdParamSchema.safeParse({ id });
@@ -128,7 +132,9 @@ export class PapanisasiController {
 
     const actor = await this.resolveActor(request);
     if (!actor) {
-      return resultToHttpResponse(err(new UnauthorizedError("Sesi tidak valid atau telah berakhir.")));
+      return resultToHttpResponse(
+        err(new UnauthorizedError("Sesi tidak valid atau telah berakhir.")),
+      );
     }
 
     const parsedId = papanisasiIdParamSchema.safeParse({ id });
@@ -156,5 +162,29 @@ export class PapanisasiController {
     );
 
     return resultToHttpResponse(result, 200);
+  }
+
+  async handleGetPhoto(id: string, request: NextRequest): Promise<NextResponse> {
+    const actor = await this.resolveActor(request);
+    if (!actor) {
+      return resultToHttpResponse(
+        err(new UnauthorizedError("Sesi tidak valid atau telah berakhir.")),
+      );
+    }
+
+    const photoResult = await this.service.getPhotoBinary(actor, id);
+    if (!photoResult.ok) {
+      return resultToHttpResponse(photoResult);
+    }
+
+    return new NextResponse(Buffer.from(photoResult.value.bytes), {
+      status: 200,
+      headers: {
+        "Content-Type": photoResult.value.mimeType,
+        "Content-Disposition": `inline; filename="${photoResult.value.safeFileName}"`,
+        "X-Content-Type-Options": "nosniff",
+        "Cache-Control": "private, max-age=300",
+      },
+    });
   }
 }

@@ -16,11 +16,16 @@ export function HelpArticleDetailView({ article }: HelpArticleDetailViewProps) {
       <p className="text-sm text-[#687b72]">{article.summary}</p>
       <div className="rounded-xl border border-[#dce7e1] bg-[#f8fbf9] p-5">
         <h2 className="mb-3 text-sm font-bold text-[#174c43]">Langkah-langkah</h2>
-        <ol className="list-decimal space-y-2 pl-5 text-sm leading-relaxed text-[#425b50]">
-          {article.steps.map((step) => (
-            <li key={step}>{step}</li>
+        <div className="space-y-2.5 text-sm leading-relaxed text-[#425b50]">
+          {article.steps.map((step, index) => (
+            <div key={step} className="flex items-start gap-2.5">
+              <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#e4f8eb] text-xs font-bold text-[#087447]">
+                {index + 1}
+              </span>
+              <p className="min-w-0 flex-1">{step}</p>
+            </div>
           ))}
-        </ol>
+        </div>
       </div>
     </div>
   );

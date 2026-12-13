@@ -8,6 +8,7 @@ import { VerificationStatus } from "@/libs/enums";
 import type { MosqueProfileDTO } from "@/modules/mosques/domain/types/MosqueTypes";
 import { downloadQrCardPdf } from "@/modules/mosques/presentation/utils/qrCardPdfGenerator";
 import { generateStyledQrDataUrl } from "@/modules/mosques/presentation/utils/styledQrGenerator";
+import { LtmnuTierBadge } from "@/sections/mosques/atoms/LtmnuTierBadge";
 import { Button } from "@/shared-ui/components/Button";
 import { LtmnuLogo, NahdlatulUlamaLogo } from "@/shared-ui/components/Icons";
 import { showErrorToast, showSuccessToast } from "@/shared-ui/components/Toast";
@@ -193,10 +194,13 @@ export function MosqueQrCardView({ mosque, backHref }: MosqueQrCardViewProps) {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-2 font-semibold text-[#475569]">
                   <ShieldCheck className="h-4 w-4 shrink-0 text-[#064d36]" strokeWidth={1.75} />
-                  <span>STATUS</span>
+                  <span>STATUS &amp; TIER</span>
                 </span>
-                <span className="font-extrabold text-[#064d36]">
-                  {isVerified ? "TERVERIFIKASI" : "TERDAFTAR"}
+                <span className="inline-flex flex-wrap items-center gap-1.5">
+                  <span className="font-extrabold text-[#064d36]">
+                    {isVerified ? "TERVERIFIKASI" : "TERDAFTAR"}
+                  </span>
+                  <LtmnuTierBadge ltmnuCode={mosque.ltmnuCode} />
                 </span>
               </div>
             </div>

@@ -23,8 +23,8 @@ export function Card({
   return (
     <div
       className={clsx(
-        "rounded-2xl border border-slate-100 bg-white p-6",
-        elevated ? "shadow-md" : "shadow-sm",
+        "rounded-xl border border-[#e2e8f0] bg-white p-4 shadow-none sm:rounded-2xl sm:p-6",
+        elevated ? "sm:shadow-md" : "sm:shadow-sm",
         className,
       )}
     >

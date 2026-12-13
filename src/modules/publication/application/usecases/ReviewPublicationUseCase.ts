@@ -62,18 +62,23 @@ export class ReviewPublicationUseCase {
                 },
                 category: NotificationCategory.PUBLICATION,
                 mosqueId: updated.mosqueId,
+                referenceId: updated.id,
                 mosqueName: updated.mosqueName,
                 ltmnuCode: updated.mosqueLtmnuCode,
+                serviceLabel: "Publikasi Masjid",
                 publicationStatus:
                     dto.decision === "DISETUJUI"
                         ? PublicationStatus.DISETUJUI
                         : PublicationStatus.DITOLAK,
+                escalatedByAdminId: updated.submittedById,
                 targetRoles: [UserRole.PENGURUS_MASJID],
                 targetUserIds: [updated.submittedById],
                 notes: updated.reviewNotes ?? undefined,
             };
 
-            if (dto.decision === "DISETUJUI") {
+            if (this.workflowNotifier.notifyPhase3Decision) {
+                await this.workflowNotifier.notifyPhase3Decision(payload);
+            } else if (dto.decision === "DISETUJUI") {
                 await this.workflowNotifier.notifyApproval(payload);
             } else {
                 await this.workflowNotifier.notifyRejection(payload);

@@ -34,7 +34,10 @@ export default function RootLayout({ children }: RootLayoutProps) {
       suppressHydrationWarning
       className={`${inter.variable} ${plusJakartaSans.variable}`}
     >
-      <body className="min-h-screen bg-[#f4f7f5] text-[#172b24] antialiased">
+      <body
+        suppressHydrationWarning
+        className="min-h-screen bg-[#f4f7f5] text-[#172b24] antialiased"
+      >
         {children}
         <ToastViewport />
       </body>
