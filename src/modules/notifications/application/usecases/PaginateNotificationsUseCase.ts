@@ -22,10 +22,15 @@ export class PaginateNotificationsUseCase {
         const page = Math.max(1, Math.floor(input.query.page));
         const limit = Math.min(100, Math.max(1, Math.floor(input.query.limit)));
 
-        // Non-SUPER_ADMIN hanya dapat melihat notifikasi miliknya sendiri (pencegahan IDOR)
+        // Semua role (termasuk SUPER_ADMIN pada Notification Bell) secara default
+        // hanya melihat notifikasi miliknya sendiri agar unreadCount akurat & tidak bocor.
+        // SUPER_ADMIN tetap dapat memfilter userId tertentu secara eksplisit untuk audit.
         const scopedFilter =
             input.actorRole === "SUPER_ADMIN"
-                ? input.query.filter
+                ? {
+                    ...input.query.filter,
+                    userId: input.query.filter.userId ?? input.actorId,
+                }
                 : {
                     ...input.query.filter,
                     userId: input.actorId,

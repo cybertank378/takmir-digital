@@ -1,6 +1,7 @@
 "use client";
 
 import {
+    AlertCircle,
     ArrowRight,
     Bell,
     Check,
@@ -47,6 +48,7 @@ export function NotificationBellDropdown({
         unreadCount,
         isLoading,
         isSubmitting,
+        error,
         fetchNotifications,
         markAsRead,
         markAllAsRead,
@@ -177,6 +179,22 @@ export function NotificationBellDropdown({
                             <div className="flex flex-col items-center justify-center gap-2 py-10 text-slate-400">
                                 <Loader2 size={20} className="animate-spin text-emerald-600" />
                                 <p className="text-xs font-medium">Memuat notifikasi...</p>
+                            </div>
+                        ) : error && notifications.length === 0 ? (
+                            <div className="flex flex-col items-center justify-center gap-2 px-6 py-10 text-center">
+                                <AlertCircle size={20} className="text-red-500" />
+                                <p className="text-xs font-bold text-slate-700">
+                                    Gagal memuat notifikasi
+                                </p>
+                                <p className="text-[11px] text-slate-500">{error.message}</p>
+                                <Button
+                                    size="sm"
+                                    variant="outline"
+                                    color="primary"
+                                    onClick={() => void loadPreview()}
+                                >
+                                    Coba lagi
+                                </Button>
                             </div>
                         ) : notifications.length === 0 ? (
                             <div className="flex flex-col items-center justify-center gap-1.5 px-6 py-10 text-center">

@@ -74,6 +74,8 @@ export class SubmitAdminRecommendationUseCase {
           },
           category: NotificationCategory.VERIFICATION,
           mosqueId: mosque.id,
+          mosqueName: mosque.name,
+          ltmnuCode: mosque.ltmnuCode,
           verificationStatus: VerificationStatus.DIREKOMENDASIKAN,
           targetRoles: [UserRole.SUPER_ADMIN],
           notes: trimmedNotes || undefined,
@@ -86,6 +88,8 @@ export class SubmitAdminRecommendationUseCase {
           },
           category: NotificationCategory.VERIFICATION,
           mosqueId: mosque.id,
+          mosqueName: mosque.name,
+          ltmnuCode: mosque.ltmnuCode,
           verificationStatus: VerificationStatus.PERLU_REVISI,
           notes: trimmedNotes || undefined,
         });

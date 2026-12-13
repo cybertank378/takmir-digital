@@ -1,12 +1,13 @@
 import { err, ok, type Result } from "@/core/base/Result";
 import { type DomainError, NotFoundError } from "@/core/errors/DomainError";
-import { UserRole } from "@/libs/enums";
+import { BrandingRequestStatus, NotificationCategory, UserRole } from "@/libs/enums";
 import type { RequestMetadata } from "@/modules/auth/application/usecases/RegisterPengurusUseCase";
 import type { BrandingRequestRepositoryPort } from "@/modules/branding-requests/domain/interfaces/BrandingRequestRepositoryPort";
 import type {
   BrandingRequestDTO,
   ProcessBrandingRequestInput,
 } from "@/modules/branding-requests/domain/types/BrandingRequestTypes";
+import type { WorkflowNotificationPort } from "@/modules/notifications/application/dispatchers/AutonomousWorkflowNotifier";
 import type { AuditLoggerPort } from "@/security/auditLogger";
 import { type AuthenticatedActor, assertRole } from "@/security/Permissions";
 
@@ -14,6 +15,7 @@ export class ProcessBrandingRequestUseCase {
   constructor(
     private readonly repo: BrandingRequestRepositoryPort,
     private readonly auditLogger: AuditLoggerPort,
+    private readonly workflowNotifier?: WorkflowNotificationPort,
   ) {}
 
   async execute(
@@ -45,6 +47,35 @@ export class ProcessBrandingRequestUseCase {
       userAgent: meta.userAgent,
       metadata: { status: saved.status },
     });
+
+    if (this.workflowNotifier) {
+      const brandingStatus =
+        saved.status === "SELESAI"
+          ? BrandingRequestStatus.SELESAI
+          : saved.status === "DIPROSES"
+            ? BrandingRequestStatus.DIPROSES
+            : BrandingRequestStatus.DITOLAK;
+
+      const payload = {
+        actor: {
+          userId: roleCheck.value.userId,
+          role: roleCheck.value.role,
+        },
+        category: NotificationCategory.BRANDING,
+        mosqueId: saved.mosqueId,
+        mosqueName: saved.mosqueName,
+        brandingStatus,
+        targetRoles: [UserRole.PENGURUS_MASJID],
+        targetUserIds: [saved.requestedById],
+        notes: saved.adminNotes ?? undefined,
+      };
+
+      if (saved.status === "DITOLAK") {
+        await this.workflowNotifier.notifyRejection(payload);
+      } else {
+        await this.workflowNotifier.notifyApproval(payload);
+      }
+    }
 
     return ok(saved);
   }

@@ -114,6 +114,7 @@ describe("notifications _factory", () => {
         expect(MockNotificationService).toHaveBeenCalledWith(
             mockRepositoryInstance,
             mockSelfHostedGatewayInstance,
+            { delayMs: 1_500 },
         );
         expect(service).toBe(mockServiceInstance);
     });

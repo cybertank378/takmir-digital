@@ -326,10 +326,10 @@ describe("NotificationRepository", () => {
         // Assert
         expect(mockPrisma.user.findMany).toHaveBeenCalledWith({
             where: {
-                role: { in: [UserRole.PENGURUS_MASJID, UserRole.ADMIN_LTMNU] },
+                status: "AKTIF",
                 OR: [
-                    { mosqueId: "mosque-123" },
-                    { role: { in: ["SUPER_ADMIN", "ADMIN_LTMNU"] } },
+                    { role: { in: [UserRole.ADMIN_LTMNU] } },
+                    { role: UserRole.PENGURUS_MASJID, mosqueId: "mosque-123" },
                 ],
             },
             select: {
@@ -341,6 +341,17 @@ describe("NotificationRepository", () => {
         });
         expect(recipients).toHaveLength(2);
         expect(recipients[0]?.name).toBe("Ust. Fauzi");
+    });
+
+    it("tidak mengirim ke PENGURUS_MASJID jika mosqueId tidak disediakan pada findRecipientsByRoles()", async () => {
+        const repository = new NotificationRepository();
+
+        const recipients = await repository.findRecipientsByRoles({
+            roles: [UserRole.PENGURUS_MASJID],
+        });
+
+        expect(mockPrisma.user.findMany).not.toHaveBeenCalled();
+        expect(recipients).toEqual([]);
     });
 
     it("mencari penerima spesifik berdasarkan daftar userIds yang telah dideduplikasi via findRecipientsByIds()", async () => {

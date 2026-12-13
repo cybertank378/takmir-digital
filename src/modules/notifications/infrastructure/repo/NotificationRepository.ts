@@ -248,17 +248,32 @@ export class NotificationRepository implements NotificationRepositoryPort {
         readonly roles: readonly UserRole[];
         readonly mosqueId?: string;
     }): Promise<readonly NotificationRecipientRecord[]> {
+        const adminRoles = params.roles.filter(
+            (role) => role === "SUPER_ADMIN" || role === "ADMIN_LTMNU",
+        );
+        const includesManagerRole = params.roles.includes("PENGURUS_MASJID");
+
+        const roleConditions: Prisma.UserWhereInput[] = [];
+        if (adminRoles.length > 0) {
+            roleConditions.push({ role: { in: adminRoles } });
+        }
+        // Pengurus masjid hanya boleh ditarget jika mosqueId spesifik tersedia
+        // untuk mencegah broadcast massal ke seluruh masjid.
+        if (includesManagerRole && params.mosqueId) {
+            roleConditions.push({
+                role: "PENGURUS_MASJID",
+                mosqueId: params.mosqueId,
+            });
+        }
+
+        if (roleConditions.length === 0) {
+            return [];
+        }
+
         const users = await prisma.user.findMany({
             where: {
-                role: { in: [...params.roles] },
-                ...(params.mosqueId
-                    ? {
-                          OR: [
-                              { mosqueId: params.mosqueId },
-                              { role: { in: ["SUPER_ADMIN", "ADMIN_LTMNU"] } },
-                          ],
-                      }
-                    : {}),
+                status: "AKTIF",
+                OR: roleConditions,
             },
             select: {
                 id: true,

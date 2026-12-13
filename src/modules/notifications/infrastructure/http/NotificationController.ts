@@ -16,6 +16,7 @@ import {
     sendWorkflowStatusBlastBodySchema,
     updateNotificationSchema,
 } from "@/modules/notifications/infrastructure/validators/notification.validator";
+import { isAllowedMutationOrigin } from "@/security/csrfOriginCheck";
 
 export interface NotificationActorContext {
     readonly userId: string;
@@ -117,6 +118,12 @@ export class NotificationController {
     }
 
     async handleCreate(request: NextRequest): Promise<NextResponse> {
+        if (!isAllowedMutationOrigin(request)) {
+            return mapErrorResponse({
+                code: "FORBIDDEN",
+                message: "Origin tidak diizinkan.",
+            });
+        }
         const auth = await resolveNotificationActor(request);
         if (!auth.ok) return auth.response;
 
@@ -152,6 +159,12 @@ export class NotificationController {
     }
 
     async handleMarkAllAsRead(request: NextRequest): Promise<NextResponse> {
+        if (!isAllowedMutationOrigin(request)) {
+            return mapErrorResponse({
+                code: "FORBIDDEN",
+                message: "Origin tidak diizinkan.",
+            });
+        }
         const auth = await resolveNotificationActor(request);
         if (!auth.ok) return auth.response;
 
@@ -189,6 +202,12 @@ export class NotificationController {
     }
 
     async handleUpdate(id: string, request: NextRequest): Promise<NextResponse> {
+        if (!isAllowedMutationOrigin(request)) {
+            return mapErrorResponse({
+                code: "FORBIDDEN",
+                message: "Origin tidak diizinkan.",
+            });
+        }
         const auth = await resolveNotificationActor(request);
         if (!auth.ok) return auth.response;
 
@@ -231,6 +250,12 @@ export class NotificationController {
     }
 
     async handleDelete(id: string, request: NextRequest): Promise<NextResponse> {
+        if (!isAllowedMutationOrigin(request)) {
+            return mapErrorResponse({
+                code: "FORBIDDEN",
+                message: "Origin tidak diizinkan.",
+            });
+        }
         const auth = await resolveNotificationActor(request);
         if (!auth.ok) return auth.response;
 
@@ -256,6 +281,12 @@ export class NotificationController {
     }
 
     async handleRestore(id: string, request: NextRequest): Promise<NextResponse> {
+        if (!isAllowedMutationOrigin(request)) {
+            return mapErrorResponse({
+                code: "FORBIDDEN",
+                message: "Origin tidak diizinkan.",
+            });
+        }
         const auth = await resolveNotificationActor(request);
         if (!auth.ok) return auth.response;
 
@@ -281,6 +312,12 @@ export class NotificationController {
     }
 
     async handleSendWorkflowBlast(request: NextRequest): Promise<NextResponse> {
+        if (!isAllowedMutationOrigin(request)) {
+            return mapErrorResponse({
+                code: "FORBIDDEN",
+                message: "Origin tidak diizinkan.",
+            });
+        }
         const auth = await resolveNotificationActor(request);
         if (!auth.ok) return auth.response;
 

@@ -1,5 +1,7 @@
 import { err, ok, type Result } from "@/core/base/Result";
 import { DomainError } from "@/core/errors/DomainError";
+import { NotificationCategory, PublicationStatus, UserRole } from "@/libs/enums";
+import type { WorkflowNotificationPort } from "@/modules/notifications/application/dispatchers/AutonomousWorkflowNotifier";
 import type { ReviewPublicationRequestDTO } from "@/modules/publication/domain/dto/PublicationRequestDTO";
 import type { PublicationResponseDTO } from "@/modules/publication/domain/dto/PublicationResponseDTO";
 import { PublicationEntity } from "@/modules/publication/domain/entities/PublicationEntity";
@@ -9,7 +11,10 @@ import { assertCanReviewPublication } from "@/modules/publication/domain/policie
 import type { PublicationActor } from "@/modules/publication/domain/types/PublicationMetadata";
 
 export class ReviewPublicationUseCase {
-    constructor(private readonly repository: PublicationRepositoryPort) { }
+    constructor(
+        private readonly repository: PublicationRepositoryPort,
+        private readonly workflowNotifier?: WorkflowNotificationPort,
+    ) { }
 
     async execute(
         actor: PublicationActor,
@@ -48,6 +53,32 @@ export class ReviewPublicationUseCase {
             reviewedAt: new Date(),
             reviewNotes: dto.reviewNotes?.trim() || null,
         });
+
+        if (this.workflowNotifier) {
+            const payload = {
+                actor: {
+                    userId: actor.userId,
+                    role: actor.role,
+                },
+                category: NotificationCategory.PUBLICATION,
+                mosqueId: updated.mosqueId,
+                mosqueName: updated.mosqueName,
+                ltmnuCode: updated.mosqueLtmnuCode,
+                publicationStatus:
+                    dto.decision === "DISETUJUI"
+                        ? PublicationStatus.DISETUJUI
+                        : PublicationStatus.DITOLAK,
+                targetRoles: [UserRole.PENGURUS_MASJID],
+                targetUserIds: [updated.submittedById],
+                notes: updated.reviewNotes ?? undefined,
+            };
+
+            if (dto.decision === "DISETUJUI") {
+                await this.workflowNotifier.notifyApproval(payload);
+            } else {
+                await this.workflowNotifier.notifyRejection(payload);
+            }
+        }
 
         return ok(mapPublicationToDTO(updated));
     }

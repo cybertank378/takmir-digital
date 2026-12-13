@@ -89,6 +89,7 @@ export class RequestMosquePublicationUseCase {
         mosqueName: mosque.name,
         ltmnuCode: mosque.ltmnuCode,
         publicationStatus: PublicationStatus.MENUNGGU_PERSETUJUAN,
+        targetRoles: [UserRole.SUPER_ADMIN],
         notes: publicationNotes,
       });
     }

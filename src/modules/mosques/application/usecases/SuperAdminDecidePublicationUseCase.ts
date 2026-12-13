@@ -76,6 +76,8 @@ export class SuperAdminDecidePublicationUseCase {
           },
           category: NotificationCategory.PUBLICATION,
           mosqueId: mosque.id,
+          mosqueName: mosque.name,
+          ltmnuCode: mosque.ltmnuCode,
           publicationStatus: PublicationStatus.DISETUJUI,
           notes: trimmedNotes,
         });
@@ -87,6 +89,8 @@ export class SuperAdminDecidePublicationUseCase {
           },
           category: NotificationCategory.PUBLICATION,
           mosqueId: mosque.id,
+          mosqueName: mosque.name,
+          ltmnuCode: mosque.ltmnuCode,
           publicationStatus: PublicationStatus.DITOLAK,
           notes: trimmedNotes,
         });

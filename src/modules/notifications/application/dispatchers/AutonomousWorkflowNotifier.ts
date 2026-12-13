@@ -68,28 +68,40 @@ export class AutonomousWorkflowNotifier implements WorkflowNotificationPort {
             ? payload.targetRoles
             : (payload.targetRoles ?? defaultRoles);
 
-        const result = await this.notificationService.sendWorkflowStatusBlast({
-            actorId: payload.actor.userId,
-            actorRole: payload.actor.role,
-            category: payload.category,
-            channel: NotificationChannel.BOTH,
-            mosqueId: payload.mosqueId,
-            mosqueName: payload.mosqueName,
-            ltmnuCode: payload.ltmnuCode,
-            verificationStatus: payload.verificationStatus,
-            publicationStatus: payload.publicationStatus,
-            accountStatus: payload.accountStatus,
-            brandingStatus: payload.brandingStatus,
-            targetRoles: resolvedTargetRoles,
-            targetUserIds: payload.targetUserIds,
-            notes: payload.notes,
-            isSystemDispatch: true,
-        });
+        try {
+            const result = await this.notificationService.sendWorkflowStatusBlast({
+                actorId: payload.actor.userId,
+                actorRole: payload.actor.role,
+                category: payload.category,
+                channel: NotificationChannel.BOTH,
+                mosqueId: payload.mosqueId,
+                mosqueName: payload.mosqueName,
+                ltmnuCode: payload.ltmnuCode,
+                verificationStatus: payload.verificationStatus,
+                publicationStatus: payload.publicationStatus,
+                accountStatus: payload.accountStatus,
+                brandingStatus: payload.brandingStatus,
+                targetRoles: resolvedTargetRoles,
+                targetUserIds: payload.targetUserIds,
+                notes: payload.notes,
+                isSystemDispatch: true,
+            });
 
-        if (!result.ok) {
+            if (!result.ok) {
+                console.error(
+                    `[AutonomousWorkflowNotifier] Gagal memicu notifikasi ${payload.category} (mosqueId=${payload.mosqueId ?? "-"}):`,
+                    result.error,
+                );
+            } else if (result.value.waFailedCount > 0) {
+                console.warn(
+                    `[AutonomousWorkflowNotifier] ${result.value.waFailedCount}/${result.value.totalRecipients} pengiriman WhatsApp gagal untuk ${payload.category} (${result.value.stateCode}, mosqueId=${payload.mosqueId ?? "-"}).`,
+                );
+            }
+        } catch (error: unknown) {
+            // Fault tolerance: kegagalan notifikasi/WAHA tidak boleh menggagalkan transaksi utama.
             console.error(
-                `[AutonomousWorkflowNotifier] Gagal memicu notifikasi ${payload.category}:`,
-                result.error,
+                `[AutonomousWorkflowNotifier] Exception saat memicu notifikasi ${payload.category} (mosqueId=${payload.mosqueId ?? "-"}):`,
+                error,
             );
         }
     }
