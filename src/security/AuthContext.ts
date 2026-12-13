@@ -38,5 +38,6 @@ export async function getAuthenticatedActor(): Promise<AuthenticatedActor | null
     sessionVersion: user.sessionVersion,
     name: user.name,
     email: user.email,
+    avatar: user.avatar,
   };
 }

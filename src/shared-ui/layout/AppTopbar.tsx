@@ -43,33 +43,17 @@ function resolveAvatarUrl(
     return null;
   }
 
-  const publicBaseUrl =
-    process.env.NEXT_PUBLIC_STORAGE_PUBLIC_URL?.trim().replace(/\/+$/, "") ||
-    process.env.NEXT_PUBLIC_R2_PUBLIC_URL?.trim().replace(/\/+$/, "") ||
-    "";
-
-  let baseSrc = trimmed;
-  if (!/^https?:\/\//i.test(trimmed) && !trimmed.startsWith("/")) {
-    const cleanKey = trimmed.replace(/^\/+/, "");
-    baseSrc = publicBaseUrl
-      ? `${publicBaseUrl}/${cleanKey}`
-      : "/api/profile/me/avatar";
-  }
-
-  if (version === undefined || version === null) {
-    return baseSrc;
-  }
-
   const versionValue =
-    version instanceof Date ? version.toISOString() : String(version).trim();
-  if (!versionValue) {
-    return baseSrc;
+    version instanceof Date ? version.toISOString() : String(version ?? "").trim();
+  const encodedVersion = encodeURIComponent(versionValue ? `${trimmed}-${versionValue}` : trimmed);
+
+  if (/^https?:\/\//i.test(trimmed) || trimmed.startsWith("/")) {
+    return trimmed.includes("?")
+      ? `${trimmed}&v=${encodedVersion}`
+      : `${trimmed}?v=${encodedVersion}`;
   }
 
-  const encodedVersion = encodeURIComponent(versionValue);
-  return baseSrc.includes("?")
-    ? `${baseSrc}&v=${encodedVersion}`
-    : `${baseSrc}?v=${encodedVersion}`;
+  return `/api/profile/me/avatar?v=${encodedVersion}`;
 }
 
 function resolvePageHeader(pathname: string): PageHeaderMeta {
@@ -238,14 +222,13 @@ export default function AppTopbar({
   const resolvedProfileAvatar = useMemo(
     () =>
       resolveAvatarUrl(
-        profileData?.avatar,
+        profileData !== null ? profileData.avatar : avatarSrc,
         `${profileData?.updatedAt ?? ""}-${avatarVersion}`,
       ),
-    [profileData?.avatar, profileData?.updatedAt, avatarVersion],
+    [profileData, avatarSrc, avatarVersion],
   );
 
-  const normalizedAvatarSrc =
-    profileData !== null ? resolvedProfileAvatar : avatarSrc?.trim() || null;
+  const normalizedAvatarSrc = resolvedProfileAvatar;
 
   const handleSearchChange = (value: string) => {
     setSearchValue(value);
@@ -346,13 +329,13 @@ export default function AppTopbar({
               onClick={handleToggleDropdown}
               aria-label="Menu Profil Pengguna"
               aria-expanded={isOpen}
-              className="overflow-hidden border border-emerald-700/20 shadow-xs transition-transform hover:scale-105"
+              className="h-10 w-10 overflow-hidden border border-emerald-700/20 !p-0 shadow-xs transition-transform hover:scale-105"
               leftIcon={
                 <Avatar
                   name={displayName}
                   image={normalizedAvatarSrc}
                   size="md"
-                  className="h-full w-full border-0 bg-emerald-600 text-white"
+                  className="border-0 bg-emerald-600 text-white"
                 />
               }
             />

@@ -8,6 +8,7 @@ import {
   Layers,
   MapPin,
 } from "lucide-react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { APP_ROUTES } from "@/libs/Constants";
@@ -18,6 +19,7 @@ import {
   buildDashboardTrackingSteps,
   canRequestPublication,
   canSubmitVerification,
+  formatActivityActionLabel,
   formatVerificationStatus,
   isWaitingPublicationApproval,
 } from "@/sections/dashboard/utils/pengurusDashboardHelpers";
@@ -60,6 +62,7 @@ export function PengurusMasjidDashboard({ dashboard }: PengurusMasjidDashboardPr
   const mosquesApi = useMosquesApi();
   const router = useRouter();
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
+  const [avatarFailed, setAvatarFailed] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<{
     readonly ok: boolean;
@@ -153,8 +156,20 @@ export function PengurusMasjidDashboard({ dashboard }: PengurusMasjidDashboardPr
       <section className="rounded-2xl border border-[#dce6e7] bg-white p-5 shadow-xs">
         <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex min-w-0 items-start gap-4">
-            <div className="grid h-24 w-24 shrink-0 place-items-center rounded-2xl bg-[#e4f8eb] text-[#064d36]">
-              <MasjidIcon className="h-10 w-10" strokeWidth={1.75} aria-hidden="true" />
+            <div className="grid h-24 w-24 shrink-0 place-items-center overflow-hidden rounded-2xl border border-[#dce6e7] bg-[#e4f8eb] text-[#064d36]">
+              {dashboard.avatarUrl && !avatarFailed ? (
+                <Image
+                  src={dashboard.avatarUrl}
+                  alt={dashboard.mosqueName}
+                  width={96}
+                  height={96}
+                  unoptimized
+                  className="h-full w-full object-cover"
+                  onError={() => setAvatarFailed(true)}
+                />
+              ) : (
+                <MasjidIcon className="h-10 w-10" strokeWidth={1.75} aria-hidden="true" />
+              )}
             </div>
             <div className="min-w-0 flex-1 space-y-2">
               <h2 className="truncate text-xl font-bold text-[#0c1717]">{dashboard.mosqueName}</h2>
@@ -324,7 +339,9 @@ export function PengurusMasjidDashboard({ dashboard }: PengurusMasjidDashboardPr
                   key={`${act.id}-${act.createdAt}`}
                   className="flex items-center justify-between gap-3 py-2.5"
                 >
-                  <span className="font-medium text-[#172b24]">{act.action}</span>
+                  <span className="font-medium text-[#172b24]">
+                    {formatActivityActionLabel(act.action)}
+                  </span>
                   <span className="tabular-nums shrink-0 text-xs text-[#64748b]">
                     {new Date(act.createdAt).toLocaleString("id-ID")}
                   </span>

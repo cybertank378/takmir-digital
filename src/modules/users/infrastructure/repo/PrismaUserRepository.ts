@@ -56,6 +56,7 @@ export class PrismaUserRepository implements UserRepositoryPort {
     readonly id: string;
     readonly name: string;
     readonly email: string;
+    readonly avatar: string | null;
     readonly role: UserRole;
     readonly status: AccountStatus;
     readonly mosqueId: string | null;
@@ -67,6 +68,7 @@ export class PrismaUserRepository implements UserRepositoryPort {
         id: true,
         name: true,
         email: true,
+        avatar: true,
         role: true,
         status: true,
         mosqueId: true,

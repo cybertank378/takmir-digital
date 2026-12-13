@@ -91,6 +91,7 @@ export interface MosqueProfileDTO {
 export interface PengurusDashboardDTO {
   readonly mosqueId: string;
   readonly mosqueName: string;
+  readonly avatarUrl?: string | null;
   readonly ltmnuCode: string;
   readonly simasNumber: string | null;
   readonly districtName: string;

@@ -77,10 +77,10 @@ export const Avatar: FC<AvatarProps> = ({ name, image, size = "md", className = 
         <Image
           src={safeImage}
           alt={altText}
-          fill
+          width={80}
+          height={80}
           unoptimized
-          sizes="100%"
-          className="object-cover"
+          className="h-full w-full object-cover"
           onError={() => setFailedImageSrc(safeImage)}
         />
       ) : (

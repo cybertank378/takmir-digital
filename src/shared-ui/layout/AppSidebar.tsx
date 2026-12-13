@@ -46,30 +46,17 @@ function resolveAvatarUrl(
     return null;
   }
 
-  const publicBaseUrl =
-    process.env.NEXT_PUBLIC_STORAGE_PUBLIC_URL?.trim().replace(/\/+$/, "") ||
-    process.env.NEXT_PUBLIC_R2_PUBLIC_URL?.trim().replace(/\/+$/, "") ||
-    "";
+  const versionValue =
+    version instanceof Date ? version.toISOString() : String(version ?? "").trim();
+  const encodedVersion = encodeURIComponent(versionValue ? `${trimmed}-${versionValue}` : trimmed);
 
-  let baseSrc = trimmed;
-  if (!/^https?:\/\//i.test(trimmed) && !trimmed.startsWith("/")) {
-    const cleanKey = trimmed.replace(/^\/+/, "");
-    baseSrc = publicBaseUrl ? `${publicBaseUrl}/${cleanKey}` : "/api/profile/me/avatar";
+  if (/^https?:\/\//i.test(trimmed) || trimmed.startsWith("/")) {
+    return trimmed.includes("?")
+      ? `${trimmed}&v=${encodedVersion}`
+      : `${trimmed}?v=${encodedVersion}`;
   }
 
-  if (version === undefined || version === null) {
-    return baseSrc;
-  }
-
-  const versionValue = version instanceof Date ? version.toISOString() : String(version).trim();
-  if (!versionValue) {
-    return baseSrc;
-  }
-
-  const encodedVersion = encodeURIComponent(versionValue);
-  return baseSrc.includes("?")
-    ? `${baseSrc}&v=${encodedVersion}`
-    : `${baseSrc}?v=${encodedVersion}`;
+  return `/api/profile/me/avatar?v=${encodedVersion}`;
 }
 
 export default function AppSidebar({

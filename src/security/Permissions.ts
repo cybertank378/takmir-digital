@@ -14,6 +14,7 @@ export interface AuthenticatedActor {
   readonly sessionVersion: number;
   readonly name: string;
   readonly email: string;
+  readonly avatar?: string | null;
 }
 
 export function assertAuthenticated(
