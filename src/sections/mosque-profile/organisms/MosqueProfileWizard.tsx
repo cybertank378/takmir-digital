@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import type {
   DomainDocumentCategory,
   MosqueDocumentDTO,
@@ -19,8 +19,8 @@ import type {
   WizardStep,
 } from "@/sections/mosque-profile/types";
 import { Badge } from "@/shared-ui/components/Badge";
-import { Button } from "@/shared-ui/components/Button";
 import { Card } from "@/shared-ui/components/Card";
+import Tabs, { type TabItem } from "@/shared-ui/components/Tabs";
 
 export type { ReferenceGroups };
 
@@ -119,8 +119,17 @@ export function MosqueProfileWizard({
     }
   };
 
+  const wizardTabItems: readonly TabItem<string>[] = useMemo(
+    () => WIZARD_TABS.map((tab) => ({ value: String(tab.step), label: tab.label })),
+    [],
+  );
+
+  const handleSelectStepTab = (nextStep: string) => {
+    setActiveStep(Number(nextStep) as WizardStep);
+  };
+
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex min-w-0 max-w-full flex-col gap-6">
       <Card
         title={`Profil Masjid: ${profile.name}`}
         subtitle={`Kode LTMNU: ${profile.ltmnuCode} • Versi ${profile.version}`}
@@ -133,27 +142,13 @@ export function MosqueProfileWizard({
       </Card>
 
       {/* Tab Navigasi 5 Tahap */}
-      <nav
-        aria-label="Tahapan Profil Masjid"
-        className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-5"
-      >
-        {WIZARD_TABS.map((tab) => {
-          const isActive = tab.step === activeStep;
-          return (
-            <Button
-              key={tab.step}
-              type="button"
-              size="sm"
-              variant={isActive ? "filled" : "outline"}
-              color={isActive ? "primary" : "secondary"}
-              onClick={() => setActiveStep(tab.step)}
-              className="justify-start"
-            >
-              {tab.label}
-            </Button>
-          );
-        })}
-      </nav>
+      <Tabs
+        items={wizardTabItems}
+        value={String(activeStep)}
+        onChange={handleSelectStepTab}
+        variant="soft"
+        ariaLabel="Tahapan Profil Masjid"
+      />
 
       {feedback ? (
         <div

@@ -2,6 +2,7 @@
 
 import { ArrowRight, FileText } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { APP_ROUTES } from "@/libs/Constants";
 import { AccountStatus } from "@/libs/enums";
 import type { AdminDashboardStatsDTO } from "@/modules/dashboard/domain/types/AdminDashboardTypes";
 import {
@@ -67,7 +68,7 @@ export function AdminLTMNURecentRegistrationsCard({
     const router = useRouter();
 
     const handleViewAll = () => {
-        router.push("/dashboard/verifications");
+        router.push(APP_ROUTES.DASHBOARD_VERIFICATIONS);
     };
 
     return (

@@ -1,8 +1,9 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
+import { APP_ROUTES } from "@/libs/Constants";
 import type { PublicMosqueProfileResponseDTO } from "@/modules/portal/domain/dto/PublicMosqueProfileResponseDTO";
 import { usePortalApi } from "@/modules/portal/presentation/hooks/usePortalApi";
 import {
@@ -23,7 +24,12 @@ export function PublicProfileView({
     ltmnuCode,
     initialProfile = null,
 }: PublicProfileViewProps) {
+    const router = useRouter();
     const { loading, error, getMosqueProfile } = usePortalApi();
+
+    const handleNavigateHome = () => {
+        router.push(APP_ROUTES.HOME);
+    };
     const [profile, setProfile] = useState<PublicMosqueProfileResponseDTO | null>(
         initialProfile,
     );
@@ -94,7 +100,12 @@ export function PublicProfileView({
         <div className="min-h-screen bg-slate-50 pb-16">
             <header className="border-b border-emerald-900/10 bg-emerald-900 text-white">
                 <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
-                    <Link href="/" className="flex items-center gap-2.5">
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        onClick={handleNavigateHome}
+                        className="h-auto gap-2.5 p-0 text-left text-white hover:bg-transparent hover:text-white"
+                    >
                         <Image
                             src="/icon_nu.svg"
                             alt="LTMNU"
@@ -104,18 +115,21 @@ export function PublicProfileView({
                         />
                         <div className="leading-tight">
                             <p className="text-sm font-bold tracking-wide">TAKMIR DIGITAL</p>
-                            <p className="text-[11px] text-emerald-200">
+                            <p className="text-[11px] font-normal text-emerald-200">
                                 Profil Resmi Masjid & Musholla LTMNU
                             </p>
                         </div>
-                    </Link>
+                    </Button>
 
-                    <Link
-                        href="/"
-                        className="rounded-lg border border-emerald-700 bg-emerald-800/60 px-3 py-1.5 text-xs font-semibold text-emerald-50 transition hover:bg-emerald-800"
+                    <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={handleNavigateHome}
+                        className="border-emerald-700 bg-emerald-800/60 text-xs font-semibold text-emerald-50 hover:bg-emerald-800 hover:text-white"
                     >
                         Direktori Masjid
-                    </Link>
+                    </Button>
                 </div>
             </header>
 

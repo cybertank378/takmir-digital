@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { type FC, useEffect, useState } from "react";
+import { type FC, useState } from "react";
 
 export type AvatarSize = "sm" | "md" | "lg" | "xl";
 
@@ -52,18 +52,14 @@ function getInitials(rawName: unknown): string {
 }
 
 export const Avatar: FC<AvatarProps> = ({ name, image, size = "md", className = "" }) => {
-  const [imageFailed, setImageFailed] = useState(false);
+  const [failedImageSrc, setFailedImageSrc] = useState<string | null>(null);
 
   const safeName = toSafeText(name);
   const trimmedName = safeName.replace(/^\s+|\s+$/g, "");
   const safeImage = toSafeText(image).replace(/^\s+|\s+$/g, "");
 
-  useEffect(() => {
-    setImageFailed(false);
-  }, [safeImage]);
-
   const initials = getInitials(trimmedName);
-  const hasImage = safeImage.length > 0 && !imageFailed;
+  const hasImage = safeImage.length > 0 && failedImageSrc !== safeImage;
   const altText = trimmedName.length > 0 ? trimmedName : "Avatar";
 
   return (
@@ -82,9 +78,10 @@ export const Avatar: FC<AvatarProps> = ({ name, image, size = "md", className = 
           src={safeImage}
           alt={altText}
           fill
+          unoptimized
           sizes="100%"
           className="object-cover"
-          onError={() => setImageFailed(true)}
+          onError={() => setFailedImageSrc(safeImage)}
         />
       ) : (
         <span>{initials}</span>

@@ -1,5 +1,4 @@
 import { createFileStorageService } from "@/core/utils/createFileStorageService";
-import { prisma } from "@/libs/prisma";
 import { ProfileService } from "@/modules/profile/application/services/ProfileService";
 import type { ActorContext } from "@/modules/profile/domain/policies/ProfileAuthorizationPolicy";
 import {
@@ -26,7 +25,7 @@ const defaultResolveActor: SessionActorResolver = async (
 export function createProfileController(
     resolveActor: SessionActorResolver = defaultResolveActor,
 ): ProfileController {
-    const repository = new ProfileRepository(prisma);
+    const repository = new ProfileRepository();
     const storage = createFileStorageService();
     const service = new ProfileService(repository, storage);
     return new ProfileController(service, resolveActor);

@@ -1,9 +1,7 @@
 "use client";
-
-import Link from "next/link";
 import { useMemo } from "react";
 import type { PublicMosqueProfileResponseDTO } from "@/modules/portal/domain/dto/PublicMosqueProfileResponseDTO";
-import { InfoRow } from "@/sections/public-profile/atomic/InfoRow";
+import { InfoRow } from "@/sections/public-profile/atoms/InfoRow";
 import type { PublicProfileTab } from "@/sections/public-profile/molecules/ProfileTabNav";
 
 interface PublicProfileTabsContentProps {
@@ -282,7 +280,7 @@ export function PublicProfileTabsContent({
                             <div className="mt-2.5 flex flex-wrap gap-2">
                                 {profile.contact.socialMediaAccounts.map((acc) =>
                                     isSafeHttpUrl(acc.handleOrUrl) ? (
-                                        <Link
+                                        <a
                                             key={acc.id}
                                             href={acc.handleOrUrl}
                                             target="_blank"
@@ -293,7 +291,7 @@ export function PublicProfileTabsContent({
                                                 {acc.platform}:
                                             </strong>{" "}
                                             {acc.handleOrUrl}
-                                        </Link>
+                                        </a>
                                     ) : (
                                         <span
                                             key={acc.id}

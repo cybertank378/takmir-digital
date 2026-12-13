@@ -181,6 +181,7 @@ model User {
   email           String        @unique @db.VarChar(255)
   username        String        @unique @db.VarChar(50)
   phone           String?       @db.VarChar(32)
+  avatar          String?       @db.VarChar(512)
   passwordHash    String        @map("password_hash") @db.Text
   role            UserRole      @default(PENGURUS_MASJID)
   status          AccountStatus @default(MENUNGGU_VERIFIKASI_EMAIL)

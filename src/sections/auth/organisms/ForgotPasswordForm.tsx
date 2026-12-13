@@ -1,8 +1,9 @@
 "use client";
 
 import { Mail } from "lucide-react";
-import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
+import { APP_ROUTES } from "@/libs/Constants";
 import { useAuthApi } from "@/modules/auth/presentation/hooks/useAuthApi";
 import { AuthShellCard } from "@/sections/auth/organisms/AuthShellCard";
 import Button from "@/shared-ui/components/Button";
@@ -10,6 +11,11 @@ import TextField from "@/shared-ui/components/TextField";
 
 export function ForgotPasswordForm() {
   const authApi = useAuthApi();
+  const router = useRouter();
+
+  const handleNavigateResetPassword = () => {
+    router.push(APP_ROUTES.resetPasswordWithEmail(email));
+  };
   const [email, setEmail] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -55,12 +61,16 @@ export function ForgotPasswordForm() {
         {successMessage ? (
           <div className="rounded-lg border border-[#16734f]/30 bg-[#eaf5ef] px-4 py-3 text-sm text-[#16734f]">
             <p>{successMessage}</p>
-            <Link
-              href={`/reset-password?email=${encodeURIComponent(email)}`}
-              className="mt-2 inline-block font-semibold underline"
+            <Button
+              type="button"
+              variant="text"
+              color="primary"
+              size="sm"
+              onClick={handleNavigateResetPassword}
+              className="mt-2 px-0 font-semibold underline"
             >
               Lanjut ke Halaman Reset Password →
-            </Link>
+            </Button>
           </div>
         ) : null}
 

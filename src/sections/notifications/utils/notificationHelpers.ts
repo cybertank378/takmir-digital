@@ -1,3 +1,4 @@
+import { APP_ROUTES } from "@/libs/Constants";
 import { NotificationCategory, UserRole } from "@/libs/enums";
 import type { NotificationResponseDTO } from "@/modules/notifications/domain/dto/NotificationResponseDTO";
 import type { DomainUserRole } from "@/modules/users/domain/types/UserTypes";
@@ -48,42 +49,42 @@ export function resolveNotificationTargetHref(
     role: DomainUserRole,
 ): string {
     const explicitActionUrl = notification.metadata?.actionUrl?.trim();
-    if (explicitActionUrl?.startsWith("/dashboard")) {
+    if (explicitActionUrl?.startsWith(APP_ROUTES.DASHBOARD)) {
         return explicitActionUrl;
     }
 
     if (role === UserRole.PENGURUS_MASJID) {
         if (notification.category === NotificationCategory.BRANDING) {
-            return "/dashboard/facilities";
+            return APP_ROUTES.DASHBOARD_FACILITIES;
         }
         if (notification.category === NotificationCategory.ACCOUNT) {
-            return "/dashboard";
+            return APP_ROUTES.DASHBOARD;
         }
-        return "/dashboard/profile";
+        return APP_ROUTES.DASHBOARD_PROFILE;
     }
 
     if (role === UserRole.ADMIN_LTMNU) {
         if (notification.category === NotificationCategory.PUBLICATION) {
-            return "/dashboard/publication-request";
+            return APP_ROUTES.DASHBOARD_PUBLICATION_REQUEST;
         }
         if (notification.category === NotificationCategory.BRANDING) {
             return notification.mosqueId
-                ? `/dashboard/mosques/${notification.mosqueId}`
-                : "/dashboard/mosques";
+                ? APP_ROUTES.dashboardMosqueDetail(notification.mosqueId)
+                : APP_ROUTES.DASHBOARD_MOSQUES;
         }
-        return "/dashboard/verifications";
+        return APP_ROUTES.DASHBOARD_VERIFICATIONS;
     }
 
     if (notification.category === NotificationCategory.ACCOUNT) {
-        return "/dashboard/verifications";
+        return APP_ROUTES.DASHBOARD_VERIFICATIONS;
     }
     if (notification.category === NotificationCategory.PUBLICATION) {
-        return "/dashboard/publications";
+        return APP_ROUTES.DASHBOARD_PUBLICATIONS;
     }
     if (notification.category === NotificationCategory.BRANDING) {
         return notification.mosqueId
-            ? `/dashboard/mosques/${notification.mosqueId}`
-            : "/dashboard/mosques";
+            ? APP_ROUTES.dashboardMosqueDetail(notification.mosqueId)
+            : APP_ROUTES.DASHBOARD_MOSQUES;
     }
-    return "/dashboard/approvals";
+    return APP_ROUTES.DASHBOARD_APPROVALS;
 }

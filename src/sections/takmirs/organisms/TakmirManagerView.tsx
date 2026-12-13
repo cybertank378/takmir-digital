@@ -1,23 +1,21 @@
 "use client";
 
-import { Landmark, Pencil, Plus, Trash2 } from "lucide-react";
+import { Landmark, Plus } from "lucide-react";
 import { type FormEvent, useMemo, useRef, useState } from "react";
-import {
-  type DomainNuOrgType,
-  NU_ORG_CATALOG,
-  type TakmirDTO,
-  type TakmirNuAmanahDTO,
+import type {
+  DomainNuOrgType,
+  TakmirDTO,
+  TakmirNuAmanahDTO,
 } from "@/modules/takmirs/domain/types/TakmirTypes";
 import { useTakmirsApi } from "@/modules/takmirs/presentation/hooks/useTakmirsApi";
+import { AmanahFormCard, type AmanahFormValues } from "@/sections/takmirs/molecules/AmanahFormCard";
+import { AmanahListCard } from "@/sections/takmirs/molecules/AmanahListCard";
+import { TakmirFormCard, type TakmirFormValues } from "@/sections/takmirs/molecules/TakmirFormCard";
+import { TakmirListCard } from "@/sections/takmirs/molecules/TakmirListCard";
 import { Button } from "@/shared-ui/components/Button";
-import Checkbox from "@/shared-ui/components/Checkbox";
-import { Modal } from "@/shared-ui/components/Modal";
-import Radio from "@/shared-ui/components/Radio";
-import { SelectField } from "@/shared-ui/components/SelectField";
-import TextAreaField from "@/shared-ui/components/TextAreaField";
-import TextField from "@/shared-ui/components/TextField";
-
 import { MasjidIcon, PengurusIcon } from "@/shared-ui/components/Icons";
+import { Modal } from "@/shared-ui/components/Modal";
+import Tabs from "@/shared-ui/components/Tabs";
 
 export interface TakmirReferenceLists {
   readonly lastEducation: readonly string[];
@@ -35,52 +33,46 @@ interface TakmirManagerViewProps {
   readonly references: TakmirReferenceLists;
 }
 
-const FALLBACK_EDUCATION = [
-  "SD/MI",
-  "SMP/MTs",
-  "SMA/MA/SMK",
-  "D1/D2/D3",
-  "S1",
-  "S2",
-  "S3",
-  "Lainnya",
-];
-
+const FALLBACK_EDUCATION = ["SD/MI", "SMP/MTs", "SMA/MA/SMK", "D1/D2/D3", "S1", "S2", "S3", "Lainnya"];
 const FALLBACK_ROLES = [
-  "Ketua",
-  "Wakil Ketua",
-  "Sekretaris",
-  "Wakil Sekretaris",
-  "Bendahara",
-  "Wakil Bendahara",
-  "Koordinator Bidang",
-  "Anggota",
-  "Lainnya",
+  "Ketua", "Wakil Ketua", "Sekretaris", "Wakil Sekretaris", "Bendahara",
+  "Wakil Bendahara", "Koordinator Bidang", "Anggota", "Lainnya",
 ];
-
 const FALLBACK_BIDANG = [
-  "Idarah",
-  "Imarah",
-  "Riayah",
-  "Dakwah",
-  "Pendidikan",
-  "Sosial",
-  "Pemberdayaan",
-  "Lainnya",
+  "Idarah", "Imarah", "Riayah", "Dakwah", "Pendidikan", "Sosial", "Pemberdayaan", "Lainnya",
+];
+const FALLBACK_COMPETENCIES = [
+  "Administrasi", "Manajemen organisasi", "Keuangan", "Dakwah", "Pendidikan",
+  "Teknologi informasi", "Desain grafis", "Komunikasi", "Pengelolaan aset", "Pemeliharaan bangunan",
 ];
 
-const FALLBACK_COMPETENCIES = [
-  "Administrasi",
-  "Manajemen organisasi",
-  "Keuangan",
-  "Dakwah",
-  "Pendidikan",
-  "Teknologi informasi",
-  "Desain grafis",
-  "Komunikasi",
-  "Pengelolaan aset",
-  "Pemeliharaan bangunan",
-];
+const EMPTY_TAKMIR_FORM: TakmirFormValues = {
+  fullName: "",
+  gender: "",
+  birthPlace: "",
+  birthDate: "",
+  lastEducation: "",
+  pesantrenEducation: false,
+  pesantrenName: "",
+  phone: "",
+  address: "",
+  primaryRole: "",
+  bidang: [],
+  additionalTasks: "",
+  servicePeriod: "",
+  isActive: true,
+  competencies: [],
+};
+
+const EMPTY_AMANAH_FORM: AmanahFormValues = {
+  selectedTakmirId: "",
+  orgType: "",
+  orgName: "",
+  orgLevel: "",
+  position: "",
+  servicePeriod: "",
+  notes: "",
+};
 
 function toggleItem(list: readonly string[], item: string): string[] {
   return list.includes(item) ? list.filter((x) => x !== item) : [...list, item];
@@ -88,19 +80,8 @@ function toggleItem(list: readonly string[], item: string): string[] {
 
 function toDateInputValue(value: Date | string | null | undefined): string {
   if (!value) return "";
-  if (value instanceof Date) {
-    return Number.isNaN(value.getTime()) ? "" : value.toISOString().slice(0, 10);
-  }
-  if (typeof value === "string") {
-    return value.slice(0, 10);
-  }
-  return "";
-}
-
-function formatOrgTypeBadge(type: DomainNuOrgType): string {
-  if (type === "NU") return "NU";
-  if (type === "BANOM") return "Banom";
-  return "Lembaga";
+  if (value instanceof Date) return Number.isNaN(value.getTime()) ? "" : value.toISOString().slice(0, 10);
+  return typeof value === "string" ? value.slice(0, 10) : "";
 }
 
 export function TakmirManagerView({
@@ -117,10 +98,13 @@ export function TakmirManagerView({
   const [activeTab, setActiveTab] = useState<"takmirs" | "amanah">("takmirs");
   const [takmirs, setTakmirs] = useState<readonly TakmirDTO[]>(initialTakmirs);
   const [amanahs, setAmanahs] = useState<readonly TakmirNuAmanahDTO[]>(initialAmanahs);
-  const [feedback, setFeedback] = useState<{
-    readonly ok: boolean;
-    readonly text: string;
-  } | null>(null);
+  const [feedback, setFeedback] = useState<{ readonly ok: boolean; readonly text: string } | null>(null);
+  const [editingTakmir, setEditingTakmir] = useState<TakmirDTO | null>(null);
+  const [takmirForm, setTakmirForm] = useState<TakmirFormValues>(EMPTY_TAKMIR_FORM);
+  const [amanahForm, setAmanahForm] = useState<AmanahFormValues>(EMPTY_AMANAH_FORM);
+  const [isSaving, setIsSaving] = useState(false);
+  const [deletingTakmir, setDeletingTakmir] = useState<TakmirDTO | null>(null);
+  const [deletingAmanah, setDeletingAmanah] = useState<TakmirNuAmanahDTO | null>(null);
 
   const educationOptions = useMemo(
     () => (references.lastEducation.length > 0 ? references.lastEducation : FALLBACK_EDUCATION),
@@ -139,55 +123,9 @@ export function TakmirManagerView({
     [references.competencies],
   );
 
-  // Inline Takmir Form State
-  const [editingTakmir, setEditingTakmir] = useState<TakmirDTO | null>(null);
-  const [fullName, setFullName] = useState("");
-  const [gender, setGender] = useState("");
-  const [birthPlace, setBirthPlace] = useState("");
-  const [birthDate, setBirthDate] = useState("");
-  const [lastEducation, setLastEducation] = useState("");
-  const [pesantrenEducation, setPesantrenEducation] = useState(false);
-  const [pesantrenName, setPesantrenName] = useState("");
-  const [phone, setPhone] = useState("");
-  const [address, setAddress] = useState("");
-  const [primaryRole, setPrimaryRole] = useState("");
-  const [bidang, setBidang] = useState<string[]>([]);
-  const [additionalTasks, setAdditionalTasks] = useState("");
-  const [servicePeriod, setServicePeriod] = useState("");
-  const [isActive, setIsActive] = useState(true);
-  const [competencies, setCompetencies] = useState<string[]>([]);
-  const [isSaving, setIsSaving] = useState(false);
-
-  // Confirm Delete Modals
-  const [deletingTakmir, setDeletingTakmir] = useState<TakmirDTO | null>(null);
-  const [deletingAmanah, setDeletingAmanah] = useState<TakmirNuAmanahDTO | null>(null);
-
-  // NU Amanah Form State
-  const [selectedTakmirId, setSelectedTakmirId] = useState("");
-  const [orgType, setOrgType] = useState<DomainNuOrgType | "">("");
-  const [orgName, setOrgName] = useState("");
-  const [orgLevel, setOrgLevel] = useState("");
-  const [amanahPosition, setAmanahPosition] = useState("");
-  const [amanahPeriod, setAmanahPeriod] = useState("");
-  const [amanahNotes, setAmanahNotes] = useState("");
-
   const resetTakmirForm = () => {
     setEditingTakmir(null);
-    setFullName("");
-    setGender("");
-    setBirthPlace("");
-    setBirthDate("");
-    setLastEducation("");
-    setPesantrenEducation(false);
-    setPesantrenName("");
-    setPhone("");
-    setAddress("");
-    setPrimaryRole("");
-    setBidang([]);
-    setAdditionalTasks("");
-    setServicePeriod("");
-    setIsActive(true);
-    setCompetencies([]);
+    setTakmirForm(EMPTY_TAKMIR_FORM);
   };
 
   const handleStartAddTakmir = () => {
@@ -198,23 +136,23 @@ export function TakmirManagerView({
 
   const handleEditTakmir = (t: TakmirDTO) => {
     setEditingTakmir(t);
-    setFullName(t.fullName);
-    setGender(t.gender ?? "");
-    setBirthPlace(t.birthPlace ?? "");
-    setBirthDate(toDateInputValue(t.birthDate));
-    setLastEducation(t.lastEducation ?? "");
-    setPesantrenEducation(t.pesantrenEducation);
-    setPesantrenName(t.pesantrenName ?? "");
-    setPhone(t.phone);
-    setAddress(t.address ?? "");
-    setPrimaryRole(t.position?.primaryRole ?? "");
-    setBidang([...(t.position?.bidang ?? [])]);
-    setAdditionalTasks(t.position?.additionalTasks ?? "");
-
-    setServicePeriod(t.position?.servicePeriod ?? "");
-
-    setIsActive(t.position?.isActive ?? true);
-    setCompetencies([...(t.position?.competencies ?? [])]);
+    setTakmirForm({
+      fullName: t.fullName,
+      gender: t.gender ?? "",
+      birthPlace: t.birthPlace ?? "",
+      birthDate: toDateInputValue(t.birthDate),
+      lastEducation: t.lastEducation ?? "",
+      pesantrenEducation: t.pesantrenEducation,
+      pesantrenName: t.pesantrenName ?? "",
+      phone: t.phone,
+      address: t.address ?? "",
+      primaryRole: t.position?.primaryRole ?? "",
+      bidang: [...(t.position?.bidang ?? [])],
+      additionalTasks: t.position?.additionalTasks ?? "",
+      servicePeriod: t.position?.servicePeriod ?? "",
+      isActive: t.position?.isActive ?? true,
+      competencies: [...(t.position?.competencies ?? [])],
+    });
     setFeedback(null);
     takmirFormRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
@@ -224,55 +162,42 @@ export function TakmirManagerView({
       takmirsApi.listTakmirs(mosqueId),
       takmirsApi.listNuAmanah(mosqueId),
     ]);
-    if (tRes.ok) {
-      setTakmirs(tRes.data);
-    }
-    if (aRes.ok) {
-      setAmanahs(aRes.data);
-    }
+    if (tRes.ok) setTakmirs(tRes.data);
+    if (aRes.ok) setAmanahs(aRes.data);
   };
 
   const handleSaveTakmir = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!primaryRole) {
-      setFeedback({
-        ok: false,
-        text: "Pilih jabatan utama terlebih dahulu.",
-      });
+    if (!takmirForm.primaryRole) {
+      setFeedback({ ok: false, text: "Pilih jabatan utama terlebih dahulu." });
       return;
     }
 
     setIsSaving(true);
     setFeedback(null);
-
-    const resolvedPeriod = servicePeriod.trim();
-
     try {
-      const savedName = fullName.trim();
+      const savedName = takmirForm.fullName.trim();
       const result = await takmirsApi.upsertTakmir(editingTakmir?.id ?? null, {
         mosqueId,
         fullName: savedName,
-        gender: gender || null,
-        birthPlace: birthPlace.trim() || null,
-        birthDate: birthDate || null,
-        lastEducation: lastEducation || null,
-        pesantrenEducation,
-        pesantrenName: pesantrenEducation ? pesantrenName.trim() || null : null,
-        phone: phone.trim(),
-        address: address.trim() || null,
-        primaryRole,
-        bidang,
-        additionalTasks: additionalTasks.trim() || null,
-        servicePeriod: resolvedPeriod || null,
-        isActive,
-        competencies,
+        gender: takmirForm.gender || null,
+        birthPlace: takmirForm.birthPlace.trim() || null,
+        birthDate: takmirForm.birthDate || null,
+        lastEducation: takmirForm.lastEducation || null,
+        pesantrenEducation: takmirForm.pesantrenEducation,
+        pesantrenName: takmirForm.pesantrenEducation ? takmirForm.pesantrenName.trim() || null : null,
+        phone: takmirForm.phone.trim(),
+        address: takmirForm.address.trim() || null,
+        primaryRole: takmirForm.primaryRole,
+        bidang: [...takmirForm.bidang],
+        additionalTasks: takmirForm.additionalTasks.trim() || null,
+        servicePeriod: takmirForm.servicePeriod.trim() || null,
+        isActive: takmirForm.isActive,
+        competencies: [...takmirForm.competencies],
       });
 
       if (!result.ok) {
-        setFeedback({
-          ok: false,
-          text: result.message ?? "Gagal menyimpan data takmir.",
-        });
+        setFeedback({ ok: false, text: result.message ?? "Gagal menyimpan data takmir." });
         return;
       }
 
@@ -295,7 +220,7 @@ export function TakmirManagerView({
     if (result.ok) {
       await reloadData();
       if (editingTakmir?.id === t.id) {
-        setIsActive((prev) => !prev);
+        setTakmirForm((prev) => ({ ...prev, isActive: !prev.isActive }));
       }
     }
   };
@@ -308,14 +233,9 @@ export function TakmirManagerView({
       const result = await takmirsApi.softDeleteTakmir(target.id);
       if (result.ok) {
         setDeletingTakmir(null);
-        if (editingTakmir?.id === target.id) {
-          resetTakmirForm();
-        }
+        if (editingTakmir?.id === target.id) resetTakmirForm();
         await reloadData();
-        setFeedback({
-          ok: true,
-          text: `Data takmir "${target.fullName}" telah dihapus.`,
-        });
+        setFeedback({ ok: true, text: `Data takmir "${target.fullName}" telah dihapus.` });
       }
     } finally {
       setIsSaving(false);
@@ -324,43 +244,37 @@ export function TakmirManagerView({
 
   const handleAddAmanah = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!selectedTakmirId || !orgType || !orgName || !orgLevel || !amanahPosition.trim()) {
-      setFeedback({
-        ok: false,
-        text: "Lengkapi nama takmir dan data amanah organisasi.",
-      });
+    if (
+      !amanahForm.selectedTakmirId ||
+      !amanahForm.orgType ||
+      !amanahForm.orgName ||
+      !amanahForm.orgLevel ||
+      !amanahForm.position.trim()
+    ) {
+      setFeedback({ ok: false, text: "Lengkapi nama takmir dan data amanah organisasi." });
       return;
     }
 
     setIsSaving(true);
     setFeedback(null);
-
     try {
       const result = await takmirsApi.addNuAmanah({
         mosqueId,
-        takmirId: selectedTakmirId,
-        orgType,
-        orgName,
-        orgLevel,
-        position: amanahPosition.trim(),
-        servicePeriod: amanahPeriod.trim() || null,
-        notes: amanahNotes.trim() || null,
+        takmirId: amanahForm.selectedTakmirId,
+        orgType: amanahForm.orgType,
+        orgName: amanahForm.orgName,
+        orgLevel: amanahForm.orgLevel,
+        position: amanahForm.position.trim(),
+        servicePeriod: amanahForm.servicePeriod.trim() || null,
+        notes: amanahForm.notes.trim() || null,
       });
 
       if (!result.ok) {
-        setFeedback({
-          ok: false,
-          text: result.message ?? "Gagal mencatat amanah NU.",
-        });
+        setFeedback({ ok: false, text: result.message ?? "Gagal mencatat amanah NU." });
         return;
       }
 
-      setOrgType("");
-      setOrgName("");
-      setOrgLevel("");
-      setAmanahPosition("");
-      setAmanahPeriod("");
-      setAmanahNotes("");
+      setAmanahForm((prev) => ({ ...EMPTY_AMANAH_FORM, selectedTakmirId: prev.selectedTakmirId }));
       await reloadData();
       setFeedback({ ok: true, text: "Amanah organisasi NU berhasil ditambahkan." });
     } finally {
@@ -377,10 +291,7 @@ export function TakmirManagerView({
       if (result.ok) {
         setDeletingAmanah(null);
         await reloadData();
-        setFeedback({
-          ok: true,
-          text: `Amanah "${target.orgName}" berhasil dihapus.`,
-        });
+        setFeedback({ ok: true, text: `Amanah "${target.orgName}" berhasil dihapus.` });
       }
     } finally {
       setIsSaving(false);
@@ -389,20 +300,19 @@ export function TakmirManagerView({
 
   return (
     <div className="rounded-2xl border border-[#e2e8f0] bg-white p-5 shadow-sm sm:p-7">
-      {/* Header */}
       <header>
         <p className="mb-1.5 text-[11px] font-extrabold tracking-[0.11em] text-[#16734f] uppercase">
           TakmirDigital · Pendataan Takmir
         </p>
-        <h1 className="text-2xl font-bold tracking-tight text-[#172b24] sm:text-[27px]">
-          Formulir Data Takmir
+        <h1 className="font-display text-2xl font-bold tracking-tight text-[#172b24] sm:text-3xl">
+          Data Pengurus Takmir &amp; Amanah NU
         </h1>
         <p className="mt-1.5 text-sm text-[#64748b]">
-          Pendataan takmir masjid dan pengurus yang berkhidmah di lingkungan Nahdlatul Ulama.
+          Kelola data pengurus takmir masjid serta catatan amanah khidmah di lingkungan NU, Banom,
+          dan Lembaga.
         </p>
       </header>
 
-      {/* Banner Identitas Masjid */}
       <div className="mt-5 flex flex-wrap items-center gap-3.5 rounded-xl border border-[#e2e8f0] p-3.5">
         <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#eaf5ef] text-[#16734f]">
           <MasjidIcon className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
@@ -420,68 +330,29 @@ export function TakmirManagerView({
         </span>
       </div>
 
-      {/* Tabs + Progress Bar */}
-      <div className="mt-6 mb-4 grid grid-cols-2 gap-2.5" role="tablist">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "takmirs"}
-          onClick={() => {
-            setActiveTab("takmirs");
-            setFeedback(null);
-          }}
-          className={`flex min-h-[66px] items-center gap-3 rounded-xl border px-3 py-3 text-left transition-colors sm:px-4 ${activeTab === "takmirs"
-            ? "border-[#16734f] bg-[#eaf5ef] text-[#105b3f]"
-            : "border-[#e2e8f0] bg-white text-[#475569] hover:bg-slate-50"
-            }`}
-        >
-          <span
-            className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg ${activeTab === "takmirs"
-              ? "bg-[#d7ecdf] text-[#16734f]"
-              : "bg-[#f1f5f9] text-[#475569]"
-              }`}
-          >
-            <PengurusIcon className="h-6 w-6" strokeWidth={1.75} aria-hidden="true" />
-          </span>
-          <span className="min-w-0">
-            <span className="block truncate text-xs font-bold sm:text-sm">
-              Daftar Takmir ({takmirs.length})
-            </span>
-            <small className="block truncate text-[11px] font-normal text-[#64748b]">
-              Data takmir masjid
-            </small>
-          </span>
-        </button>
-
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "amanah"}
-          onClick={() => {
-            setActiveTab("amanah");
-            setFeedback(null);
-          }}
-          className={`flex min-h-[66px] items-center gap-3 rounded-xl border px-3 py-3 text-left transition-colors sm:px-4 ${activeTab === "amanah"
-            ? "border-[#16734f] bg-[#eaf5ef] text-[#105b3f]"
-            : "border-[#e2e8f0] bg-white text-[#475569] hover:bg-slate-50"
-            }`}
-        >
-          <span
-            className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg ${activeTab === "amanah" ? "bg-[#d7ecdf] text-[#16734f]" : "bg-[#f1f5f9] text-[#475569]"
-              }`}
-          >
-            <Landmark className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-          </span>
-          <span className="min-w-0">
-            <span className="block truncate text-xs font-bold sm:text-sm">
-              Takmir Berkhidmah di NU ({amanahs.length})
-            </span>
-            <small className="block truncate text-[11px] font-normal text-[#64748b]">
-              Amanah organisasi NU
-            </small>
-          </span>
-        </button>
-      </div>
+      <Tabs
+        className="mt-6 mb-4"
+        variant="card"
+        value={activeTab}
+        onChange={(nextTab) => {
+          setActiveTab(nextTab);
+          setFeedback(null);
+        }}
+        items={[
+          {
+            value: "takmirs",
+            label: `Daftar Takmir`,
+            description: "Data takmir masjid",
+            icon: <PengurusIcon className="h-6 w-6" strokeWidth={1.75} aria-hidden="true" />,
+          },
+          {
+            value: "amanah",
+            label: `Takmir Berkhidmah di NU`,
+            description: "Amanah organisasi NU",
+            icon: <Landmark className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />,
+          },
+        ]}
+      />
 
       <div className="mb-6 h-1.5 overflow-hidden rounded-full bg-[#e8eee9]">
         <div
@@ -494,8 +365,8 @@ export function TakmirManagerView({
         <div
           role="alert"
           className={`mb-5 rounded-xl border px-4 py-3 text-sm ${feedback.ok
-            ? "border-[#16734f]/30 bg-[#eaf5ef] text-[#16734f]"
-            : "border-[#fecaca] bg-[#fef2f2] text-[#b91c1c]"
+              ? "border-[#16734f]/30 bg-[#eaf5ef] text-[#16734f]"
+              : "border-[#fecaca] bg-[#fef2f2] text-[#b91c1c]"
             }`}
         >
           {feedback.text}
@@ -514,469 +385,63 @@ export function TakmirManagerView({
             </Button>
           </div>
 
-          <form ref={takmirFormRef} onSubmit={handleSaveTakmir} className="scroll-mt-6">
-            <div className="mb-5">
-              <span className="mb-2 inline-block rounded-full bg-[#eaf5ef] px-2.5 py-1 text-[11px] font-extrabold text-[#16734f]">
-                FORMULIR PENDATAAN
-              </span>
-              <h2 className="text-lg font-bold text-[#172b24]">
-                {editingTakmir ? "Edit Data Takmir" : "Data Pribadi"}
-              </h2>
-              <p className="mt-1 text-sm text-[#64748b]">
-                Isi identitas takmir, data yang sudah terinput ada di bagian paling bawah.
-              </p>
-            </div>
+          <TakmirFormCard
+            formRef={takmirFormRef}
+            isEditing={Boolean(editingTakmir)}
+            isSaving={isSaving}
+            values={takmirForm}
+            educationOptions={educationOptions}
+            roleOptions={roleOptions}
+            bidangOptions={bidangOptions}
+            competencyOptions={competencyOptions}
+            onChangeField={(field, value) =>
+              setTakmirForm((prev) => ({ ...prev, [field]: value }))
+            }
+            onToggleBidang={(item) =>
+              setTakmirForm((prev) => ({ ...prev, bidang: toggleItem(prev.bidang, item) }))
+            }
+            onToggleCompetency={(item) =>
+              setTakmirForm((prev) => ({
+                ...prev,
+                competencies: toggleItem(prev.competencies, item),
+              }))
+            }
+            onCancelEdit={resetTakmirForm}
+            onSubmit={handleSaveTakmir}
+          />
 
-            {/* Block A: Data Pribadi */}
-            <div className="mb-4 rounded-xl border border-[#e2e8f0] p-4 sm:p-5">
-              <h3 className="mb-4 text-[15px] font-bold text-[#244c39]">A. Data Pribadi</h3>
-              <div className="space-y-4">
-                <TextField
-                  label="Nama Lengkap"
-                  required
-                  placeholder="Masukkan nama lengkap"
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                />
-
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <SelectField
-                    label="Jenis Kelamin"
-                    placeholder="Pilih jenis kelamin"
-                    value={gender}
-                    onChange={(e) => setGender(e.target.value)}
-                    options={[
-                      { value: "Laki-laki", label: "Laki-laki" },
-                      { value: "Perempuan", label: "Perempuan" },
-                    ]}
-                  />
-                  <TextField
-                    label="Tempat Lahir"
-                    placeholder="Kota/kabupaten kelahiran"
-                    value={birthPlace}
-                    onChange={(e) => setBirthPlace(e.target.value)}
-                  />
-                </div>
-
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <TextField
-                    label="Tanggal Lahir"
-                    type="date"
-                    value={birthDate}
-                    onChange={(e) => setBirthDate(e.target.value)}
-                  />
-                  <SelectField
-                    label="Pendidikan Terakhir"
-                    placeholder="Pilih pendidikan terakhir"
-                    value={lastEducation}
-                    onChange={(e) => setLastEducation(e.target.value)}
-                    options={educationOptions.map((v) => ({ value: v, label: v }))}
-                  />
-                </div>
-
-                <div>
-                  <span className="mb-1.5 block text-sm font-semibold text-[#334155]">
-                    Pendidikan Pesantren
-                  </span>
-                  <div className="flex flex-wrap gap-5 py-1">
-                    <Radio
-                      label="Pernah"
-                      name="pesantrenEducation"
-                      checked={pesantrenEducation}
-                      onChange={() => setPesantrenEducation(true)}
-                    />
-                    <Radio
-                      label="Tidak pernah"
-                      name="pesantrenEducation"
-                      checked={!pesantrenEducation}
-                      onChange={() => setPesantrenEducation(false)}
-                    />
-                  </div>
-                </div>
-
-                {pesantrenEducation ? (
-                  <TextField
-                    label="Nama Pesantren"
-                    placeholder="Masukkan nama pesantren"
-                    value={pesantrenName}
-                    onChange={(e) => setPesantrenName(e.target.value)}
-                  />
-                ) : null}
-
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <TextField
-                    label="Nomor Kontak / WhatsApp"
-                    required
-                    placeholder="08xxxxxxxxxx"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                  />
-                  <TextField
-                    label="Alamat"
-                    placeholder="Alamat domisili"
-                    value={address}
-                    onChange={(e) => setAddress(e.target.value)}
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* Block B: Jabatan dan Organisasi di Masjid */}
-            <div className="rounded-xl border border-[#e2e8f0] p-4 sm:p-5">
-              <h3 className="mb-4 text-[15px] font-bold text-[#244c39]">
-                B. Jabatan dan Organisasi di Masjid
-              </h3>
-              <div className="space-y-4">
-                <SelectField
-                  label="Jabatan Utama"
-                  required
-                  placeholder="Pilih jabatan utama"
-                  value={primaryRole}
-                  onChange={(e) => setPrimaryRole(e.target.value)}
-                  options={roleOptions.map((v) => ({ value: v, label: v }))}
-                />
-
-                <div>
-                  <span className="mb-2 block text-sm font-semibold text-[#334155]">
-                    Bidang / Seksi
-                  </span>
-                  <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-                    {bidangOptions.map((b) => (
-                      <div
-                        key={b}
-                        className="flex min-h-11 items-center rounded-lg border border-[#e2e8f0] px-3 text-xs text-[#334155] transition-colors hover:bg-slate-50"
-                      >
-                        <Checkbox
-                          label={b}
-                          checked={bidang.includes(b)}
-                          onChange={() => setBidang((prev) => toggleItem(prev, b))}
-                        />
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                <TextAreaField
-                  label="Tugas Tambahan"
-                  rows={3}
-                  placeholder="Tuliskan amanah atau tugas tambahan (jika ada)"
-                  value={additionalTasks}
-                  onChange={(e) => setAdditionalTasks(e.target.value)}
-                />
-
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <TextField
-                    label="Masa Khidmat"
-                    placeholder="Contoh: 2026-2031"
-                    value={servicePeriod}
-                    onChange={(e) => setServicePeriod(e.target.value)}
-                  />
-                  <SelectField
-                    label="Status"
-                    value={isActive ? "Aktif" : "Nonaktif"}
-                    onChange={(e) => setIsActive(e.target.value === "Aktif")}
-                    options={[
-                      { value: "Aktif", label: "Aktif" },
-                      { value: "Nonaktif", label: "Nonaktif" },
-                    ]}
-                  />
-                </div>
-
-                <div>
-                  <span className="mb-2 block text-sm font-semibold text-[#334155]">
-                    Kompetensi / Keahlian
-                  </span>
-                  <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-                    {competencyOptions.map((c) => (
-                      <div
-                        key={c}
-                        className="flex min-h-11 items-center rounded-lg border border-[#e2e8f0] px-3 text-xs text-[#334155] transition-colors hover:bg-slate-50"
-                      >
-                        <Checkbox
-                          label={c}
-                          checked={competencies.includes(c)}
-                          onChange={() => setCompetencies((prev) => toggleItem(prev, c))}
-                        />
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#e2e8f0] pt-4">
-              <span className="text-xs text-[#64748b]">
-                Pastikan data pribadi dan jabatan sudah diisi dengan benar.
-              </span>
-              <div className="flex flex-wrap gap-2">
-                {editingTakmir ? (
-                  <Button type="button" variant="secondary" onClick={resetTakmirForm}>
-                    Batal
-                  </Button>
-                ) : null}
-                <Button type="submit" loading={isSaving}>
-                  {editingTakmir ? "Simpan Perubahan" : "Simpan Data Takmir"}
-                </Button>
-              </div>
-            </div>
-          </form>
-
-          {/* Daftar Takmir Masjid */}
-          <div className="mt-7">
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h2 className="text-lg font-bold text-[#172b24]">Daftar Takmir Masjid</h2>
-                <p className="text-sm text-[#64748b]">Daftar takmir terdaftar pada masjid ini.</p>
-              </div>
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={handleStartAddTakmir}
-                leftIcon={<Plus className="h-3.5 w-3.5" strokeWidth={1.75} />}
-              >
-                Tambah Takmir
-              </Button>
-            </div>
-
-            <div className="overflow-hidden rounded-xl border border-[#e2e8f0]">
-              {takmirs.length === 0 ? (
-                <p className="p-6 text-center text-sm text-[#64748b]">Belum ada data takmir.</p>
-              ) : (
-                <div className="divide-y divide-[#e2e8f0]">
-                  {takmirs.map((person) => {
-                    const active = person.position?.isActive ?? true;
-                    const bidangText =
-                      person.position?.bidang && person.position.bidang.length > 0
-                        ? person.position.bidang.join(", ")
-                        : "-";
-                    const periodText = person.position?.servicePeriod || "-";
-                    return (
-                      <div
-                        key={person.id}
-                        className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5"
-                      >
-                        <div className="min-w-0 flex-1">
-                          <div className="font-bold text-[#172b24]">{person.fullName}</div>
-                          <div className="text-xs text-[#64748b]">
-                            {person.position?.primaryRole ?? "-"} · {bidangText} · Masa Khidmat{" "}
-                            {periodText}
-                          </div>
-                        </div>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span
-                            className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${active ? "bg-[#eaf5ef] text-[#16734f]" : "bg-[#f1f5f9] text-[#64748b]"
-                              }`}
-                          >
-                            {active ? "Aktif" : "Nonaktif"}
-                          </span>
-                          <Button
-                            type="button"
-                            variant="secondary"
-                            onClick={() => void handleToggleStatus(person)}
-                          >
-                            {active ? "Nonaktifkan" : "Aktifkan"}
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="secondary"
-                            onClick={() => handleEditTakmir(person)}
-                            leftIcon={<Pencil className="h-3.5 w-3.5" strokeWidth={1.75} />}
-                          >
-                            Edit
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="danger"
-                            onClick={() => setDeletingTakmir(person)}
-                            leftIcon={<Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} />}
-                          >
-                            Hapus
-                          </Button>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          </div>
+          <TakmirListCard
+            takmirs={takmirs}
+            onAddClick={handleStartAddTakmir}
+            onToggleStatus={(person) => void handleToggleStatus(person)}
+            onEdit={handleEditTakmir}
+            onDelete={setDeletingTakmir}
+          />
         </section>
       ) : (
         <section>
-          <div className="mb-5">
-            <span className="mb-2 inline-block rounded-full bg-[#eaf5ef] px-2.5 py-1 text-[11px] font-extrabold text-[#16734f]">
-              PENDATAAN AMANAH ORGANISASI
-            </span>
-            <h2 className="text-lg font-bold text-[#172b24]">Takmir Berkhidmah di NU</h2>
-            <p className="mt-1 text-sm text-[#64748b]">
-              Pilih nama dari Daftar Takmir. Data pribadi tidak perlu diisi ulang.
-            </p>
-          </div>
+          <AmanahFormCard
+            takmirs={takmirs}
+            values={amanahForm}
+            isSaving={isSaving}
+            onChangeField={(field, value) =>
+              setAmanahForm((prev) => ({ ...prev, [field]: value }))
+            }
+            onOrgTypeChange={(nextType: DomainNuOrgType | "") =>
+              setAmanahForm((prev) => ({
+                ...prev,
+                orgType: nextType,
+                orgName: "",
+                orgLevel: "",
+              }))
+            }
+            onSubmit={handleAddAmanah}
+          />
 
-          <form onSubmit={handleAddAmanah}>
-            <div className="mb-4 rounded-xl border border-[#e2e8f0] p-4 sm:p-5">
-              <h3 className="mb-4 text-[15px] font-bold text-[#244c39]">A. Identitas Takmir</h3>
-              <SelectField
-                label="Nama Takmir"
-                required
-                placeholder="Pilih nama dari Daftar Takmir"
-                value={selectedTakmirId}
-                onChange={(e) => setSelectedTakmirId(e.target.value)}
-                options={takmirs.map((t) => ({
-                  value: t.id,
-                  label: `${t.fullName} (${t.position?.primaryRole ?? "Takmir"})`,
-                }))}
-              />
-              <p className="mt-1.5 text-xs text-[#64748b]">
-                Nama diambil dari data Daftar Takmir yang sudah terdaftar.
-              </p>
-            </div>
-
-            <div className="rounded-xl border border-[#e2e8f0] p-4 sm:p-5">
-              <h3 className="mb-4 text-[15px] font-bold text-[#244c39]">B. Amanah Organisasi NU</h3>
-
-              <SelectField
-                label="Jenis Organisasi"
-                required
-                placeholder="Pilih jenis organisasi"
-                value={orgType}
-                onChange={(e) => {
-                  const nextType = e.target.value as DomainNuOrgType | "";
-                  setOrgType(nextType);
-                  if (nextType) {
-                    setOrgName("");
-                    setOrgLevel("");
-                  } else {
-                    setOrgName("");
-                    setOrgLevel("");
-                  }
-                }}
-                options={[
-                  { value: "NU", label: "Pengurus NU" },
-                  { value: "BANOM", label: "Badan Otonom NU" },
-                  { value: "LEMBAGA", label: "Lembaga NU" },
-                ]}
-              />
-
-              {orgType ? (
-                <div className="mt-4 space-y-4">
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <SelectField
-                      label="Nama Organisasi"
-                      required
-                      placeholder="Pilih organisasi"
-                      value={orgName}
-                      onChange={(e) => setOrgName(e.target.value)}
-                      options={NU_ORG_CATALOG[orgType].orgNames.map((n) => ({
-                        value: n,
-                        label: n,
-                      }))}
-                    />
-                    <SelectField
-                      label="Tingkat Kepengurusan"
-                      required
-                      placeholder="Pilih tingkat"
-                      value={orgLevel}
-                      onChange={(e) => setOrgLevel(e.target.value)}
-                      options={NU_ORG_CATALOG[orgType].levels.map((l) => ({
-                        value: l,
-                        label: l,
-                      }))}
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <TextField
-                      label="Jabatan"
-                      required
-                      placeholder="Contoh: Ketua, Sekretaris, Anggota"
-                      value={amanahPosition}
-                      onChange={(e) => setAmanahPosition(e.target.value)}
-                    />
-                    <TextField
-                      label="Masa Khidmat"
-                      placeholder="Contoh: 2026-2031"
-                      value={amanahPeriod}
-                      onChange={(e) => setAmanahPeriod(e.target.value)}
-                    />
-                  </div>
-
-                  <TextAreaField
-                    label="Keterangan (opsional)"
-                    rows={3}
-                    placeholder="Keterangan tambahan"
-                    value={amanahNotes}
-                    onChange={(e) => setAmanahNotes(e.target.value)}
-                  />
-                </div>
-              ) : null}
-            </div>
-
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#e2e8f0] pt-4">
-              <span className="text-xs text-[#64748b]">
-                Setiap amanah dicatat sebagai data tersendiri.
-              </span>
-              <Button
-                type="submit"
-                loading={isSaving}
-                leftIcon={<Plus className="h-4 w-4" strokeWidth={1.75} />}
-              >
-                Tambah Amanah
-              </Button>
-            </div>
-          </form>
-
-          {/* Riwayat Amanah NU */}
-          <div className="mt-7">
-            <div className="mb-3">
-              <h2 className="text-lg font-bold text-[#172b24]">Riwayat Amanah NU</h2>
-              <p className="text-sm text-[#64748b]">
-                Satu takmir dapat memiliki beberapa amanah organisasi.
-              </p>
-            </div>
-
-            <div className="overflow-hidden rounded-xl border border-[#e2e8f0]">
-              {amanahs.length === 0 ? (
-                <p className="p-6 text-center text-sm text-[#64748b]">
-                  Belum ada amanah NU yang ditambahkan.
-                </p>
-              ) : (
-                <div className="divide-y divide-[#e2e8f0]">
-                  {amanahs.map((a) => (
-                    <div
-                      key={a.id}
-                      className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5"
-                    >
-                      <div className="min-w-0 flex-1">
-                        <div className="font-bold text-[#172b24]">{a.takmirName}</div>
-                        <div className="text-xs text-[#64748b]">
-                          {a.orgName} · {a.orgLevel} · {a.position}
-                          {a.servicePeriod ? ` · ${a.servicePeriod}` : ""}
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <span className="rounded-full bg-[#eaf5ef] px-2.5 py-1 text-[11px] font-bold text-[#16734f]">
-                          {formatOrgTypeBadge(a.orgType)}
-                        </span>
-                        <Button
-                          type="button"
-                          variant="danger"
-                          onClick={() => setDeletingAmanah(a)}
-                          leftIcon={<Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} />}
-                        >
-                          Hapus
-                        </Button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
+          <AmanahListCard amanahs={amanahs} onDelete={setDeletingAmanah} />
         </section>
       )}
 
-      {/* Modal Konfirmasi Hapus Takmir */}
       <Modal
         open={Boolean(deletingTakmir)}
         title="Konfirmasi Hapus Takmir"
@@ -993,7 +458,6 @@ export function TakmirManagerView({
         </p>
       </Modal>
 
-      {/* Modal Konfirmasi Hapus Amanah NU */}
       <Modal
         open={Boolean(deletingAmanah)}
         title="Konfirmasi Hapus Amanah NU"

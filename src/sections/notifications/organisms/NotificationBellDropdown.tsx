@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { APP_ROUTES } from "@/libs/Constants";
 import { UserRole } from "@/libs/enums";
 import type { NotificationResponseDTO } from "@/modules/notifications/domain/dto/NotificationResponseDTO";
 import { useNotificationApi } from "@/modules/notifications/presentation/hooks/useNotificationApi";
@@ -278,7 +279,7 @@ export function NotificationBellDropdown({
                             rightIcon={ArrowRight}
                             onClick={() => {
                                 setIsOpen(false);
-                                router.push("/dashboard/notifications");
+                                router.push(APP_ROUTES.DASHBOARD_NOTIFICATIONS);
                             }}
                         >
                             Lihat Pusat Notifikasi

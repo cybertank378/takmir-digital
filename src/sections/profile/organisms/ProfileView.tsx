@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { APP_ROUTES } from "@/libs/Constants";
 import type { UpdateProfileRequestDTO } from "@/modules/profile/domain/dto/ProfileRequestDTO";
 import { useProfileApi } from "@/modules/profile/presentation/hooks/useProfileApi";
 import { resolveAvatarSrc } from "@/modules/profile/presentation/utils/resolveAvatarSrc";
@@ -78,7 +79,7 @@ export function ProfileView({ onChangePasswordClick }: ProfileViewProps) {
         }
     };
 
-    const handleChangePassword = onChangePasswordClick ?? (() => router.push("/reset-password"));
+    const handleChangePassword = onChangePasswordClick ?? (() => router.push(APP_ROUTES.RESET_PASSWORD));
     const avatarSrc = resolveAvatarSrc(profile.avatar, avatarVersion);
 
     return (

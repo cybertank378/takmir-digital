@@ -2,6 +2,7 @@
 
 import { Info, RefreshCw } from "lucide-react";
 import { UserRole } from "@/libs/enums";
+import { Button } from "@/shared-ui/components/Button";
 
 interface SystemInfoCardProps {
     readonly loading: boolean;
@@ -37,19 +38,18 @@ export function SystemInfoCard({ loading, onRefresh }: SystemInfoCardProps) {
                 </div>
             </dl>
 
-            <button
+            <Button
                 type="button"
+                variant="label"
+                color="primary"
+                size="sm"
+                loading={loading}
+                leftIcon={RefreshCw}
                 onClick={onRefresh}
-                disabled={loading}
-                className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#eaf5ef] px-3.5 py-2 text-xs font-semibold text-[#064d36] transition-colors hover:bg-[#d7ece1] disabled:opacity-60"
+                className="mt-4 min-h-11 bg-[#eaf5ef] text-xs font-semibold text-[#064d36] hover:bg-[#d7ece1]"
             >
-                <RefreshCw
-                    className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`}
-                    strokeWidth={1.75}
-                    aria-hidden="true"
-                />
-                <span>{loading ? "Memperbarui..." : "Perbarui Data"}</span>
-            </button>
+                {loading ? "Memperbarui..." : "Perbarui Data"}
+            </Button>
         </div>
     );
 }

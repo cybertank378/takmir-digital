@@ -1,7 +1,11 @@
+"use client";
+
 import { ArrowRight, FileText } from "lucide-react";
-import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { APP_ROUTES } from "@/libs/Constants";
 import { AccountStatus } from "@/libs/enums";
 import type { AdminDashboardStatsDTO } from "@/modules/dashboard/domain/types/AdminDashboardTypes";
+import { Button } from "@/shared-ui/components/Button";
 import {
     Table,
     TableBody,
@@ -68,6 +72,12 @@ function getStatusBadge(status: string): {
 export function LatestRegistrationsTableCard({
     registrations,
 }: LatestRegistrationsTableCardProps) {
+    const router = useRouter();
+
+    const handleNavigateVerifications = () => {
+        router.push(APP_ROUTES.DASHBOARD_VERIFICATIONS);
+    };
+
     return (
         <section className="rounded-2xl border border-[#e2e8f0] bg-white p-5 shadow-xs">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -82,13 +92,17 @@ export function LatestRegistrationsTableCard({
                     </h2>
                 </div>
 
-                <Link
-                    href="/dashboard/verifications"
-                    className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-[#eaf5ef] px-3.5 py-2 text-xs font-semibold text-[#064d36] transition-colors hover:bg-[#d7ece1]"
+                <Button
+                    type="button"
+                    variant="label"
+                    color="primary"
+                    size="sm"
+                    rightIcon={ArrowRight}
+                    onClick={handleNavigateVerifications}
+                    className="min-h-11 bg-[#eaf5ef] text-xs font-semibold text-[#064d36] hover:bg-[#d7ece1]"
                 >
-                    <span>Lihat Semua Pendaftaran</span>
-                    <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-                </Link>
+                    Lihat Semua Pendaftaran
+                </Button>
             </div>
 
             <Table variant="plain">

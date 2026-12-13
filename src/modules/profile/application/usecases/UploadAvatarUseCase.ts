@@ -46,6 +46,7 @@ export class UploadAvatarUseCase {
         actor: ActorContext,
         command: UploadAvatarCommand,
     ): Promise<Result<ProfileResponseDTO, DomainError>> {
+        let savedStorageKey: string | null = null;
         try {
             if (!this.policy.canUpdateOwnProfile(actor, actor.userId)) {
                 return err(new ForbiddenError("Anda hanya dapat mengubah avatar profil sendiri."));
@@ -64,6 +65,7 @@ export class UploadAvatarUseCase {
                 folder,
                 contentType: command.mimeType,
             });
+            savedStorageKey = saved.storageKey;
 
             entity.updateDetails({ avatar: saved.storageKey });
             const updated = await this.repository.update(entity);
@@ -79,10 +81,17 @@ export class UploadAvatarUseCase {
 
             return ok(ProfileMapper.toResponseDTO(updated));
         } catch (error) {
+            if (savedStorageKey) {
+                await this.storage.remove(savedStorageKey).catch(() => undefined);
+            }
+            console.error("[UploadAvatarUseCase] Failed to upload avatar:", {
+                userId: actor.userId,
+                error: error instanceof Error ? error.message : String(error),
+            });
             if (error instanceof DomainError) {
                 return err(error);
             }
-            return err(new DomainError("PROFILE_AVATAR_UPLOAD_FAILED", "Gagal mengunggah avatar."));
+            return err(new DomainError("PROFILE_AVATAR_UPLOAD_FAILED", "Gagal mengunggah avatar.", 500));
         }
     }
 }

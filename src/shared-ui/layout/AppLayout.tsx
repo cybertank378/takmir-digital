@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { APP_ROUTES } from "@/libs/Constants";
 import { UserRole } from "@/libs/enums";
 import type { DomainUserRole } from "@/modules/users/domain/types/UserTypes";
 import AppSidebar, { type SidebarUserSummary } from "@/shared-ui/layout/AppSidebar";
@@ -47,7 +48,7 @@ export default function AppLayout({
           credentials: "same-origin",
         });
         if (active && res.status === 401) {
-          window.location.replace("/login?reason=session_expired");
+          window.location.replace(APP_ROUTES.loginWithReason("session_expired"));
         }
       } catch {
         // Ignore transient network errors; next check or request will retry.

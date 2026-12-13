@@ -2,6 +2,7 @@
 
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { useMemo, useState } from "react";
+import { APP_ROUTES } from "@/libs/Constants";
 import type {
     PublicDistrictRecapDTO,
     PublicMosqueDTO,
@@ -87,17 +88,20 @@ export function PortalDirectorySection({
                     ].map((chip) => {
                         const isActive = typeFilter === chip.value;
                         return (
-                            <button
+                            <Button
                                 key={chip.value}
                                 type="button"
+                                size="sm"
+                                variant={isActive ? "filled" : "outline"}
+                                color={isActive ? "primary" : "secondary"}
                                 onClick={() => setTypeFilter(chip.value)}
-                                className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${isActive
-                                        ? "bg-[#064d36] text-white shadow-xs"
-                                        : "border border-[#e2e8f0] bg-[#f4f7f5] text-[#172b24]"
+                                className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold ${isActive
+                                        ? "bg-[#064d36] text-white shadow-xs hover:bg-[#16734f]"
+                                        : "border-[#e2e8f0] bg-[#f4f7f5] text-[#172b24] hover:bg-[#eaf5ef]"
                                     }`}
                             >
                                 {chip.label}
-                            </button>
+                            </Button>
                         );
                     })}
                 </div>
@@ -172,7 +176,7 @@ export function PortalDirectorySection({
                                 <Button
                                     type="button"
                                     variant="primary"
-                                    onClick={() => onNavigate("/register")}
+                                    onClick={() => onNavigate(APP_ROUTES.REGISTER)}
                                 >
                                     Daftarkan Masjid Sekarang
                                 </Button>

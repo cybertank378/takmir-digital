@@ -3,6 +3,7 @@
 import { KeyRound } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { type FormEvent, useState } from "react";
+import { APP_ROUTES } from "@/libs/Constants";
 import { useAuthApi } from "@/modules/auth/presentation/hooks/useAuthApi";
 import { AuthShellCard } from "@/sections/auth/organisms/AuthShellCard";
 import Button from "@/shared-ui/components/Button";
@@ -40,7 +41,7 @@ export function ResetPasswordForm() {
       }
 
       setSuccessMessage(result.data.message ?? "Password berhasil diperbarui. Silakan login.");
-      setTimeout(() => router.push("/login"), 1200);
+      setTimeout(() => router.push(APP_ROUTES.LOGIN), 1200);
     } finally {
       setIsSubmitting(false);
     }

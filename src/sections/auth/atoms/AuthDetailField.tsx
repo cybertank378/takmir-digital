@@ -1,4 +1,7 @@
-import Link from "next/link";
+"use client";
+
+import { useRouter } from "next/navigation";
+import { Button } from "@/shared-ui/components/Button";
 
 interface AuthDetailFieldProps {
   readonly label: string;
@@ -7,17 +10,27 @@ interface AuthDetailFieldProps {
 }
 
 export function AuthDetailField({ label, href, isActive }: AuthDetailFieldProps) {
+  const router = useRouter();
+
+  const handleNavigate = () => {
+    router.push(href);
+  };
+
   return (
-    <Link
-      href={href}
+    <Button
+      type="button"
+      variant="ghost"
+      color={isActive ? "primary" : "secondary"}
+      fullWidth
+      onClick={handleNavigate}
       aria-current={isActive ? "page" : undefined}
-      className={`flex min-h-11 items-center justify-center rounded-lg px-3 py-2 text-center text-sm transition-all duration-200 ${
+      className={`min-h-11 rounded-lg px-3 py-2 text-center text-sm ${
         isActive
-          ? "bg-white font-semibold text-[#064d36] shadow-xs"
-          : "font-medium text-[#64748b] hover:text-[#172b24]"
+          ? "bg-white font-semibold text-[#064d36] shadow-xs hover:bg-white"
+          : "font-medium text-[#64748b] hover:bg-white/60 hover:text-[#172b24]"
       }`}
     >
       {label}
-    </Link>
+    </Button>
   );
 }

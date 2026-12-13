@@ -149,13 +149,16 @@ export function PapanisasiInspectionModal({
           {totalSlides > 1 ? (
             <div className="flex items-center justify-center gap-1.5">
               {photos.map((photo, idx) => (
-                <button
+                <Button
                   key={photo.id}
                   type="button"
+                  variant="ghost"
                   onClick={() => setActiveSlide(idx)}
                   aria-label={`Lihat foto ke-${idx + 1}`}
-                  className={`h-2 rounded-full transition-all ${
-                    idx === activeSlide ? "w-6 bg-emerald-600" : "w-2 bg-slate-300"
+                  className={`h-2 min-w-0 rounded-full p-0 ${
+                    idx === activeSlide
+                      ? "w-6 bg-emerald-600 hover:bg-emerald-600"
+                      : "w-2 bg-slate-300 hover:bg-slate-400"
                   }`}
                 />
               ))}

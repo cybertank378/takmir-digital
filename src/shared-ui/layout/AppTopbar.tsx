@@ -9,12 +9,13 @@ import {
   useRef,
   useState,
 } from "react";
+import { APP_ROUTES } from "@/libs/Constants";
 import { UserRole } from "@/libs/enums";
 import { useAuthApi } from "@/modules/auth/presentation/hooks/useAuthApi";
 import type { ProfileResponseDTO } from "@/modules/profile/domain/dto/ProfileResponseDTO";
 import { useProfileApi } from "@/modules/profile/presentation/hooks/useProfileApi";
 import type { DomainUserRole } from "@/modules/users/domain/types/UserTypes";
-import { NotificationBellDropdown } from "@/sections/notifications/molecules/NotificationBellDropdown";
+import { NotificationBellDropdown } from "@/sections/notifications/organisms/NotificationBellDropdown";
 import { roleConfig } from "@/security/rbacConfig";
 import Avatar from "@/shared-ui/components/Avatar";
 import { Button } from "@/shared-ui/components/Button";
@@ -52,7 +53,7 @@ function resolveAvatarUrl(
     const cleanKey = trimmed.replace(/^\/+/, "");
     baseSrc = publicBaseUrl
       ? `${publicBaseUrl}/${cleanKey}`
-      : `/api/files/${cleanKey}`;
+      : "/api/profile/me/avatar";
   }
 
   if (version === undefined || version === null) {
@@ -72,7 +73,7 @@ function resolveAvatarUrl(
 }
 
 function resolvePageHeader(pathname: string): PageHeaderMeta {
-  if (pathname === "/dashboard/notifications") {
+  if (pathname === APP_ROUTES.DASHBOARD_NOTIFICATIONS) {
     return {
       title: "Pusat Notifikasi",
       subtitle:
@@ -80,28 +81,28 @@ function resolvePageHeader(pathname: string): PageHeaderMeta {
     };
   }
 
-  if (pathname === "/dashboard/account-profile") {
+  if (pathname === APP_ROUTES.DASHBOARD_ACCOUNT_PROFILE) {
     return {
       title: "Profil Akun",
       subtitle: "Kelola informasi pribadi, foto profil, dan keamanan akun Anda",
     };
   }
 
-  if (pathname === "/dashboard/profile") {
+  if (pathname === APP_ROUTES.DASHBOARD_PROFILE) {
     return {
       title: "Profil Masjid & Musholla",
       subtitle: "Lengkapi identitas, lokasi, legalitas, dan dokumen resmi masjid",
     };
   }
 
-  if (pathname === "/dashboard/takmirs") {
+  if (pathname === APP_ROUTES.DASHBOARD_TAKMIRS) {
     return {
       title: "Data Takmir & Amanah NU",
       subtitle: "Kelola susunan takmir masjid dan riwayat khidmah organisasi NU",
     };
   }
 
-  if (pathname === "/dashboard/facilities") {
+  if (pathname === APP_ROUTES.DASHBOARD_FACILITIES) {
     return {
       title: "Data Fasilitas & Pengajuan LTMNU",
       subtitle:
@@ -109,7 +110,7 @@ function resolvePageHeader(pathname: string): PageHeaderMeta {
     };
   }
 
-  if (pathname === "/dashboard/activities") {
+  if (pathname === APP_ROUTES.DASHBOARD_ACTIVITIES) {
     return {
       title: "Data Kegiatan & Asesmen Masjid",
       subtitle:
@@ -117,7 +118,7 @@ function resolvePageHeader(pathname: string): PageHeaderMeta {
     };
   }
 
-  if (pathname === "/dashboard/verifications") {
+  if (pathname === APP_ROUTES.DASHBOARD_VERIFICATIONS) {
     return {
       title: "Verifikasi Pendaftaran & Data Masjid",
       subtitle:
@@ -125,7 +126,7 @@ function resolvePageHeader(pathname: string): PageHeaderMeta {
     };
   }
 
-  if (pathname.startsWith("/dashboard/mosques")) {
+  if (pathname.startsWith(APP_ROUTES.DASHBOARD_MOSQUES)) {
     return {
       title: "Direktori & Detail Data Masjid",
       subtitle:
@@ -133,7 +134,7 @@ function resolvePageHeader(pathname: string): PageHeaderMeta {
     };
   }
 
-  if (pathname === "/dashboard/approvals") {
+  if (pathname === APP_ROUTES.DASHBOARD_APPROVALS) {
     return {
       title: "Persetujuan Akhir Verifikasi",
       subtitle:
@@ -141,7 +142,7 @@ function resolvePageHeader(pathname: string): PageHeaderMeta {
     };
   }
 
-  if (pathname === "/dashboard/publications") {
+  if (pathname === APP_ROUTES.DASHBOARD_PUBLICATIONS) {
     return {
       title: "Manajemen Publikasi Portal",
       subtitle:
@@ -149,7 +150,7 @@ function resolvePageHeader(pathname: string): PageHeaderMeta {
     };
   }
 
-  if (pathname.startsWith("/dashboard/papanisasi")) {
+  if (pathname.startsWith(APP_ROUTES.DASHBOARD_PAPANISASI)) {
     return {
       title: "Pengajuan & Persetujuan Papanisasi",
       subtitle:
@@ -157,14 +158,14 @@ function resolvePageHeader(pathname: string): PageHeaderMeta {
     };
   }
 
-  if (pathname === "/dashboard/users") {
+  if (pathname === APP_ROUTES.DASHBOARD_USERS) {
     return {
       title: "Manajemen Akun Pengguna",
       subtitle: "Kelola akun Super Admin, Admin LTMNU, dan Pengurus Masjid",
     };
   }
 
-  if (pathname === "/dashboard/help") {
+  if (pathname === APP_ROUTES.DASHBOARD_HELP) {
     return {
       title: "Pusat Bantuan & Panduan",
       subtitle: "Panduan penggunaan aplikasi dan alur verifikasi TakmirDigital",
@@ -196,6 +197,7 @@ export default function AppTopbar({
   const [profileData, setProfileData] = useState<ProfileResponseDTO | null>(
     null,
   );
+  const [avatarVersion, setAvatarVersion] = useState(0);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   const syncProfile = useCallback(async () => {
@@ -208,7 +210,14 @@ export default function AppTopbar({
   useEffect(() => {
     void syncProfile();
 
-    const handleProfileUpdated = () => {
+    const handleProfileUpdated = (event: Event) => {
+      const customEvent = event as CustomEvent<ProfileResponseDTO | undefined>;
+      if (customEvent.detail && typeof customEvent.detail === "object") {
+        setProfileData(customEvent.detail);
+        setAvatarVersion((v) => v + 1);
+        return;
+      }
+      setAvatarVersion((v) => v + 1);
       void syncProfile();
     };
 
@@ -227,12 +236,16 @@ export default function AppTopbar({
   const displayEmail = profileData?.email?.trim() || email;
 
   const resolvedProfileAvatar = useMemo(
-    () => resolveAvatarUrl(profileData?.avatar, profileData?.updatedAt),
-    [profileData?.avatar, profileData?.updatedAt],
+    () =>
+      resolveAvatarUrl(
+        profileData?.avatar,
+        `${profileData?.updatedAt ?? ""}-${avatarVersion}`,
+      ),
+    [profileData?.avatar, profileData?.updatedAt, avatarVersion],
   );
 
   const normalizedAvatarSrc =
-    avatarSrc?.trim() || resolvedProfileAvatar || null;
+    profileData !== null ? resolvedProfileAvatar : avatarSrc?.trim() || null;
 
   const handleSearchChange = (value: string) => {
     setSearchValue(value);
@@ -251,7 +264,7 @@ export default function AppTopbar({
     try {
       setLoading(true);
       await logout();
-      router.push("/login");
+      router.push(APP_ROUTES.LOGIN);
       router.refresh();
     } finally {
       setLoading(false);
@@ -379,7 +392,7 @@ export default function AppTopbar({
                     color="secondary"
                     fullWidth
                     leftIcon={Home}
-                    onClick={() => handleNavigate("/dashboard")}
+                    onClick={() => handleNavigate(APP_ROUTES.DASHBOARD)}
                     className="min-h-10 justify-start px-3 text-slate-700 hover:bg-emerald-50 hover:text-emerald-700"
                   >
                     Dashboard
@@ -391,7 +404,7 @@ export default function AppTopbar({
                     fullWidth
                     leftIcon={User}
                     onClick={() =>
-                      handleNavigate("/dashboard/account-profile")
+                      handleNavigate(APP_ROUTES.DASHBOARD_ACCOUNT_PROFILE)
                     }
                     className="min-h-10 justify-start px-3 text-slate-700 hover:bg-emerald-50 hover:text-emerald-700"
                   >
@@ -403,7 +416,7 @@ export default function AppTopbar({
                     color="secondary"
                     fullWidth
                     leftIcon={HelpCircle}
-                    onClick={() => handleNavigate("/dashboard/help")}
+                    onClick={() => handleNavigate(APP_ROUTES.DASHBOARD_HELP)}
                     className="min-h-10 justify-start px-3 text-slate-700 hover:bg-emerald-50 hover:text-emerald-700"
                   >
                     Bantuan &amp; Panduan

@@ -69,16 +69,16 @@ function resolveLimitByWidth(
 }
 
 const containerStyles: Record<TabsVariant, string> = {
-  underline: "flex w-full items-stretch gap-1 border-b border-[#e2e8f0]",
-  card: "flex w-full items-stretch gap-2 sm:gap-2.5",
-  soft: "flex w-full items-stretch gap-1.5 rounded-xl border border-slate-200 bg-slate-50/80 p-1.5 sm:gap-2 sm:p-2",
+  underline: "flex w-full min-w-0 max-w-full items-stretch gap-1 border-b border-[#e2e8f0]",
+  card: "flex w-full min-w-0 max-w-full items-stretch gap-2 sm:gap-2.5",
+  soft: "flex w-full min-w-0 max-w-full items-stretch gap-1.5 rounded-xl border border-slate-200 bg-slate-50/80 p-1.5 sm:gap-2 sm:p-2",
 };
 
 const tabBase: Record<TabsVariant, string> = {
   underline:
-    "flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 border-b-2 px-2.5 py-2 text-center text-xs font-semibold leading-snug transition-colors sm:gap-2 sm:px-3 sm:text-sm",
-  card: "flex min-h-[66px] min-w-0 flex-1 items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left transition-colors sm:gap-3 sm:px-4 sm:py-3",
-  soft: "flex min-h-11 min-w-0 flex-1 items-center justify-center gap-2 rounded-lg px-2.5 py-2 text-center text-xs font-semibold leading-snug transition-all sm:px-3 sm:text-sm",
+    "flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 overflow-hidden border-b-2 px-2 py-2 text-center text-xs font-semibold leading-snug transition-colors sm:gap-2 sm:px-3 sm:text-sm",
+  card: "flex min-h-[66px] min-w-0 flex-1 items-center gap-2.5 overflow-hidden rounded-xl border px-3 py-2.5 text-left transition-colors sm:gap-3 sm:px-4 sm:py-3",
+  soft: "flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 overflow-hidden rounded-lg px-2 py-2 text-center text-xs font-semibold leading-snug transition-all sm:gap-2 sm:px-3 sm:text-sm",
 };
 
 const tabActive: Record<TabsVariant, string> = {
@@ -279,7 +279,7 @@ export default function Tabs<T extends string = string>({
   };
 
   return (
-    <div ref={rootRef} className={clsx("relative w-full", className)}>
+    <div ref={rootRef} className={clsx("relative w-full min-w-0 max-w-full", className)}>
       <div
         role="tablist"
         aria-label={ariaLabel}
@@ -302,6 +302,7 @@ export default function Tabs<T extends string = string>({
               aria-selected={isActive}
               tabIndex={isActive ? 0 : -1}
               disabled={item.disabled}
+              title={typeof item.label === "string" ? item.label : undefined}
               onClick={() => handleSelect(item.value)}
               onKeyDown={(event) => handleTabKeyDown(event, index)}
               className={clsx(
@@ -326,18 +327,18 @@ export default function Tabs<T extends string = string>({
               ) : null}
 
               {variant === "card" ? (
-                <span className="min-w-0 flex-1">
-                  <span className="block break-words whitespace-normal text-xs font-bold leading-snug sm:text-sm">
+                <span className="min-w-0 flex-1 overflow-hidden">
+                  <span className="block break-words whitespace-normal [overflow-wrap:anywhere] text-xs font-bold leading-snug sm:text-sm">
                     {item.label}
                   </span>
                   {item.description ? (
-                    <small className="mt-0.5 block break-words whitespace-normal text-[11px] font-normal leading-snug text-[#64748b]">
+                    <small className="mt-0.5 block break-words whitespace-normal [overflow-wrap:anywhere] text-[11px] font-normal leading-snug text-[#64748b]">
                       {item.description}
                     </small>
                   ) : null}
                 </span>
               ) : (
-                <span className="min-w-0 break-words whitespace-normal">
+                <span className="min-w-0 max-w-full overflow-hidden break-words whitespace-normal [overflow-wrap:anywhere]">
                   {item.label}
                 </span>
               )}
@@ -375,7 +376,7 @@ export default function Tabs<T extends string = string>({
             {menuOpen ? (
               <div
                 role="menu"
-                className="absolute right-0 top-full z-50 mt-2 w-60 max-w-[calc(100vw-2rem)] rounded-xl border border-[#e2e8f0] bg-white p-1.5 shadow-lg"
+                className="absolute right-0 top-full z-50 mt-2 max-h-72 w-60 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-xl border border-[#e2e8f0] bg-white p-1.5 shadow-lg"
               >
                 {menuItems.map((item) => {
                   const isActive = item.value === value;
@@ -398,16 +399,16 @@ export default function Tabs<T extends string = string>({
                           : "text-[#172b24] hover:bg-slate-50",
                       )}
                     >
-                      <span className="flex min-w-0 items-start gap-2.5">
+                      <span className="flex min-w-0 flex-1 items-start gap-2.5 overflow-hidden">
                         {icon ? (
                           <span className="mt-0.5 shrink-0">{icon}</span>
                         ) : null}
-                        <span className="min-w-0">
-                          <span className="block break-words whitespace-normal">
+                        <span className="min-w-0 flex-1 overflow-hidden">
+                          <span className="block break-words whitespace-normal [overflow-wrap:anywhere]">
                             {item.label}
                           </span>
                           {item.description ? (
-                            <small className="mt-0.5 block break-words whitespace-normal text-[11px] font-normal text-[#64748b]">
+                            <small className="mt-0.5 block break-words whitespace-normal [overflow-wrap:anywhere] text-[11px] font-normal text-[#64748b]">
                               {item.description}
                             </small>
                           ) : null}

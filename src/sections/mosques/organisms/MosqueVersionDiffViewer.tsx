@@ -1,15 +1,17 @@
 "use client";
 
-import { ArrowLeft, CheckCircle2, ClipboardCheck, History, QrCode, RotateCcw } from "lucide-react";
-import Link from "next/link";
+import { ArrowLeft, CheckCircle2, ClipboardCheck, QrCode, RotateCcw } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { APP_ROUTES } from "@/libs/Constants";
 import { PublicationStatus, UserRole, VerificationStatus } from "@/libs/enums";
 import type { MosqueVersionHistoryEntryDTO } from "@/modules/mosques/domain/interfaces/MosqueVerificationRepositoryPort";
 import type { MosqueProfileDTO } from "@/modules/mosques/domain/types/MosqueTypes";
 import { useMosquesApi } from "@/modules/mosques/presentation/hooks/useMosquesApi";
+import { MosqueDiffTableCard } from "@/sections/mosques/molecules/MosqueDiffTableCard";
+import { MosqueDocumentsGalleryCard } from "@/sections/mosques/molecules/MosqueDocumentsGalleryCard";
 import { Badge } from "@/shared-ui/components/Badge";
-import Button from "@/shared-ui/components/Button";
+import { Button } from "@/shared-ui/components/Button";
 import { Card } from "@/shared-ui/components/Card";
 import { Modal } from "@/shared-ui/components/Modal";
 import TextAreaField from "@/shared-ui/components/TextAreaField";
@@ -18,34 +20,6 @@ interface MosqueVersionDiffViewerProps {
   mosque: MosqueProfileDTO;
   history: readonly MosqueVersionHistoryEntryDTO[];
   actorRole: typeof UserRole.ADMIN_LTMNU | typeof UserRole.SUPER_ADMIN;
-}
-
-function formatDiffValue(value: unknown): string {
-  if (value === null || value === undefined || value === "") {
-    return "- (kosong)";
-  }
-  if (Array.isArray(value)) {
-    if (value.length === 0) return "- (kosong)";
-    return value
-      .map((item) => {
-        if (item && typeof item === "object") {
-          const record = item as { platform?: unknown; handleOrUrl?: unknown };
-          if (record.platform || record.handleOrUrl) {
-            return `${String(record.platform ?? "")}: ${String(record.handleOrUrl ?? "")}`.trim();
-          }
-          return JSON.stringify(item);
-        }
-        return String(item);
-      })
-      .join(", ");
-  }
-  if (typeof value === "boolean") {
-    return value ? "Ya" : "Tidak";
-  }
-  if (typeof value === "object") {
-    return JSON.stringify(value);
-  }
-  return String(value);
 }
 
 function getVerificationBadgeVariant(
@@ -87,6 +61,10 @@ export function MosqueVersionDiffViewer({
 
   const canStartReview = verificationStatus === "DIAJUKAN" || verificationStatus === "PERLU_REVISI";
   const canRecommend = verificationStatus === "DALAM_PEMERIKSAAN";
+
+  const handleNavigate = (path: string) => () => {
+    router.push(path);
+  };
 
   const handleOpenRecommendModal = (decision: "DIREKOMENDASIKAN" | "PERLU_REVISI") => {
     setErrorMessage(null);
@@ -143,33 +121,42 @@ export function MosqueVersionDiffViewer({
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Link
-          href="/dashboard/mosques"
-          className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[#e2e8f0] bg-white px-4 py-2 text-sm font-medium text-[#172b24] transition-colors hover:bg-[#f4f7f5]"
+        <Button
+          type="button"
+          variant="outline"
+          color="secondary"
+          leftIcon={ArrowLeft}
+          onClick={handleNavigate(APP_ROUTES.DASHBOARD_MOSQUES)}
+          className="min-h-11 border-[#e2e8f0] bg-white text-sm font-medium text-[#172b24] hover:bg-[#f4f7f5]"
         >
-          <ArrowLeft className="h-4 w-4" strokeWidth={1.75} />
-          <span>Kembali ke Daftar Masjid</span>
-        </Link>
+          Kembali ke Daftar Masjid
+        </Button>
 
         {verificationStatus === VerificationStatus.TERVERIFIKASI &&
-          mosque.publicationStatus === PublicationStatus.DISETUJUI ? (
-          <Link
-            href={`/dashboard/qr-card?mosqueId=${mosque.id}`}
-            className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[#16734f]/30 bg-[#eaf5ef] px-4 py-2 text-sm font-semibold text-[#064d36] transition-colors hover:bg-[#d7ece1]"
+        mosque.publicationStatus === PublicationStatus.DISETUJUI ? (
+          <Button
+            type="button"
+            variant="label"
+            color="primary"
+            leftIcon={QrCode}
+            onClick={handleNavigate(APP_ROUTES.dashboardQrCard(mosque.id))}
+            className="min-h-11 border border-[#16734f]/30 bg-[#eaf5ef] text-sm font-semibold text-[#064d36] hover:bg-[#d7ece1]"
           >
-            <QrCode className="h-4 w-4" strokeWidth={1.75} />
-            <span>Cetak Kartu QR</span>
-          </Link>
+            Cetak Kartu QR
+          </Button>
         ) : null}
 
         {actorRole === UserRole.SUPER_ADMIN && verificationStatus === "DIREKOMENDASIKAN" ? (
-          <Link
-            href="/dashboard/approvals"
-            className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#064d36] px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-[#16734f]"
+          <Button
+            type="button"
+            variant="filled"
+            color="primary"
+            leftIcon={CheckCircle2}
+            onClick={handleNavigate(APP_ROUTES.DASHBOARD_APPROVALS)}
+            className="min-h-11 bg-[#064d36] text-sm font-medium text-white hover:bg-[#16734f]"
           >
-            <CheckCircle2 className="h-4 w-4" strokeWidth={1.75} />
-            <span>Buka Halaman Persetujuan Super Admin</span>
-          </Link>
+            Buka Halaman Persetujuan Super Admin
+          </Button>
         ) : null}
       </div>
 
@@ -242,57 +229,7 @@ export function MosqueVersionDiffViewer({
           </div>
         </dl>
 
-        <div className="mt-6 border-t border-[#e2e8f0] pt-4">
-          <h3 className="text-sm font-semibold text-[#172b24]">Dokumen Terunggah</h3>
-          {mosque.documents.length === 0 ? (
-            <p className="mt-2 text-xs text-[#64748b]">Belum ada dokumen yang diunggah.</p>
-          ) : (
-            <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {mosque.documents.map((doc) => {
-                const fileUrl = `/api/files/${encodeURIComponent(doc.id)}`;
-                const isImage = doc.mimeType.startsWith("image/");
-                return (
-                  <div
-                    key={doc.id}
-                    className="flex items-center gap-3 rounded-lg border border-[#e2e8f0] bg-[#f8fafc] p-3"
-                  >
-                    {isImage ? (
-                      <a
-                        href={fileUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="block h-14 w-14 shrink-0 overflow-hidden rounded-md border border-[#e2e8f0] bg-white"
-                      >
-                        <img
-                          src={fileUrl}
-                          alt={doc.fileName}
-                          className="h-full w-full object-cover"
-                        />
-                      </a>
-                    ) : null}
-                    <div className="min-w-0 flex-1">
-                      <Badge variant="info">{doc.category.replaceAll("_", " ")}</Badge>
-                      <p
-                        className="mt-1 truncate text-xs font-medium text-[#172b24]"
-                        title={doc.fileName}
-                      >
-                        {doc.fileName}
-                      </p>
-                      <a
-                        href={fileUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="mt-0.5 inline-block text-xs font-semibold text-[#064d36] underline hover:text-[#16734f]"
-                      >
-                        Lihat Berkas
-                      </a>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
+        <MosqueDocumentsGalleryCard documents={mosque.documents} />
 
         {canStartReview || canRecommend ? (
           <div className="mt-6 space-y-4 border-t border-[#e2e8f0] pt-4">
@@ -351,75 +288,7 @@ export function MosqueVersionDiffViewer({
         ) : null}
       </Card>
 
-      <Card
-        title="Riwayat Perubahan Versi &amp; Diff Viewer"
-        subtitle="Perbandingan field yang berubah pada setiap penyimpanan profil"
-      >
-        {history.length === 0 ? (
-          <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-[#e2e8f0] py-10 text-center text-sm text-[#64748b]">
-            <History className="mb-2 h-6 w-6 text-[#64748b]" strokeWidth={1.75} />
-            <p>Belum ada riwayat perubahan versi untuk masjid ini.</p>
-          </div>
-        ) : (
-          <div className="space-y-5">
-            {history.map((entry) => (
-              <div key={entry.id} className="rounded-lg border border-[#e2e8f0] bg-white p-4">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#e2e8f0] pb-3">
-                  <div className="flex items-center gap-2">
-                    <Badge variant="info">Versi v{entry.version}</Badge>
-                    <span className="text-sm font-semibold text-[#172b24]">
-                      {entry.changedByName}
-                    </span>
-                    {entry.reason ? (
-                      <span className="text-xs text-[#64748b]">({entry.reason})</span>
-                    ) : null}
-                  </div>
-                  <span className="text-xs tabular-nums text-[#64748b]">
-                    {new Date(entry.createdAt).toLocaleString("id-ID")}
-                  </span>
-                </div>
-
-                {entry.diffs.length === 0 ? (
-                  <p className="mt-3 text-xs text-[#64748b]">
-                    Tidak ada perbedaan nilai field yang tercatat pada versi ini.
-                  </p>
-                ) : (
-                  <div className="mt-3 overflow-x-auto">
-                    <table className="w-full border-collapse text-left text-xs">
-                      <thead>
-                        <tr className="border-b border-[#e2e8f0] text-[#64748b]">
-                          <th className="py-2 pr-3 font-semibold">Field</th>
-                          <th className="px-3 py-2 font-semibold">Nilai Sebelumnya</th>
-                          <th className="py-2 pl-3 font-semibold">Nilai Baru</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-[#e2e8f0]">
-                        {entry.diffs.map((diff) => (
-                          <tr key={diff.field}>
-                            <td className="py-2 pr-3 font-mono font-medium text-[#172b24]">
-                              {diff.field}
-                            </td>
-                            <td className="px-3 py-2 text-red-700">
-                              <span className="rounded bg-red-50 px-1.5 py-0.5">
-                                {formatDiffValue(diff.oldValue)}
-                              </span>
-                            </td>
-                            <td className="py-2 pl-3 text-[#064d36]">
-                              <span className="rounded bg-[#eaf5ef] px-1.5 py-0.5">
-                                {formatDiffValue(diff.newValue)}
-                              </span>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
-        )}
-      </Card>
+      <MosqueDiffTableCard history={history} />
 
       <Modal
         open={pendingAction !== null}

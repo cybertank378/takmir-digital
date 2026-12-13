@@ -1,5 +1,9 @@
+"use client";
+
 import { ArrowRight, CheckCircle2, Info } from "lucide-react";
-import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { APP_ROUTES } from "@/libs/Constants";
+import { Button } from "@/shared-ui/components/Button";
 
 interface PortalNoticeBannerProps {
   readonly totalPublished: number;
@@ -14,7 +18,12 @@ export function PortalNoticeBanner({
   totalDraft,
   mapPointCount,
 }: PortalNoticeBannerProps) {
+  const router = useRouter();
   const hasPublished = totalPublished > 0;
+
+  const handleNavigateRegister = () => {
+    router.push(APP_ROUTES.REGISTER);
+  };
 
   return (
     <div
@@ -61,13 +70,17 @@ export function PortalNoticeBanner({
             <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
           </a>
         ) : (
-          <Link
-            href="/register"
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-[#064d36] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#16734f]"
+          <Button
+            type="button"
+            variant="filled"
+            color="primary"
+            size="sm"
+            rightIcon={ArrowRight}
+            onClick={handleNavigateRegister}
+            className="min-h-11 bg-[#064d36] text-xs font-semibold text-white hover:bg-[#16734f]"
           >
-            <span>Daftarkan Masjid</span>
-            <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} />
-          </Link>
+            Daftarkan Masjid
+          </Button>
         )}
       </div>
     </div>

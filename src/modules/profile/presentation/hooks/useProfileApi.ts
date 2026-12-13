@@ -29,6 +29,11 @@ async function requestJson<T>(input: string, init?: RequestInit): Promise<T> {
     return payload.data;
 }
 
+function broadcastProfileUpdated(profile: ProfileResponseDTO): void {
+    if (typeof window === "undefined") return;
+    window.dispatchEvent(new CustomEvent<ProfileResponseDTO>("profile:updated", { detail: profile }));
+}
+
 export function useProfileApi() {
     const [profile, setProfile] = useState<ProfileResponseDTO | null>(null);
     const [loading, setLoading] = useState<boolean>(false);
@@ -67,6 +72,7 @@ export function useProfileApi() {
                     body: JSON.stringify(payload),
                 });
                 setProfile(updatedProfile);
+                broadcastProfileUpdated(updatedProfile);
                 return updatedProfile;
             } catch (err) {
                 const message = err instanceof Error ? err.message : "Gagal memperbarui profil.";
@@ -92,6 +98,7 @@ export function useProfileApi() {
                     body: formData,
                 });
                 setProfile(updatedProfile);
+                broadcastProfileUpdated(updatedProfile);
                 return updatedProfile;
             } catch (err) {
                 const message = err instanceof Error ? err.message : "Gagal mengunggah avatar.";

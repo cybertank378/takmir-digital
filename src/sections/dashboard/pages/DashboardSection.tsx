@@ -1,10 +1,14 @@
-import Link from "next/link";
+"use client";
+
+import { useRouter } from "next/navigation";
+import { APP_ROUTES } from "@/libs/Constants";
 import { UserRole } from "@/libs/enums";
 import type { AdminDashboardStatsDTO } from "@/modules/dashboard/domain/types/AdminDashboardTypes";
 import type { PengurusDashboardDTO } from "@/modules/mosques/domain/types/MosqueTypes";
 import { AdminLtmnuDashboard } from "@/sections/dashboard/organisms/AdminLtmnuDashboard";
 import { PengurusMasjidDashboard } from "@/sections/dashboard/organisms/PengurusMasjidDashboard";
 import { SuperAdminDashboard } from "@/sections/dashboard/organisms/SuperAdminDashboard";
+import { Button } from "@/shared-ui/components/Button";
 
 interface DashboardSectionProps {
   readonly role: UserRole;
@@ -19,6 +23,12 @@ export function DashboardSection({
   adminStats,
   pengurusDashboard,
 }: DashboardSectionProps) {
+  const router = useRouter();
+
+  const handleNavigate = (path: string) => () => {
+    router.push(path);
+  };
+
   if (role === UserRole.SUPER_ADMIN && adminStats) {
     return <SuperAdminDashboard stats={adminStats} />;
   }
@@ -38,18 +48,24 @@ export function DashboardSection({
       </p>
       {role === UserRole.PENGURUS_MASJID ? (
         <div className="flex flex-wrap gap-3">
-          <Link
-            href="/dashboard/profile"
-            className="inline-flex min-h-10 items-center rounded-xl bg-[#16734f] px-4 py-2 text-xs font-semibold text-white hover:bg-[#064d36]"
+          <Button
+            type="button"
+            variant="filled"
+            color="primary"
+            size="sm"
+            onClick={handleNavigate(APP_ROUTES.DASHBOARD_PROFILE)}
           >
             Lengkapi Profil Masjid
-          </Link>
-          <Link
-            href="/dashboard/help"
-            className="inline-flex min-h-10 items-center rounded-xl border border-[#e2e8f0] bg-white px-4 py-2 text-xs font-semibold text-[#172b24] hover:bg-[#f4f8f6]"
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            color="secondary"
+            size="sm"
+            onClick={handleNavigate(APP_ROUTES.DASHBOARD_HELP)}
           >
             Bantuan &amp; Panduan
-          </Link>
+          </Button>
         </div>
       ) : null}
     </div>

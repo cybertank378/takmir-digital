@@ -2,6 +2,7 @@
 
 import { ArrowRight, Zap } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { APP_ROUTES } from "@/libs/Constants";
 import Button from "@/shared-ui/components/Button";
 
 interface AdminLTMNUQuickActionsCardProps {
@@ -27,7 +28,7 @@ export function AdminLTMNUQuickActionsCard({ pendingCount }: AdminLTMNUQuickActi
                     type="button"
                     variant="secondary"
                     fullWidth
-                    onClick={handleNavigate("/dashboard/verifications")}
+                    onClick={handleNavigate(APP_ROUTES.DASHBOARD_VERIFICATIONS)}
                     className="h-auto justify-between rounded-xl bg-[#eaf5ef] px-4 py-3.5 text-left hover:bg-[#d7ece1]"
                 >
                     <span className="flex flex-col items-start">
@@ -47,7 +48,7 @@ export function AdminLTMNUQuickActionsCard({ pendingCount }: AdminLTMNUQuickActi
                     type="button"
                     variant="secondary"
                     fullWidth
-                    onClick={handleNavigate("/dashboard/reports")}
+                    onClick={handleNavigate(APP_ROUTES.DASHBOARD_REPORTS)}
                     className="h-auto justify-between rounded-xl bg-[#eaf5ef] px-4 py-3.5 text-left hover:bg-[#d7ece1]"
                 >
                     <span className="flex flex-col items-start">

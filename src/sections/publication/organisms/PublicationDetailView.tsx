@@ -3,6 +3,7 @@
 import { ArrowLeft } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
+import { APP_ROUTES } from "@/libs/Constants";
 import type { UserRole } from "@/libs/enums";
 import { usePublicationApi } from "@/modules/publication/presentation/hooks/usePublicationApi";
 import { PublicationDetailCard } from "@/sections/publication/molecules/PublicationDetailCard";
@@ -33,7 +34,7 @@ export function PublicationDetailView({
     }, [fetchPublicationById, publicationId]);
 
     const handleNavigateBack = () => {
-        router.push("/dashboard/publication-request");
+        router.push(APP_ROUTES.DASHBOARD_PUBLICATION_REQUEST);
     };
 
     const isSuperAdmin = role === "SUPER_ADMIN";

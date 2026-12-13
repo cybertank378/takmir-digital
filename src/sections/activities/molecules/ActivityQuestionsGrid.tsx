@@ -75,33 +75,55 @@ export function ActivityQuestionsGrid({
                 })}
             </div>
 
-            <div className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-[#e2e8f0] pt-4">
+            <div className="mt-6 grid grid-cols-2 items-center gap-2 border-t border-[#e2e8f0] pt-4 sm:flex sm:flex-row sm:justify-between">
                 <Button
                     variant="outline"
+                    size="sm"
                     disabled={!canGoPrevious}
                     onClick={onPreviousSection}
                     leftIcon={ArrowLeft}
+                    className="w-full justify-center !whitespace-normal px-2.5 text-xs sm:w-auto sm:!whitespace-nowrap sm:px-4 sm:text-sm"
                 >
                     Sebelumnya
                 </Button>
 
-                <div className="flex flex-wrap gap-2">
+                {isLastSection ? (
                     <Button
-                        variant={isLastSection ? "filled" : "outline"}
+                        variant="filled"
                         color="primary"
+                        size="sm"
                         loading={isSaving}
                         onClick={onSaveCurrent}
                         leftIcon={Save}
+                        className="w-full justify-center !whitespace-normal px-2.5 text-xs sm:w-auto sm:!whitespace-nowrap sm:px-4 sm:text-sm"
                     >
-                        {isLastSection ? "AJUKAN VERIFIKASI" : `Simpan Bidang ${activeSectionCode}`}
+                        AJUKAN VERIFIKASI
                     </Button>
-
-                    {!isLastSection ? (
-                        <Button loading={isSaving} onClick={onSaveAndNext} leftIcon={ArrowRight}>
+                ) : (
+                    <>
+                        <Button
+                            size="sm"
+                            loading={isSaving}
+                            onClick={onSaveAndNext}
+                            leftIcon={ArrowRight}
+                            className="w-full justify-center !whitespace-normal px-2.5 text-xs sm:order-3 sm:w-auto sm:!whitespace-nowrap sm:px-4 sm:text-sm"
+                        >
                             Simpan &amp; Berikutnya
                         </Button>
-                    ) : null}
-                </div>
+
+                        <Button
+                            variant="outline"
+                            color="primary"
+                            size="sm"
+                            loading={isSaving}
+                            onClick={onSaveCurrent}
+                            leftIcon={Save}
+                            className="col-span-2 w-full justify-center !whitespace-normal px-2.5 text-xs sm:order-2 sm:ml-auto sm:w-auto sm:!whitespace-nowrap sm:px-4 sm:text-sm"
+                        >
+                            {`Simpan Bidang ${activeSectionCode}`}
+                        </Button>
+                    </>
+                )}
             </div>
         </Card>
     );

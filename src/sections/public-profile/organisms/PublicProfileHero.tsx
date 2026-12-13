@@ -1,10 +1,9 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
 import { useState } from "react";
 import type { PublicMosqueProfileResponseDTO } from "@/modules/portal/domain/dto/PublicMosqueProfileResponseDTO";
-import { StatBox } from "@/sections/public-profile/atomic/StatBox";
+import { StatBox } from "@/sections/public-profile/atoms/StatBox";
 import { Button } from "@/shared-ui/components/Button";
 
 interface PublicProfileHeroProps {
@@ -110,14 +109,14 @@ export function PublicProfileHero({
 
                     <div className="mt-5 flex flex-wrap items-center gap-2.5 border-t border-slate-100 pt-4">
                         {isSafeHttpUrl(profile.location.googleMapsUrl) && (
-                            <Link
+                            <a
                                 href={profile.location.googleMapsUrl}
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className="inline-flex items-center rounded-xl bg-emerald-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-800"
                             >
                                 Petunjuk Arah (Maps)
-                            </Link>
+                            </a>
                         )}
                         <Button
                             type="button"

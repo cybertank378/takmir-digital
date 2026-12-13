@@ -88,19 +88,22 @@ export function ApprovalsListPanel({
                         const isActive = selectedId === mosque.id;
                         const pill = getStatusPill(mosque.verificationStatus);
                         return (
-                            <button
+                            <Button
                                 key={mosque.id}
                                 type="button"
+                                variant="ghost"
+                                color="secondary"
+                                fullWidth
                                 onClick={() => onSelectMosque(mosque.id)}
-                                className={`w-full rounded-xl border p-3.5 text-left transition-colors ${isActive
-                                        ? "border-[#16734f] bg-[#eef8f2]"
+                                className={`h-auto flex-col items-start justify-start gap-0 whitespace-normal rounded-xl border p-3.5 text-left ${isActive
+                                        ? "border-[#16734f] bg-[#eef8f2] hover:bg-[#eef8f2]"
                                         : "border-[#e2e8f0] bg-white hover:bg-[#f8fafc]"
                                     }`}
                             >
-                                <p className="truncate text-sm font-bold text-[#172b24]">
+                                <p className="w-full truncate text-sm font-bold text-[#172b24]">
                                     {mosque.ltmnuCode} · {mosque.name}
                                 </p>
-                                <p className="mt-0.5 text-xs text-[#64748b]">
+                                <p className="mt-0.5 text-xs font-normal text-[#64748b]">
                                     Kec. {mosque.districtName} · {formatDateShort(mosque.updatedAt)}
                                 </p>
                                 <div className="mt-2">
@@ -110,7 +113,7 @@ export function ApprovalsListPanel({
                                         {pill.label}
                                     </span>
                                 </div>
-                            </button>
+                            </Button>
                         );
                     })
                 )}
