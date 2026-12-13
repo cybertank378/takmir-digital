@@ -4,10 +4,22 @@ import type { DomainUserRole } from "@/modules/users/domain/types/UserTypes";
 
 export const NOTIFICATIONS_UPDATED_EVENT = "notifications:updated";
 
+let pendingNotifyTimer: number | null = null;
+
+/**
+ * Coalesces rapid back-to-back sync triggers (e.g. fetch auto-sync + explicit
+ * component handler) into a single event so the Notification Bell does not
+ * issue duplicate overlapping requests.
+ */
 export function notifyNotificationsChanged(): void {
-    if (typeof window !== "undefined") {
-        window.dispatchEvent(new CustomEvent(NOTIFICATIONS_UPDATED_EVENT));
+    if (typeof window === "undefined") return;
+    if (pendingNotifyTimer !== null) {
+        window.clearTimeout(pendingNotifyTimer);
     }
+    pendingNotifyTimer = window.setTimeout(() => {
+        pendingNotifyTimer = null;
+        window.dispatchEvent(new CustomEvent(NOTIFICATIONS_UPDATED_EVENT));
+    }, 120);
 }
 
 export function formatRelativeNotificationTime(isoDate: string): string {
@@ -47,10 +59,12 @@ export function resolveNotificationTargetHref(
 
     if (role === UserRole.ADMIN_LTMNU) {
         if (notification.category === NotificationCategory.PUBLICATION) {
-            return "/dashboard/publications";
+            return "/dashboard/publication-request";
         }
         if (notification.category === NotificationCategory.BRANDING) {
-            return "/dashboard/facilities";
+            return notification.mosqueId
+                ? `/dashboard/mosques/${notification.mosqueId}`
+                : "/dashboard/mosques";
         }
         return "/dashboard/verifications";
     }
@@ -62,7 +76,9 @@ export function resolveNotificationTargetHref(
         return "/dashboard/publications";
     }
     if (notification.category === NotificationCategory.BRANDING) {
-        return "/dashboard/facilities";
+        return notification.mosqueId
+            ? `/dashboard/mosques/${notification.mosqueId}`
+            : "/dashboard/mosques";
     }
     return "/dashboard/approvals";
 }

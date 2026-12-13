@@ -1,9 +1,10 @@
 import { err, ok, type Result } from "@/core/base/Result";
 import { type DomainError, NotFoundError } from "@/core/errors/DomainError";
-import { UserRole } from "@/libs/enums";
+import { NotificationCategory, UserRole, VerificationStatus } from "@/libs/enums";
 import type { RequestMetadata } from "@/modules/auth/application/usecases/RegisterPengurusUseCase";
 import type { MosqueVerificationRepositoryPort } from "@/modules/mosques/domain/interfaces/MosqueVerificationRepositoryPort";
 import { canStartReview } from "@/modules/mosques/domain/policies/VerificationStateMachine";
+import type { WorkflowNotificationPort } from "@/modules/notifications/application/dispatchers/AutonomousWorkflowNotifier";
 import { getAuditIpSalt } from "@/security/auditIpSalt";
 import { hashIpAddress } from "@/security/auditLogger";
 import { type AuthenticatedActor, assertRole } from "@/security/Permissions";
@@ -12,6 +13,7 @@ export class StartMosqueReviewUseCase {
   constructor(
     private readonly repo: MosqueVerificationRepositoryPort,
     private readonly ipSalt = getAuditIpSalt(),
+    private readonly workflowNotifier?: WorkflowNotificationPort,
   ) {}
 
   async execute(
@@ -45,6 +47,21 @@ export class StartMosqueReviewUseCase {
         userAgent: meta.userAgent,
       },
     });
+
+    if (this.workflowNotifier) {
+      await this.workflowNotifier.notifyApproval({
+        actor: {
+          userId: roleCheck.value.userId,
+          role: roleCheck.value.role,
+        },
+        category: NotificationCategory.VERIFICATION,
+        mosqueId: mosque.id,
+        mosqueName: mosque.name,
+        ltmnuCode: mosque.ltmnuCode,
+        verificationStatus: VerificationStatus.DALAM_PEMERIKSAAN,
+        notes: "Pemeriksaan berkas masjid dimulai oleh Admin LTMNU.",
+      });
+    }
 
     return ok({ status: "DALAM_PEMERIKSAAN" });
   }

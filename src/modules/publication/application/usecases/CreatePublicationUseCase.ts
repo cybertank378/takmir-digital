@@ -1,6 +1,8 @@
 import { err, ok, type Result } from "@/core/base/Result";
 import { DomainError } from "@/core/errors/DomainError";
 import type { FileStorageInterface } from "@/core/utils/FileStorageInterface";
+import { NotificationCategory, PublicationStatus, UserRole } from "@/libs/enums";
+import type { WorkflowNotificationPort } from "@/modules/notifications/application/dispatchers/AutonomousWorkflowNotifier";
 import type {
     SubmitPublicationRequestDTO,
     UploadedEvidenceFileDTO,
@@ -31,6 +33,7 @@ export class CreatePublicationUseCase {
     constructor(
         private readonly repository: PublicationRepositoryPort,
         private readonly fileStorage: FileStorageInterface,
+        private readonly workflowNotifier?: WorkflowNotificationPort,
     ) { }
 
     async execute(
@@ -153,6 +156,22 @@ export class CreatePublicationUseCase {
                 slaDueAt: entity.sla.dueAt,
                 evidences: uploadedEvidences,
             });
+
+            if (this.workflowNotifier) {
+                await this.workflowNotifier.notifySubmission({
+                    actor: {
+                        userId: actor.userId,
+                        role: actor.role,
+                    },
+                    category: NotificationCategory.PUBLICATION,
+                    mosqueId: created.mosqueId,
+                    mosqueName: created.mosqueName,
+                    ltmnuCode: created.mosqueLtmnuCode,
+                    publicationStatus: PublicationStatus.MENUNGGU_PERSETUJUAN,
+                    targetRoles: [UserRole.SUPER_ADMIN],
+                    notes: created.chronology,
+                });
+            }
 
             return ok(mapPublicationToDTO(created));
         } catch (error) {

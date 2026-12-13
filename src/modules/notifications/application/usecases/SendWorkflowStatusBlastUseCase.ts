@@ -35,18 +35,45 @@ function resolveStateCode(request: SendWorkflowStatusBlastRequestDTO): string {
     );
 }
 
+const CATEGORY_LABELS: Readonly<Record<string, string>> = {
+    VERIFICATION: "Verifikasi Masjid",
+    PUBLICATION: "Publikasi Masjid",
+    ACCOUNT: "Akun Pengurus",
+    BRANDING: "Pengajuan QR/Plang",
+    SYSTEM: "Sistem TakmirDigital",
+};
+
+const STATE_LABELS: Readonly<Record<string, string>> = {
+    DIAJUKAN: "Diajukan",
+    DALAM_PEMERIKSAAN: "Dalam Pemeriksaan",
+    DIREKOMENDASIKAN: "Direkomendasikan ke Super Admin",
+    TERVERIFIKASI: "Terverifikasi",
+    PERLU_REVISI: "Perlu Perbaikan",
+    MENUNGGU_PERSETUJUAN: "Menunggu Persetujuan",
+    DISETUJUI: "Disetujui",
+    DITOLAK: "Ditolak",
+    MENUNGGU_VERIFIKASI_EMAIL: "Menunggu Verifikasi Email",
+    AKTIF: "Aktif",
+    NONAKTIF: "Nonaktif",
+    DIPROSES: "Sedang Diproses",
+    SELESAI: "Selesai",
+    SYSTEM_UPDATE: "Pembaruan Sistem",
+};
+
 function buildNotificationCopy(
     request: SendWorkflowStatusBlastRequestDTO,
     stateCode: string,
 ): { readonly title: string; readonly message: string } {
+    const categoryLabel = CATEGORY_LABELS[request.category] ?? request.category;
+    const stateLabel = STATE_LABELS[stateCode] ?? stateCode;
     const mosqueLabel = request.mosqueName?.trim() || "Masjid Anda";
     const codeSuffix = request.ltmnuCode ? ` (${request.ltmnuCode})` : "";
     const notesSuffix = request.notes?.trim()
         ? `\nCatatan: ${request.notes.trim()}`
         : "";
 
-    const title = `[${request.category}] Status ${stateCode} - ${mosqueLabel}`;
-    const message = `Status ${request.category.toLowerCase()} untuk ${mosqueLabel}${codeSuffix} kini diperbarui menjadi ${stateCode}.${notesSuffix}`;
+    const title = `[${categoryLabel}] ${stateLabel} - ${mosqueLabel}`;
+    const message = `Status ${categoryLabel.toLowerCase()} untuk ${mosqueLabel}${codeSuffix} kini diperbarui menjadi ${stateLabel}.${notesSuffix}`;
 
     return { title, message };
 }

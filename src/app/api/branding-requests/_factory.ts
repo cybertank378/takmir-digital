@@ -1,3 +1,4 @@
+import { createAutonomousWorkflowNotifier } from "@/app/api/notifications/_factory";
 import { ListBrandingRequestsUseCase } from "@/modules/branding-requests/application/usecases/ListBrandingRequestsUseCase";
 import { ProcessBrandingRequestUseCase } from "@/modules/branding-requests/application/usecases/ProcessBrandingRequestUseCase";
 import { SubmitBrandingRequestUseCase } from "@/modules/branding-requests/application/usecases/SubmitBrandingRequestUseCase";
@@ -10,10 +11,11 @@ import { PrismaAuditLogRepository } from "@/security/PrismaAuditLogRepository";
 export function createBrandingRequestsController(): BrandingRequestsController {
   const repo = new PrismaBrandingRequestRepository();
   const auditLogger = new PrismaAuditLogger(new PrismaAuditLogRepository(), getAuditIpSalt());
+  const workflowNotifier = createAutonomousWorkflowNotifier();
 
   return new BrandingRequestsController(
     new ListBrandingRequestsUseCase(repo),
-    new SubmitBrandingRequestUseCase(repo, auditLogger),
-    new ProcessBrandingRequestUseCase(repo, auditLogger),
+    new SubmitBrandingRequestUseCase(repo, auditLogger, workflowNotifier),
+    new ProcessBrandingRequestUseCase(repo, auditLogger, workflowNotifier),
   );
 }

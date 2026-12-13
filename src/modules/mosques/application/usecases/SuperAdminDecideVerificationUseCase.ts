@@ -81,6 +81,8 @@ export class SuperAdminDecideVerificationUseCase {
           },
           category: NotificationCategory.VERIFICATION,
           mosqueId: mosque.id,
+          mosqueName: mosque.name,
+          ltmnuCode: mosque.ltmnuCode,
           verificationStatus: VerificationStatus.TERVERIFIKASI,
           notes: finalNotes,
         });
@@ -97,6 +99,8 @@ export class SuperAdminDecideVerificationUseCase {
           },
           category: NotificationCategory.VERIFICATION,
           mosqueId: mosque.id,
+          mosqueName: mosque.name,
+          ltmnuCode: mosque.ltmnuCode,
           verificationStatus,
           notes: finalNotes,
         });

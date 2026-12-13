@@ -18,7 +18,7 @@ export function createMosqueVerificationController(): MosqueVerificationControll
   return new MosqueVerificationController(
     repo,
     new ListMosquesAdminUseCase(repo),
-    new StartMosqueReviewUseCase(repo, ipSalt),
+    new StartMosqueReviewUseCase(repo, ipSalt, workflowNotifier),
     new SubmitAdminRecommendationUseCase(repo, ipSalt, workflowNotifier),
     new SuperAdminDecideVerificationUseCase(repo, ipSalt, workflowNotifier),
     new SuperAdminDecidePublicationUseCase(repo, ipSalt, workflowNotifier),

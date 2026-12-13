@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import { createFileStorageService } from "@/core/utils/createFileStorageService";
 import { UserRole } from "@/libs/enums";
+import { createAutonomousWorkflowNotifier } from "@/app/api/notifications/_factory";
 import { PublicationService } from "@/modules/publication/application/services/PublicationService";
 import { CreatePublicationUseCase } from "@/modules/publication/application/usecases/CreatePublicationUseCase";
 import { GetPublicationByIdUseCase } from "@/modules/publication/application/usecases/GetPublicationByIdUseCase";
@@ -35,11 +36,16 @@ async function resolvePublicationActor(
 export function createPublicationController(): PublicationController {
     const repository = new PublicationRepository();
     const fileStorage = createFileStorageService();
+    const workflowNotifier = createAutonomousWorkflowNotifier();
 
-    const createUseCase = new CreatePublicationUseCase(repository, fileStorage);
+    const createUseCase = new CreatePublicationUseCase(
+        repository,
+        fileStorage,
+        workflowNotifier,
+    );
     const paginateUseCase = new PaginatePublicationsUseCase(repository);
     const getByIdUseCase = new GetPublicationByIdUseCase(repository);
-    const reviewUseCase = new ReviewPublicationUseCase(repository);
+    const reviewUseCase = new ReviewPublicationUseCase(repository, workflowNotifier);
     const getEvidenceUseCase = new GetPublicationEvidenceUseCase(repository);
 
     const service = new PublicationService(
