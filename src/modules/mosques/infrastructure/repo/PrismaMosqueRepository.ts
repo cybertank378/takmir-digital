@@ -167,6 +167,13 @@ export class PrismaMosqueRepository implements MosqueRepositoryPort {
             publicationStatus: true,
             district: { select: { name: true } },
             subDistrict: { select: { name: true } },
+            documents: {
+              where: {
+                category: { in: ["LOGO_MASJID", "FOTO_UTAMA"] },
+              },
+              select: { id: true, category: true },
+              orderBy: { createdAt: "desc" },
+            },
           },
         }),
         this.db.takmir.count({ where: { mosqueId, deletedAt: null } }),
@@ -186,9 +193,15 @@ export class PrismaMosqueRepository implements MosqueRepositoryPort {
       return null;
     }
 
+    const avatarDoc =
+      mosque.documents.find((doc) => doc.category === "LOGO_MASJID") ??
+      mosque.documents.find((doc) => doc.category === "FOTO_UTAMA") ??
+      null;
+
     return {
       mosqueId: mosque.id,
       mosqueName: mosque.name,
+      avatarUrl: avatarDoc ? `/api/files/${encodeURIComponent(avatarDoc.id)}` : null,
       ltmnuCode: mosque.ltmnuCode,
       simasNumber: mosque.simasNumber,
       districtName: mosque.district.name,

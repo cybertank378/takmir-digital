@@ -107,6 +107,7 @@ export default function AppLayout({
           role={role}
           username={user?.name ?? undefined}
           email={user?.email ?? undefined}
+          avatarSrc={user?.avatar ?? null}
           onMenuClick={handleOpenMobileSidebar}
         />
 

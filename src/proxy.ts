@@ -18,15 +18,45 @@ function isValidUserRole(value: unknown): value is UserRole {
   return typeof value === "string" && Object.hasOwn(roleConfig, value);
 }
 
+function resolveR2ImgOrigins(): string[] {
+  const origins = new Set<string>(["https://*.r2.dev"]);
+  const rawUrls = [
+    process.env.R2_PUBLIC_URL,
+    process.env.NEXT_PUBLIC_R2_PUBLIC_URL,
+    process.env.NEXT_PUBLIC_STORAGE_PUBLIC_URL,
+  ];
+  for (const raw of rawUrls) {
+    const trimmed = raw?.trim();
+    if (!trimmed) continue;
+    try {
+      origins.add(new URL(trimmed).origin);
+    } catch {
+      // Ignore malformed env URL
+    }
+  }
+  const host = process.env.CLOUDFLARE_R2_PUBLIC_HOST?.trim();
+  if (host) {
+    origins.add(`https://${host}`);
+  }
+  return Array.from(origins);
+}
+
 function buildContentSecurityPolicy(nonce: string): string {
   const isProd = process.env.NODE_ENV === "production";
+  const imgSrc = [
+    "'self'",
+    "data:",
+    "blob:",
+    "https://*.tile.openstreetmap.org",
+    ...resolveR2ImgOrigins(),
+  ].join(" ");
   return [
     "default-src 'self'",
     isProd
       ? `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' https://static.cloudflareinsights.com`
       : "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://static.cloudflareinsights.com",
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob: https://*.tile.openstreetmap.org",
+    `img-src ${imgSrc}`,
     "font-src 'self' data:",
     isProd
       ? "connect-src 'self' https://*.tile.openstreetmap.org https://cloudflareinsights.com"

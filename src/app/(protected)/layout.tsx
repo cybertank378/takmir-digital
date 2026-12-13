@@ -22,6 +22,7 @@ export default async function ProtectedLayout({ children }: ProtectedLayoutProps
         name: actor.name,
         email: actor.email,
         role: actor.role,
+        avatar: actor.avatar ?? null,
       }}
     >
       {children}
