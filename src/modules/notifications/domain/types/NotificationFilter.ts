@@ -1,17 +1,17 @@
-// src/modules/notifications/domain/types/NotificationFilter.ts
 import type {
+    NotificationCategory,
     NotificationChannel,
     NotificationDeliveryStatus,
-    NotificationEventType,
-    NotificationTargetRole,
-} from "@/modules/notifications/domain/entities/NotificationEntity";
+} from "@/libs/enums";
 
 export interface NotificationFilter {
-    readonly search?: string;
-    readonly eventType?: NotificationEventType;
-    readonly channel?: NotificationChannel;
-    readonly status?: NotificationDeliveryStatus;
-    readonly targetRole?: NotificationTargetRole;
+    readonly userId?: string;
     readonly mosqueId?: string;
+    readonly category?: NotificationCategory;
+    readonly channel?: NotificationChannel;
+    readonly isRead?: boolean;
+    readonly waStatus?: NotificationDeliveryStatus;
+    readonly stateCode?: string;
     readonly includeDeleted?: boolean;
+    readonly search?: string;
 }

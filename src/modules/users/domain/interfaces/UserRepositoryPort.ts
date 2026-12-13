@@ -30,5 +30,15 @@ export interface UserRepositoryPort {
   update(user: UserEntity): Promise<UserEntity>;
   delete(id: string): Promise<void>;
   updateLastLogin(userId: string, loggedInAt: Date): Promise<void>;
+  /**
+   * Atomically increments `sessionVersion` and updates `lastLoginAt`,
+   * invalidating any previously issued session tokens (single active session).
+   */
+  rotateSessionOnLogin(userId: string, loggedInAt: Date): Promise<number>;
+  /**
+   * Atomically increments `sessionVersion` so all active sessions for the user
+   * across all devices are immediately invalidated.
+   */
+  incrementSessionVersion(userId: string): Promise<number>;
   mosqueExists(mosqueId: string): Promise<boolean>;
 }

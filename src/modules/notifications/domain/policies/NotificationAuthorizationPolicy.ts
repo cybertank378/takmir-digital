@@ -1,17 +1,34 @@
-// src/modules/notifications/domain/policies/NotificationAuthorizationPolicy.ts
-import { UserRole } from "@/libs/enums";
-import type { DomainUserRole } from "@/modules/users/domain/types/UserTypes";
+import type { UserRole } from "@prisma/client";
 
-export class NotificationAuthorizationPolicy {
-    canRead(role: DomainUserRole): boolean {
-        return role === UserRole.SUPER_ADMIN || role === UserRole.ADMIN_LTMNU;
-    }
+const WORKFLOW_BLAST_ROLES = new Set<UserRole>(["SUPER_ADMIN", "ADMIN_LTMNU"]);
 
-    canManage(role: DomainUserRole): boolean {
-        return role === UserRole.SUPER_ADMIN || role === UserRole.ADMIN_LTMNU;
-    }
+export function canSendWorkflowBlast(actorRole: UserRole): boolean {
+    return WORKFLOW_BLAST_ROLES.has(actorRole);
+}
 
-    canDeleteOrRestore(role: DomainUserRole): boolean {
-        return role === UserRole.SUPER_ADMIN;
-    }
+export function canViewNotification(
+    actorId: string,
+    actorRole: UserRole,
+    ownerUserId: string,
+): boolean {
+    if (actorRole === "SUPER_ADMIN") return true;
+    return actorId === ownerUserId;
+}
+
+export function canMutateNotification(
+    actorId: string,
+    actorRole: UserRole,
+    ownerUserId: string,
+): boolean {
+    if (actorRole === "SUPER_ADMIN") return true;
+    return actorId === ownerUserId;
+}
+
+export function canRestoreNotification(
+    actorId: string,
+    actorRole: UserRole,
+    ownerUserId: string,
+): boolean {
+    if (actorRole === "SUPER_ADMIN") return true;
+    return actorId === ownerUserId;
 }

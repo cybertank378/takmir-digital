@@ -105,7 +105,17 @@ class InMemoryUserRepo implements UserRepositoryPort {
     this.users.delete(id);
   }
 
-  async updateLastLogin(): Promise<void> { }
+  async updateLastLogin(): Promise<void> {}
+
+  async rotateSessionOnLogin(userId: string): Promise<number> {
+    const existing = this.users.get(userId);
+    return (existing?.sessionVersion ?? 1) + 1;
+  }
+
+  async incrementSessionVersion(userId: string): Promise<number> {
+    const existing = this.users.get(userId);
+    return (existing?.sessionVersion ?? 1) + 1;
+  }
 
   async mosqueExists(mosqueId: string): Promise<boolean> {
     return this.validMosqueIds.has(mosqueId);

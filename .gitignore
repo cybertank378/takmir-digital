@@ -1,6 +1,10 @@
 # Dependencies
 node_modules/
 
+
+# Database backups
+/backups/
+
 # Next.js
 .next/
 out/
@@ -20,5 +24,10 @@ prisma/seed/logs/*.log
 
 # Local uploads
 storage/uploads/
+
+# WhatsApp session data
+.baileys-auth/
+waha_sessions/
+
 *.md
 !README.md

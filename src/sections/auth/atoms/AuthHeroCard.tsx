@@ -1,6 +1,6 @@
-import { ArrowLeft, Building2, CheckCircle2, MapPin, Users } from "lucide-react";
+import { ArrowLeft, CheckCircle2, MapPin } from "lucide-react";
 import Link from "next/link";
-import { LtmnuLogo } from "@/shared-ui/components/Icons";
+import { LtmnuLogo, MasjidIcon, PengurusIcon } from "@/shared-ui/components/Icons";
 
 interface AuthHeroCardProps {
   readonly title: string;
@@ -9,13 +9,13 @@ interface AuthHeroCardProps {
 
 const HIGHLIGHTS = [
   {
-    icon: Building2,
+    icon: MasjidIcon,
     title: "Profil Masjid 5 Tahap",
     description:
       "Pendataan identitas, Ke-NU-an, legalitas tanah wakaf, dan dokumentasi terstruktur.",
   },
   {
-    icon: Users,
+    icon: PengurusIcon,
     title: "Manajemen Takmir & Amanah NU",
     description: "Pencatatan kepengurusan takmir, bidang khidmah, serta rekap amanah organisasi.",
   },

@@ -1,6 +1,6 @@
 "use client";
 
-import { Building2, Landmark, Pencil, Plus, Trash2 } from "lucide-react";
+import { Landmark, Pencil, Plus, Trash2 } from "lucide-react";
 import { type FormEvent, useMemo, useRef, useState } from "react";
 import {
   type DomainNuOrgType,
@@ -17,7 +17,7 @@ import { SelectField } from "@/shared-ui/components/SelectField";
 import TextAreaField from "@/shared-ui/components/TextAreaField";
 import TextField from "@/shared-ui/components/TextField";
 
-import { PengurusIcon } from "@/shared-ui/components/Icons";
+import { MasjidIcon, PengurusIcon } from "@/shared-ui/components/Icons";
 
 export interface TakmirReferenceLists {
   readonly lastEducation: readonly string[];
@@ -405,7 +405,7 @@ export function TakmirManagerView({
       {/* Banner Identitas Masjid */}
       <div className="mt-5 flex flex-wrap items-center gap-3.5 rounded-xl border border-[#e2e8f0] p-3.5">
         <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#eaf5ef] text-[#16734f]">
-          <Building2 className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
+          <MasjidIcon className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
         </div>
         <div className="min-w-0 flex-1">
           <strong className="block truncate text-sm font-bold text-[#172b24] sm:text-base">

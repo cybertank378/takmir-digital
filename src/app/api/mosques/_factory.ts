@@ -1,3 +1,4 @@
+import { createAutonomousWorkflowNotifier } from "@/app/api/notifications/_factory";
 import { createFileStorageService } from "@/core/utils/createFileStorageService";
 import { DownloadMosqueDocumentUseCase } from "@/modules/mosques/application/usecases/DownloadMosqueDocumentUseCase";
 import { GetMosqueProfileUseCase } from "@/modules/mosques/application/usecases/GetMosqueProfileUseCase";
@@ -15,15 +16,19 @@ import { PrismaAuditLogRepository } from "@/security/PrismaAuditLogRepository";
 export function createMosquesController(): MosquesController {
   const repo = new PrismaMosqueRepository();
   const fileStorage = createFileStorageService();
-  const auditLogger = new PrismaAuditLogger(new PrismaAuditLogRepository(), getAuditIpSalt());
+  const auditLogger = new PrismaAuditLogger(
+    new PrismaAuditLogRepository(),
+    getAuditIpSalt(),
+  );
+  const workflowNotifier = createAutonomousWorkflowNotifier();
 
   return new MosquesController(
     new GetPengurusDashboardUseCase(repo),
     new GetMosqueProfileUseCase(repo),
     new SaveMosqueProfileStepUseCase(repo, auditLogger),
     new UploadMosqueDocumentUseCase(repo, fileStorage, auditLogger),
-    new SubmitMosqueForVerificationUseCase(repo, auditLogger),
+    new SubmitMosqueForVerificationUseCase(repo, auditLogger, workflowNotifier),
     new DownloadMosqueDocumentUseCase(repo, fileStorage),
-    new RequestMosquePublicationUseCase(repo, auditLogger),
+    new RequestMosquePublicationUseCase(repo, auditLogger, workflowNotifier),
   );
 }

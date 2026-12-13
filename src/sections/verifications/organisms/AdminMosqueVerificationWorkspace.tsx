@@ -4,6 +4,8 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import type { AdminMosqueSummaryDTO } from "@/modules/mosques/domain/interfaces/MosqueVerificationRepositoryPort";
 import { useMosquesApi } from "@/modules/mosques/presentation/hooks/useMosquesApi";
+import type { DomainUserRole } from "@/modules/users/domain/types/UserTypes";
+import { notifyNotificationsChanged } from "@/sections/notifications/utils/notificationHelpers";
 import { VerificationsKpiCards } from "@/sections/verifications/molecules/VerificationsKpiCards";
 import { VerificationDetailPanel } from "@/sections/verifications/organisms/VerificationDetailPanel";
 import { VerificationListPanel } from "@/sections/verifications/organisms/VerificationListPanel";
@@ -15,10 +17,12 @@ import {
 
 interface AdminMosqueVerificationWorkspaceProps {
   readonly initialMosques: readonly AdminMosqueSummaryDTO[];
+  readonly userRole: DomainUserRole;
 }
 
 export function AdminMosqueVerificationWorkspace({
   initialMosques,
+  userRole,
 }: AdminMosqueVerificationWorkspaceProps) {
   const mosquesApi = useMosquesApi();
   const router = useRouter();
@@ -107,6 +111,7 @@ export function AdminMosqueVerificationWorkspace({
       ),
     );
     setSuccessMessage(`Pemeriksaan untuk ${selected.name} dimulai.`);
+    notifyNotificationsChanged();
     router.refresh();
   };
 
@@ -141,6 +146,7 @@ export function AdminMosqueVerificationWorkspace({
         : `${selected.name} dikembalikan kepada pengurus untuk perbaikan.`,
     );
     setNotes("");
+    notifyNotificationsChanged();
     router.refresh();
   };
 
@@ -185,6 +191,7 @@ export function AdminMosqueVerificationWorkspace({
 
         <VerificationDetailPanel
           selected={selected}
+          userRole={userRole}
           activeTab={activeTab}
           notes={notes}
           isSubmitting={mosquesApi.isSubmitting}

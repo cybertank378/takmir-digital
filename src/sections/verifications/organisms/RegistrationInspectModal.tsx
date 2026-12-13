@@ -1,12 +1,13 @@
 "use client";
 
-import { Building2, CheckCircle2, Mail, MapPin, Phone, XCircle } from "lucide-react";
+import { CheckCircle2, Mail, MapPin, Phone, XCircle } from "lucide-react";
 import type { PendingRegistrationDTO } from "@/modules/mosques/domain/interfaces/MosqueVerificationRepositoryPort";
 import { getRegistrationStatusBadge } from "@/sections/verifications/utils/registrationVerificationHelpers";
 import { Badge } from "@/shared-ui/components/Badge";
 import { Button } from "@/shared-ui/components/Button";
 import { Modal } from "@/shared-ui/components/Modal";
 import TextAreaField from "@/shared-ui/components/TextAreaField";
+import { MasjidIcon } from "@/shared-ui/components/Icons";
 
 interface RegistrationInspectModalProps {
     readonly selected: PendingRegistrationDTO | null;
@@ -84,7 +85,7 @@ export function RegistrationInspectModal({
                     {selected.mosque ? (
                         <div className="space-y-2 rounded-xl border border-[#e2e8f0] p-3.5">
                             <p className="flex items-center gap-1.5 text-xs font-bold text-[#172b24]">
-                                <Building2 className="h-4 w-4 text-[#16734f]" strokeWidth={1.75} />
+                                <MasjidIcon className="h-4 w-4 text-[#16734f]" strokeWidth={1.75} />
                                 <span>Data Masjid / Musholla Terdaftar</span>
                             </p>
                             <div className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">

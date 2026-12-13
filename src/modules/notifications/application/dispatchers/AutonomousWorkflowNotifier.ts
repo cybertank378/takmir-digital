@@ -1,0 +1,96 @@
+import {
+    type AccountStatus,
+    type BrandingRequestStatus,
+    NotificationCategory,
+    NotificationChannel,
+    type PublicationStatus,
+    UserRole,
+    type VerificationStatus,
+} from "@/libs/enums";
+import type { NotificationService } from "@/modules/notifications/application/services/NotificationService";
+
+export interface WorkflowActor {
+    readonly userId: string;
+    readonly role: UserRole;
+}
+
+export interface WorkflowTransitionPayload {
+    readonly actor: WorkflowActor;
+    readonly category: NotificationCategory;
+    readonly mosqueId?: string;
+    readonly mosqueName?: string;
+    readonly ltmnuCode?: string;
+    readonly verificationStatus?: VerificationStatus;
+    readonly publicationStatus?: PublicationStatus;
+    readonly accountStatus?: AccountStatus;
+    readonly brandingStatus?: BrandingRequestStatus;
+    readonly targetRoles?: readonly UserRole[];
+    readonly targetUserIds?: readonly string[];
+    readonly notes?: string;
+}
+
+export interface WorkflowNotificationPort {
+    notifySubmission(payload: WorkflowTransitionPayload): Promise<void>;
+    notifyApproval(payload: WorkflowTransitionPayload): Promise<void>;
+    notifyRejection(payload: WorkflowTransitionPayload): Promise<void>;
+}
+
+const ADMIN_REVIEWER_ROLES: readonly UserRole[] = [
+    UserRole.ADMIN_LTMNU,
+    UserRole.SUPER_ADMIN,
+];
+
+const MOSQUE_MANAGER_ROLES: readonly UserRole[] = [UserRole.PENGURUS_MASJID];
+
+export class AutonomousWorkflowNotifier implements WorkflowNotificationPort {
+    constructor(private readonly notificationService: NotificationService) { }
+
+    async notifySubmission(payload: WorkflowTransitionPayload): Promise<void> {
+        await this.dispatchBlast(payload, ADMIN_REVIEWER_ROLES);
+    }
+
+    async notifyApproval(payload: WorkflowTransitionPayload): Promise<void> {
+        await this.dispatchBlast(payload, MOSQUE_MANAGER_ROLES);
+    }
+
+    async notifyRejection(payload: WorkflowTransitionPayload): Promise<void> {
+        await this.dispatchBlast(payload, MOSQUE_MANAGER_ROLES);
+    }
+
+    private async dispatchBlast(
+        payload: WorkflowTransitionPayload,
+        defaultRoles: readonly UserRole[],
+    ): Promise<void> {
+        const hasExplicitUserIds =
+            Array.isArray(payload.targetUserIds) && payload.targetUserIds.length > 0;
+
+        const resolvedTargetRoles = hasExplicitUserIds
+            ? payload.targetRoles
+            : (payload.targetRoles ?? defaultRoles);
+
+        const result = await this.notificationService.sendWorkflowStatusBlast({
+            actorId: payload.actor.userId,
+            actorRole: payload.actor.role,
+            category: payload.category,
+            channel: NotificationChannel.BOTH,
+            mosqueId: payload.mosqueId,
+            mosqueName: payload.mosqueName,
+            ltmnuCode: payload.ltmnuCode,
+            verificationStatus: payload.verificationStatus,
+            publicationStatus: payload.publicationStatus,
+            accountStatus: payload.accountStatus,
+            brandingStatus: payload.brandingStatus,
+            targetRoles: resolvedTargetRoles,
+            targetUserIds: payload.targetUserIds,
+            notes: payload.notes,
+            isSystemDispatch: true,
+        });
+
+        if (!result.ok) {
+            console.error(
+                `[AutonomousWorkflowNotifier] Gagal memicu notifikasi ${payload.category}:`,
+                result.error,
+            );
+        }
+    }
+}

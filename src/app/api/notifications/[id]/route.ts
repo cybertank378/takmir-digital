@@ -1,26 +1,30 @@
-// src/app/api/notifications/[id]/route.ts
-import { createNotificationController } from "@/app/api/notifications/_factory";
+import type { NextRequest } from "next/server";
+import { createNotificationController } from "../_factory";
+
+interface NotificationItemRouteContext {
+    readonly params: Promise<{ readonly id: string }>;
+}
 
 export async function GET(
-    request: Request,
-    context: { params: Promise<{ id: string }> },
-): Promise<Response> {
+    request: NextRequest,
+    context: NotificationItemRouteContext,
+) {
     const { id } = await context.params;
-    return createNotificationController().detail(request, id);
+    return createNotificationController().handleGetById(id, request);
 }
 
 export async function PATCH(
-    request: Request,
-    context: { params: Promise<{ id: string }> },
-): Promise<Response> {
+    request: NextRequest,
+    context: NotificationItemRouteContext,
+) {
     const { id } = await context.params;
-    return createNotificationController().update(request, id);
+    return createNotificationController().handleUpdate(id, request);
 }
 
 export async function DELETE(
-    request: Request,
-    context: { params: Promise<{ id: string }> },
-): Promise<Response> {
+    request: NextRequest,
+    context: NotificationItemRouteContext,
+) {
     const { id } = await context.params;
-    return createNotificationController().remove(request, id);
+    return createNotificationController().handleDelete(id, request);
 }

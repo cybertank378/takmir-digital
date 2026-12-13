@@ -5,6 +5,7 @@ import type {
   AdminMosqueSummaryDTO,
   PaginatedRegistrationsDTO,
 } from "@/modules/mosques/domain/interfaces/MosqueVerificationRepositoryPort";
+import type { DomainUserRole } from "@/modules/users/domain/types/UserTypes";
 import {
   type VerificationMode,
   VerificationsHeader,
@@ -15,9 +16,14 @@ import { RegistrationVerificationWorkspace } from "@/sections/verifications/orga
 interface VerificationsSectionProps {
   readonly initialData: PaginatedRegistrationsDTO;
   readonly initialMosques: readonly AdminMosqueSummaryDTO[];
+  readonly userRole: DomainUserRole;
 }
 
-export function VerificationsSection({ initialData, initialMosques }: VerificationsSectionProps) {
+export function VerificationsSection({
+  initialData,
+  initialMosques,
+  userRole,
+}: VerificationsSectionProps) {
   const [activeMode, setActiveMode] = useState<VerificationMode>("mosques");
 
   return (
@@ -30,7 +36,7 @@ export function VerificationsSection({ initialData, initialMosques }: Verificati
       />
 
       {activeMode === "mosques" ? (
-        <AdminMosqueVerificationWorkspace initialMosques={initialMosques} />
+        <AdminMosqueVerificationWorkspace initialMosques={initialMosques} userRole={userRole} />
       ) : (
         <RegistrationVerificationWorkspace initialData={initialData} />
       )}

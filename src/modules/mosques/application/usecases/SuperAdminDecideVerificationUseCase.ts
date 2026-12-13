@@ -1,25 +1,31 @@
 import { err, ok, type Result } from "@/core/base/Result";
 import { type DomainError, NotFoundError } from "@/core/errors/DomainError";
-import { UserRole } from "@/libs/enums";
+import {
+  NotificationCategory,
+  UserRole,
+  VerificationStatus,
+} from "@/libs/enums";
 import type { RequestMetadata } from "@/modules/auth/application/usecases/RegisterPengurusUseCase";
 import type { MosqueVerificationRepositoryPort } from "@/modules/mosques/domain/interfaces/MosqueVerificationRepositoryPort";
 import {
   canSuperAdminDecideVerification,
   type SuperAdminVerificationDecision,
 } from "@/modules/mosques/domain/policies/VerificationStateMachine";
+import type { WorkflowNotificationPort } from "@/modules/notifications/application/dispatchers/AutonomousWorkflowNotifier";
 import { getAuditIpSalt } from "@/security/auditIpSalt";
 import { hashIpAddress } from "@/security/auditLogger";
 import { type AuthenticatedActor, assertRole } from "@/security/Permissions";
 
 /**
- * Segregation of Duties (ISO 27001 / security.md Section 2.3):
- * ONLY SUPER_ADMIN may issue the final verification decision.
+- Segregation of Duties (ISO 27001 / security.md Section 2.3):
+- ONLY SUPER_ADMIN may issue the final verification decision.
  */
 export class SuperAdminDecideVerificationUseCase {
   constructor(
     private readonly repo: MosqueVerificationRepositoryPort,
     private readonly ipSalt = getAuditIpSalt(),
-  ) {}
+    private readonly workflowNotifier?: WorkflowNotificationPort,
+  ) { }
 
   async execute(
     actor: AuthenticatedActor | null,
@@ -29,7 +35,9 @@ export class SuperAdminDecideVerificationUseCase {
       readonly notes: string;
     },
     meta: RequestMetadata,
-  ): Promise<Result<{ readonly status: SuperAdminVerificationDecision }, DomainError>> {
+  ): Promise<
+    Result<{ readonly status: SuperAdminVerificationDecision }, DomainError>
+  > {
     const roleCheck = assertRole(actor, [UserRole.SUPER_ADMIN]);
     if (!roleCheck.ok) return err(roleCheck.error);
 
@@ -46,7 +54,8 @@ export class SuperAdminDecideVerificationUseCase {
     if (!transition.ok) return err(transition.error);
 
     const trimmedIp = meta.ipAddress?.trim() ?? "";
-    const finalNotes = input.notes.trim() || "Disetujui oleh Super Admin LTMNU Kota Tangerang.";
+    const finalNotes =
+      input.notes.trim() || "Disetujui oleh Super Admin LTMNU Kota Tangerang.";
 
     await this.repo.transitionVerificationAtomic({
       mosqueId: mosque.id,
@@ -62,6 +71,37 @@ export class SuperAdminDecideVerificationUseCase {
         userAgent: meta.userAgent,
       },
     });
+
+    if (this.workflowNotifier) {
+      if (transition.value === "TERVERIFIKASI") {
+        await this.workflowNotifier.notifyApproval({
+          actor: {
+            userId: roleCheck.value.userId,
+            role: roleCheck.value.role,
+          },
+          category: NotificationCategory.VERIFICATION,
+          mosqueId: mosque.id,
+          verificationStatus: VerificationStatus.TERVERIFIKASI,
+          notes: finalNotes,
+        });
+      } else {
+        const verificationStatus =
+          transition.value === "PERLU_REVISI"
+            ? VerificationStatus.PERLU_REVISI
+            : VerificationStatus.DITOLAK;
+
+        await this.workflowNotifier.notifyRejection({
+          actor: {
+            userId: roleCheck.value.userId,
+            role: roleCheck.value.role,
+          },
+          category: NotificationCategory.VERIFICATION,
+          mosqueId: mosque.id,
+          verificationStatus,
+          notes: finalNotes,
+        });
+      }
+    }
 
     return ok({ status: transition.value });
   }

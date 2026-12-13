@@ -1,8 +1,9 @@
 "use client";
 
-import { Check, Clock, Users, X } from "lucide-react";
+import { Check, Clock, X } from "lucide-react";
 import { type CSSProperties, type ReactNode, useState } from "react";
 import type { VerificationKpiStats } from "@/sections/verifications/utils/verificationsHelpers";
+import { PengurusIcon } from "@/shared-ui/components/Icons";
 
 interface VerificationsKpiCardsProps {
     readonly kpis: VerificationKpiStats;
@@ -25,7 +26,7 @@ export function VerificationsKpiCards({ kpis }: VerificationsKpiCardsProps) {
             key: "total",
             label: "Total Pendaftaran",
             value: kpis.total,
-            icon: <Users className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />,
+            icon: <PengurusIcon className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />,
             idleIconBg: "#eaf5ef",
             idleIconColor: "#16734f",
         },

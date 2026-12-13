@@ -1,4 +1,4 @@
-//Files: src/shared-ui/component/Chip.tsx
+// Files: src/shared-ui/components/Chip.tsx
 "use client";
 
 import clsx from "clsx";
@@ -12,6 +12,12 @@ interface ChipProps {
   variant?: ChipVariant;
   size?: ChipSize;
   className?: string;
+  /**
+   * Makes the chip a toggle button (filter chip) with brand styling.
+   * `variant` is ignored in this mode.
+   */
+  onClick?: () => void;
+  selected?: boolean;
 }
 
 /* 🔥 Warna yang tersedia */
@@ -23,6 +29,11 @@ const baseStyle =
 const sizeMap: Record<ChipSize, string> = {
   sm: "text-xs px-3 py-1",
   md: "text-sm px-4 py-1.5",
+};
+
+const interactiveSizeMap: Record<ChipSize, string> = {
+  sm: "text-xs px-3.5 py-1.5",
+  md: "text-sm px-4 py-2",
 };
 
 /* 🔥 Generate warna berdasarkan text */
@@ -37,7 +48,35 @@ function getColorFromText(text: string): string {
   return colorPalette[index] ?? "indigo";
 }
 
-export const Chip: FC<ChipProps> = ({ children, variant = "filled", size = "md", className }) => {
+export const Chip: FC<ChipProps> = ({
+  children,
+  variant = "filled",
+  size = "md",
+  className,
+  onClick,
+  selected = false,
+}) => {
+  if (onClick) {
+    return (
+      <button
+        type="button"
+        aria-pressed={selected}
+        onClick={onClick}
+        className={clsx(
+          "inline-flex shrink-0 items-center justify-center rounded-full font-semibold transition-colors",
+          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/40",
+          interactiveSizeMap[size],
+          selected
+            ? "bg-[#064d36] text-white shadow-xs"
+            : "border border-[#e2e8f0] bg-[#f4f7f5] text-[#172b24] hover:bg-[#eaf5ef]",
+          className,
+        )}
+      >
+        {children}
+      </button>
+    );
+  }
+
   const text = typeof children === "string" ? children : String(children);
 
   const color = getColorFromText(text);

@@ -1,195 +1,398 @@
-// src/modules/notifications/application/services/NotificationService.spec.ts
 import { describe, expect, it, vi } from "vitest";
 import { NotificationService } from "@/modules/notifications/application/services/NotificationService";
+import type { CreateNotificationRequestDTO } from "@/modules/notifications/domain/dto/NotificationRequestDTO";
+import {
+    NotificationEntity,
+    type NotificationEntityProps,
+} from "@/modules/notifications/domain/entities/NotificationEntity";
 import type {
-    AdminRecipientProviderPort,
-    WebSocketWhatsAppGatewayPort,
+    NotificationRepositoryPort,
+    WhatsAppGatewayPort,
 } from "@/modules/notifications/domain/interfaces/NotificationInterfaces";
 
+function createNotificationEntity(
+    overrides: Partial<NotificationEntityProps> = {},
+): NotificationEntity {
+    const baseDate = new Date("2026-12-11T14:00:00.000Z");
+    return new NotificationEntity({
+        id: "11111111-1111-4111-8111-111111111111",
+        userId: "22222222-2222-4222-8222-222222222222",
+        mosqueId: "33333333-3333-4333-8333-333333333333",
+        category: "VERIFICATION",
+        channel: "BOTH",
+        stateCode: "TERVERIFIKASI",
+        title: "Masjid Terverifikasi",
+        message: "Data masjid telah diverifikasi oleh Admin LTMNU.",
+        isRead: false,
+        readAt: null,
+        waStatus: "PENDING",
+        waMessageId: null,
+        waError: null,
+        metadata: {
+            mosqueName: "Masjid Al-Falah",
+            verificationStatus: "TERVERIFIKASI",
+        },
+        deletedAt: null,
+        createdAt: baseDate,
+        updatedAt: baseDate,
+        ...overrides,
+    });
+}
+
+function createMockRepository(): NotificationRepositoryPort {
+    return {
+        create: vi.fn(async (data: CreateNotificationRequestDTO) =>
+            createNotificationEntity({
+                userId: data.userId,
+                mosqueId: data.mosqueId ?? null,
+                category: data.category,
+                channel: data.channel,
+                stateCode: data.stateCode,
+                title: data.title,
+                message: data.message,
+                waStatus: data.waStatus ?? "PENDING",
+                metadata: data.metadata ?? null,
+            }),
+        ),
+        findById: vi.fn(),
+        paginate: vi.fn(),
+        update: vi.fn(),
+        markAllAsRead: vi.fn(),
+        softDelete: vi.fn(),
+        restore: vi.fn(),
+        findRecipientsByRoles: vi.fn(),
+        findRecipientsByIds: vi.fn(),
+    };
+}
+
+function createMockGateway(): WhatsAppGatewayPort {
+    return {
+        sendTextMessage: vi.fn(),
+    };
+}
+
 describe("NotificationService", () => {
-    it("menormalkan nomor WA aktif untuk SUPER_ADMIN dan ADMIN_LTMNU serta mengirim via WebSocket", async () => {
+    it("mengorkestrasi pembuatan notifikasi baru melalui create()", async () => {
         // Arrange
-        const recipientProvider: AdminRecipientProviderPort = {
-            listSuperAdminsAndLtmnuAdmins: vi.fn().mockResolvedValue([
-                {
-                    id: "u-1",
-                    name: "Super Admin Pusat",
-                    role: "SUPER_ADMIN",
-                    whatsappPhone: "0812-3456-7890",
-                    isActive: true,
-                },
-                {
-                    id: "u-2",
-                    name: "Admin LTMNU Kota Tangerang",
-                    role: "ADMIN_LTMNU",
-                    whatsappPhone: "+62 857-9876-5432",
-                    isActive: true,
-                },
-                {
-                    id: "u-3",
-                    name: "Admin LTMNU Nonaktif",
-                    role: "ADMIN_LTMNU",
-                    whatsappPhone: "08111111111",
-                    isActive: false,
-                },
-            ]),
-        };
-
-        const wsGateway: WebSocketWhatsAppGatewayPort = {
-            emitWhatsAppNotificationViaWebSocket: vi.fn().mockResolvedValue([
-                {
-                    recipientId: "u-1",
-                    recipientName: "Super Admin Pusat",
-                    recipientRole: "SUPER_ADMIN",
-                    phone: "6281234567890",
-                    delivered: true,
-                    providerMessageId: "msg-1",
-                    sentAt: "2026-12-10T16:00:00.000Z",
-                },
-                {
-                    recipientId: "u-2",
-                    recipientName: "Admin LTMNU Kota Tangerang",
-                    recipientRole: "ADMIN_LTMNU",
-                    phone: "6285798765432",
-                    delivered: true,
-                    providerMessageId: "msg-2",
-                    sentAt: "2026-12-10T16:00:00.000Z",
-                },
-            ]),
-        };
-
-        const service = new NotificationService(recipientProvider, wsGateway);
+        const repo = createMockRepository();
+        const gateway = createMockGateway();
+        const service = new NotificationService(repo, gateway);
 
         // Act
-        const result = await service.sendViaWebSocketToAdmins({
-            notificationId: "notif-100",
-            code: "NTF-100",
-            eventType: "NEW_REGISTRATION",
-            title: "Pendaftaran Masjid Baru",
-            message: "Masjid Al Hidayah mengajukan pendaftaran baru.",
-            actor: { id: "user-pendaftar", name: "Budi Santoso", role: "PENGURUS_MASJID" },
-            target: {
-                kind: "REGISTRATION",
-                id: "mosque-100",
-                mosqueId: "mosque-100",
-                code: "MSJ-010",
-                name: "Masjid Al Hidayah",
-                currentStatus: "DIAJUKAN",
+        const result = await service.create({
+            userId: "22222222-2222-4222-8222-222222222222",
+            mosqueId: "33333333-3333-4333-8333-333333333333",
+            category: "VERIFICATION",
+            channel: "IN_APP",
+            stateCode: "DIAJUKAN",
+            title: "Pengajuan Baru",
+            message: "Masjid mengajukan verifikasi.",
+        });
+
+        // Assert
+        expect(result.ok).toBe(true);
+        if (result.ok) {
+            expect(result.value.title).toBe("Pengajuan Baru");
+            expect(result.value.waStatus).toBe("SKIPPED");
+        }
+        expect(repo.create).toHaveBeenCalledTimes(1);
+    });
+
+    it("mengambil detail notifikasi melalui getById() saat pemilik yang mengakses", async () => {
+        // Arrange
+        const repo = createMockRepository();
+        const gateway = createMockGateway();
+        const entity = createNotificationEntity();
+        vi.mocked(repo.findById).mockResolvedValue(entity);
+        const service = new NotificationService(repo, gateway);
+
+        // Act
+        const result = await service.getById({
+            id: entity.id,
+            actorId: "22222222-2222-4222-8222-222222222222",
+            actorRole: "PENGURUS_MASJID",
+        });
+
+        // Assert
+        expect(result.ok).toBe(true);
+        if (result.ok) {
+            expect(result.value.id).toBe(entity.id);
+        }
+    });
+
+    it("membatasi filter userId pada paginate() ketika actorRole bukan SUPER_ADMIN", async () => {
+        // Arrange
+        const repo = createMockRepository();
+        const gateway = createMockGateway();
+        const entity = createNotificationEntity();
+        vi.mocked(repo.paginate).mockResolvedValue({
+            items: [entity],
+            total: 1,
+            unreadCount: 1,
+        });
+        const service = new NotificationService(repo, gateway);
+
+        // Act
+        const result = await service.paginate({
+            actorId: "22222222-2222-4222-8222-222222222222",
+            actorRole: "PENGURUS_MASJID",
+            query: {
+                page: 1,
+                limit: 10,
+                filter: {
+                    userId: "user-lain-999",
+                    includeDeleted: true,
+                },
             },
         });
 
         // Assert
-        expect(result.status).toBe("SENT_VIA_WS");
-        expect(result.metadata.deliveries).toHaveLength(2);
-        expect(wsGateway.emitWhatsAppNotificationViaWebSocket).toHaveBeenCalledTimes(1);
-        expect(wsGateway.emitWhatsAppNotificationViaWebSocket).toHaveBeenCalledWith(
+        expect(result.ok).toBe(true);
+        expect(repo.paginate).toHaveBeenCalledWith(
             expect.objectContaining({
-                event: "notification:whatsapp:dispatch",
-                eventType: "NEW_REGISTRATION",
-                recipients: [
-                    {
-                        recipientId: "u-1",
-                        name: "Super Admin Pusat",
-                        role: "SUPER_ADMIN",
-                        phone: "6281234567890",
-                    },
-                    {
-                        recipientId: "u-2",
-                        name: "Admin LTMNU Kota Tangerang",
-                        role: "ADMIN_LTMNU",
-                        phone: "6285798765432",
-                    },
-                ],
+                filter: expect.objectContaining({
+                    userId: "22222222-2222-4222-8222-222222222222",
+                    includeDeleted: false,
+                }),
             }),
         );
     });
 
-    it("menandai PARTIAL_FAILED jika sebagian pengiriman gagal atau nomor WA tidak valid", async () => {
+    it("memperbarui status baca melalui update() dan mengembalikan DTO terbaru", async () => {
         // Arrange
-        const recipientProvider: AdminRecipientProviderPort = {
-            listSuperAdminsAndLtmnuAdmins: vi.fn().mockResolvedValue([
-                {
-                    id: "u-1",
-                    name: "Super Admin",
-                    role: "SUPER_ADMIN",
-                    whatsappPhone: "08123456789",
-                    isActive: true,
-                },
-                {
-                    id: "u-2",
-                    name: "Admin LTMNU",
-                    role: "ADMIN_LTMNU",
-                    whatsappPhone: "abc",
-                    isActive: true,
-                },
-            ]),
-        };
-
-        const wsGateway: WebSocketWhatsAppGatewayPort = {
-            emitWhatsAppNotificationViaWebSocket: vi.fn().mockResolvedValue([
-                {
-                    recipientId: "u-1",
-                    recipientName: "Super Admin",
-                    recipientRole: "SUPER_ADMIN",
-                    phone: "628123456789",
-                    delivered: true,
-                    sentAt: "2026-12-10T16:00:00.000Z",
-                },
-            ]),
-        };
-
-        const service = new NotificationService(recipientProvider, wsGateway);
+        const repo = createMockRepository();
+        const gateway = createMockGateway();
+        const existing = createNotificationEntity({ isRead: false, readAt: null });
+        const updated = createNotificationEntity({
+            isRead: true,
+            readAt: new Date("2026-12-11T14:10:00.000Z"),
+        });
+        vi.mocked(repo.findById).mockResolvedValue(existing);
+        vi.mocked(repo.update).mockResolvedValue(updated);
+        const service = new NotificationService(repo, gateway);
 
         // Act
-        const result = await service.sendViaWebSocketToAdmins({
-            notificationId: "notif-101",
-            code: "NTF-101",
-            eventType: "APPROVAL_CHANGED",
-            title: "Perubahan Persetujuan Verifikasi",
-            message: "Status verifikasi berubah menjadi TERVERIFIKASI.",
-            actor: { id: "admin-1", name: "Admin LTMNU", role: "ADMIN_LTMNU" },
-            target: {
-                kind: "APPROVAL",
-                id: "mosque-101",
-                name: "Masjid Darussalam",
-                previousStatus: "DIREKOMENDASIKAN",
-                currentStatus: "TERVERIFIKASI",
-            },
+        const result = await service.update({
+            id: existing.id,
+            actorId: existing.props.userId,
+            actorRole: "PENGURUS_MASJID",
+            data: { isRead: true },
         });
 
         // Assert
-        expect(result.status).toBe("PARTIAL_FAILED");
-        expect(result.metadata.deliveries).toHaveLength(2);
+        expect(result.ok).toBe(true);
+        if (result.ok) {
+            expect(result.value.isRead).toBe(true);
+            expect(result.value.readAt).toBe("2026-12-11T14:10:00.000Z");
+        }
     });
 
-    it("memformat pesan WhatsApp sesuai jenis peristiwa SUBMISSON_CHANGED", () => {
+    it("menandai seluruh notifikasi sebagai dibaca via markAllAsRead() dan menolak actorId kosong", async () => {
         // Arrange
-        const recipientProvider: AdminRecipientProviderPort = {
-            listSuperAdminsAndLtmnuAdmins: vi.fn().mockResolvedValue([]),
-        };
-        const wsGateway: WebSocketWhatsAppGatewayPort = {
-            emitWhatsAppNotificationViaWebSocket: vi.fn().mockResolvedValue([]),
-        };
-        const service = new NotificationService(recipientProvider, wsGateway);
+        const repo = createMockRepository();
+        const gateway = createMockGateway();
+        vi.mocked(repo.markAllAsRead).mockResolvedValue(5);
+        const service = new NotificationService(repo, gateway);
 
         // Act
-        const text = service.formatWhatsAppMessage(
-            {
-                notificationId: "notif-102",
-                code: "NTF-102",
-                eventType: "SUBMISSION_CHANGED",
-                title: "Perubahan Pengajuan Plang NU",
-                message: "Pengurus masjid memperbarui data pengajuan.",
-                actor: { name: "Pengurus Masjid" },
-                target: { kind: "SUBMISSION", id: "req-1", code: "REQ-01", name: "Masjid Agung" },
-            },
-            "Admin LTMNU",
-            "ADMIN_LTMNU",
-            "2026-12-10T16:10:00.000Z",
-        );
+        const invalidResult = await service.markAllAsRead("   ");
+        const validResult = await service.markAllAsRead("user-1");
 
         // Assert
-        expect(text).toContain("*[PERUBAHAN PENGAJUAN]*");
-        expect(text).toContain("Masjid Agung (REQ-01)");
+        expect(invalidResult.ok).toBe(false);
+        if (!invalidResult.ok) {
+            expect(invalidResult.error.code).toBe("VALIDATION_ERROR");
+        }
+        expect(validResult.ok).toBe(true);
+        if (validResult.ok) {
+            expect(validResult.value.updatedCount).toBe(5);
+        }
+        expect(repo.markAllAsRead).toHaveBeenCalledWith("user-1");
+    });
+
+    it("melakukan softDelete melalui delete() dan memulihkannya melalui restore()", async () => {
+        // Arrange
+        const repo = createMockRepository();
+        const gateway = createMockGateway();
+        const activeEntity = createNotificationEntity({ deletedAt: null });
+        const deletedEntity = createNotificationEntity({
+            deletedAt: new Date("2026-12-11T14:20:00.000Z"),
+        });
+        const restoredEntity = createNotificationEntity({ deletedAt: null });
+
+        vi.mocked(repo.findById)
+            .mockResolvedValueOnce(activeEntity)
+            .mockResolvedValueOnce(deletedEntity);
+        vi.mocked(repo.restore).mockResolvedValue(restoredEntity);
+
+        const service = new NotificationService(repo, gateway);
+
+        // Act
+        const deleteResult = await service.delete({
+            id: activeEntity.id,
+            actorId: activeEntity.props.userId,
+            actorRole: "PENGURUS_MASJID",
+        });
+        const restoreResult = await service.restore({
+            id: activeEntity.id,
+            actorId: activeEntity.props.userId,
+            actorRole: "PENGURUS_MASJID",
+        });
+
+        // Assert
+        expect(deleteResult).toEqual({
+            ok: true,
+            value: { id: activeEntity.id, deleted: true },
+        });
+        expect(repo.softDelete).toHaveBeenCalledWith(activeEntity.id);
+        expect(restoreResult.ok).toBe(true);
+        expect(repo.restore).toHaveBeenCalledWith(activeEntity.id);
+    });
+
+    it("mengorkestrasi pengiriman dual-channel melalui sendWorkflowStatusBlast()", async () => {
+        // Arrange
+        const repo = createMockRepository();
+        const gateway = createMockGateway();
+        vi.mocked(repo.findRecipientsByRoles).mockResolvedValue([
+            {
+                id: "u-pengurus-1",
+                name: "Ust. Hasan",
+                phone: "081234567890",
+                role: "PENGURUS_MASJID",
+            },
+        ]);
+        vi.mocked(gateway.sendTextMessage).mockResolvedValue({
+            ok: true,
+            messageId: "wamid.999",
+        });
+        vi.mocked(repo.update).mockResolvedValue(
+            createNotificationEntity({
+                waStatus: "SENT",
+                waMessageId: "wamid.999",
+            }),
+        );
+
+        const service = new NotificationService(repo, gateway);
+
+        // Act
+        const result = await service.sendWorkflowStatusBlast({
+            actorId: "admin-ltmnu-1",
+            actorRole: "ADMIN_LTMNU",
+            category: "VERIFICATION",
+            channel: "BOTH",
+            mosqueId: "mosque-1",
+            mosqueName: "Masjid Jami An-Nur",
+            verificationStatus: "TERVERIFIKASI",
+        });
+
+        // Assert
+        expect(result.ok).toBe(true);
+        if (result.ok) {
+            expect(result.value.totalRecipients).toBe(1);
+            expect(result.value.inAppCreatedCount).toBe(1);
+            expect(result.value.waSentCount).toBe(1);
+            expect(result.value.deliveries[0]?.waMessageId).toBe("wamid.999");
+        }
+    });
+
+    it("meneruskan opsi blastOptions (delayMs dan sleepFn) ke SendWorkflowStatusBlastUseCase", async () => {
+        // Arrange
+        const repo = createMockRepository();
+        const gateway = createMockGateway();
+        const mockSleep = vi.fn().mockResolvedValue(undefined);
+
+        vi.mocked(repo.findRecipientsByRoles).mockResolvedValue([
+            {
+                id: "u-1",
+                name: "Ust. Hasan",
+                phone: "081234567890",
+                role: "PENGURUS_MASJID",
+            },
+            {
+                id: "u-2",
+                name: "Ust. Ahmad",
+                phone: "081398765432",
+                role: "PENGURUS_MASJID",
+            },
+        ]);
+        vi.mocked(gateway.sendTextMessage).mockResolvedValue({
+            ok: true,
+            messageId: "waha.msg.1",
+        });
+        vi.mocked(repo.update).mockResolvedValue(
+            createNotificationEntity({
+                waStatus: "SENT",
+                waMessageId: "waha.msg.1",
+            }),
+        );
+
+        const service = new NotificationService(repo, gateway, {
+            delayMs: 1500,
+            sleepFn: mockSleep,
+        });
+
+        // Act
+        const result = await service.sendWorkflowStatusBlast({
+            actorId: "admin-ltmnu-1",
+            actorRole: "ADMIN_LTMNU",
+            category: "VERIFICATION",
+            channel: "BOTH",
+            mosqueId: "mosque-1",
+            mosqueName: "Masjid Jami An-Nur",
+            verificationStatus: "TERVERIFIKASI",
+        });
+
+        // Assert
+        expect(result.ok).toBe(true);
+        if (result.ok) {
+            expect(result.value.waSentCount).toBe(2);
+        }
+        expect(mockSleep).toHaveBeenCalledTimes(1);
+        expect(mockSleep).toHaveBeenCalledWith(1500);
+    });
+
+    it("meneruskan targetUserIds dan isSystemDispatch ke SendWorkflowStatusBlastUseCase", async () => {
+        // Arrange
+        const repo = createMockRepository();
+        const gateway = createMockGateway();
+        vi.mocked(repo.findRecipientsByIds).mockResolvedValue([
+            {
+                id: "user-reg-1",
+                name: "Calon Takmir",
+                phone: "081234567890",
+                role: "PENGURUS_MASJID",
+            },
+        ]);
+        vi.mocked(gateway.sendTextMessage).mockResolvedValue({
+            ok: true,
+            messageId: "wamid.acc-1",
+        });
+        vi.mocked(repo.update).mockResolvedValue(
+            createNotificationEntity({
+                userId: "user-reg-1",
+                category: "ACCOUNT",
+                stateCode: "AKTIF",
+                waStatus: "SENT",
+                waMessageId: "wamid.acc-1",
+            }),
+        );
+
+        const service = new NotificationService(repo, gateway);
+
+        // Act
+        const result = await service.sendWorkflowStatusBlast({
+            actorId: "admin-ltmnu-1",
+            actorRole: "ADMIN_LTMNU",
+            category: "ACCOUNT",
+            channel: "BOTH",
+            accountStatus: "AKTIF",
+            targetUserIds: ["user-reg-1"],
+            isSystemDispatch: true,
+        });
+
+        // Assert
+        expect(result.ok).toBe(true);
+        expect(repo.findRecipientsByIds).toHaveBeenCalledWith(["user-reg-1"]);
+        expect(repo.findRecipientsByRoles).not.toHaveBeenCalled();
     });
 });

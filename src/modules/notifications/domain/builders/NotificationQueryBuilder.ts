@@ -1,64 +1,81 @@
-// src/modules/notifications/domain/builders/NotificationQueryBuilder.ts
+import type {
+    NotificationCategory,
+    NotificationChannel,
+    NotificationDeliveryStatus,
+} from "@/libs/enums";
 import type { NotificationFilter } from "@/modules/notifications/domain/types/NotificationFilter";
 
-export interface NormalizedNotificationQuery {
-    readonly page: number;
-    readonly pageSize: number;
-    readonly offset: number;
-    readonly filter: {
-        readonly search: string;
-        readonly eventType?: NotificationFilter["eventType"];
-        readonly channel?: NotificationFilter["channel"];
-        readonly status?: NotificationFilter["status"];
-        readonly targetRole?: NotificationFilter["targetRole"];
-        readonly mosqueId?: string;
-        readonly includeDeleted: boolean;
-    };
-}
-
 export class NotificationQueryBuilder {
-    private page = 1;
-    private pageSize = 10;
     private filter: NotificationFilter = {
         includeDeleted: false,
     };
 
-    withPagination(page?: number, pageSize?: number): this {
-        const safePage =
-            typeof page === "number" && Number.isFinite(page) && page > 0 ? Math.floor(page) : 1;
-        const safeSize =
-            typeof pageSize === "number" && Number.isFinite(pageSize) && pageSize > 0
-                ? Math.min(Math.floor(pageSize), 100)
-                : 10;
-
-        this.page = safePage;
-        this.pageSize = safeSize;
+    forUser(userId?: string): this {
+        const trimmed = userId?.trim();
+        if (trimmed) {
+            this.filter = { ...this.filter, userId: trimmed };
+        }
         return this;
     }
 
-    withFilter(filter: NotificationFilter): this {
-        this.filter = {
-            ...this.filter,
-            ...filter,
-        };
+    forMosque(mosqueId?: string): this {
+        const trimmed = mosqueId?.trim();
+        if (trimmed) {
+            this.filter = { ...this.filter, mosqueId: trimmed };
+        }
         return this;
     }
 
-    build(): NormalizedNotificationQuery {
-        const trimmedMosqueId = this.filter.mosqueId?.trim();
-        return {
-            page: this.page,
-            pageSize: this.pageSize,
-            offset: (this.page - 1) * this.pageSize,
-            filter: {
-                search: (this.filter.search ?? "").trim().toLowerCase(),
-                eventType: this.filter.eventType,
-                channel: this.filter.channel,
-                status: this.filter.status,
-                targetRole: this.filter.targetRole,
-                mosqueId: trimmedMosqueId ? trimmedMosqueId : undefined,
-                includeDeleted: Boolean(this.filter.includeDeleted),
-            },
-        };
+    withCategory(category?: NotificationCategory): this {
+        if (category) {
+            this.filter = { ...this.filter, category };
+        }
+        return this;
+    }
+
+    withChannel(channel?: NotificationChannel): this {
+        if (channel) {
+            this.filter = { ...this.filter, channel };
+        }
+        return this;
+    }
+
+    withReadStatus(isRead?: boolean): this {
+        if (typeof isRead === "boolean") {
+            this.filter = { ...this.filter, isRead };
+        }
+        return this;
+    }
+
+    withWaStatus(waStatus?: NotificationDeliveryStatus): this {
+        if (waStatus) {
+            this.filter = { ...this.filter, waStatus };
+        }
+        return this;
+    }
+
+    withStateCode(stateCode?: string): this {
+        const trimmed = stateCode?.trim();
+        if (trimmed) {
+            this.filter = { ...this.filter, stateCode: trimmed };
+        }
+        return this;
+    }
+
+    withSearch(search?: string): this {
+        const trimmed = search?.trim();
+        if (trimmed) {
+            this.filter = { ...this.filter, search: trimmed };
+        }
+        return this;
+    }
+
+    includeDeleted(flag: boolean): this {
+        this.filter = { ...this.filter, includeDeleted: flag };
+        return this;
+    }
+
+    build(): NotificationFilter {
+        return { ...this.filter };
     }
 }

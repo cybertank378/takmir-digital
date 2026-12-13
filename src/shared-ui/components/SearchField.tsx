@@ -1,4 +1,4 @@
-// Files: src/shared-ui/component/SearchField.tsx
+// Files: src/shared-ui/components/SearchField.tsx
 
 "use client";
 
@@ -13,6 +13,12 @@ import Button from "@/shared-ui/components/Button";
 //////////////////////////////////////////////////////////////
 
 type Size = "sm" | "md" | "lg";
+
+/**
+ * - `outlined`: white field with a gray border (forms, list filters).
+ * - `subtle`: tinted field that turns white on focus (topbar, toolbars).
+ */
+type Variant = "outlined" | "subtle";
 
 //////////////////////////////////////////////////////////////
 // PROPS
@@ -32,6 +38,14 @@ interface Props {
   autoFocus?: boolean;
 
   className?: string;
+
+  variant?: Variant;
+
+  /** Accessible name for the input. Falls back to `placeholder`. */
+  ariaLabel?: string;
+
+  /** Accessible name for the clear button. */
+  clearLabel?: string;
 }
 
 //////////////////////////////////////////////////////////////
@@ -58,6 +72,9 @@ export default function SearchField({
   debounce = 0,
   autoFocus = false,
   className,
+  variant = "outlined",
+  ariaLabel,
+  clearLabel = "Hapus pencarian",
 }: Props) {
   ////////////////////////////////////////////////////////////
   // STATE
@@ -173,18 +190,24 @@ export default function SearchField({
   // RENDER
   ////////////////////////////////////////////////////////////
 
+  const isSubtle = variant === "subtle";
+
   return (
     <div
       className={clsx(
-        "flex items-center gap-3 rounded-lg border border-gray-300 bg-white px-4",
-        "transition-colors duration-200",
-        "focus-within:border-indigo-500",
-        "focus-within:outline-none",
+        "flex items-center transition-colors duration-200 focus-within:outline-none",
+        isSubtle
+          ? "gap-2 rounded-xl border border-slate-200/90 bg-slate-50/70 px-3.5 focus-within:border-emerald-600 focus-within:bg-white"
+          : "gap-3 rounded-lg border border-gray-300 bg-white px-4 focus-within:border-emerald-600",
         sizeMap[size],
         className,
       )}
     >
-      <Search size={18} className="shrink-0 text-gray-500" />
+      <Search
+        size={isSubtle ? 15 : 18}
+        className={clsx("shrink-0", isSubtle ? "text-slate-400" : "text-gray-500")}
+        aria-hidden="true"
+      />
 
       <input
         ref={inputRef}
@@ -193,10 +216,12 @@ export default function SearchField({
         onChange={handleChange}
         onKeyDown={handleKeyDown}
         placeholder={placeholder}
+        aria-label={ariaLabel ?? placeholder}
         className={clsx(
-          "flex-1 border-0 bg-transparent outline-none ring-0",
-          "text-sm text-gray-800",
-          "placeholder:text-gray-400",
+          "min-w-0 flex-1 border-0 bg-transparent outline-none ring-0",
+          isSubtle
+            ? "text-xs font-medium text-slate-700 placeholder:text-slate-400"
+            : "text-sm text-gray-800 placeholder:text-gray-400",
         )}
       />
 
@@ -206,10 +231,12 @@ export default function SearchField({
           variant="text"
           color="secondary"
           iconOnly
+          size="sm"
           onClick={handleClear}
+          aria-label={clearLabel}
           className="text-gray-400 hover:text-gray-600"
         >
-          <X size={16} />
+          <X size={16} aria-hidden="true" />
         </Button>
       )}
     </div>

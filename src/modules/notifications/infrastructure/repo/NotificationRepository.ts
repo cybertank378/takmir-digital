@@ -1,232 +1,309 @@
-import { AccountStatus, UserRole } from "@/libs/enums";
-import type { NormalizedNotificationQuery } from "@/modules/notifications/domain/builders/NotificationQueryBuilder";
 import {
-    NotificationEntity,
-    type NotificationEntityProps,
-} from "@/modules/notifications/domain/entities/NotificationEntity";
+    type Notification as PrismaNotification,
+    Prisma,
+} from "@prisma/client";
+import type { UserRole } from "@/libs/enums";
+import { prisma } from "@/libs/prisma";
 import type {
-    AdminRecipientProviderPort,
-    AdminWhatsAppRecipient,
+    CreateNotificationRequestDTO,
+    PaginateNotificationsRequestDTO,
+    UpdateNotificationRequestDTO,
+} from "@/modules/notifications/domain/dto/NotificationRequestDTO";
+import { NotificationEntity } from "@/modules/notifications/domain/entities/NotificationEntity";
+import type {
+    NotificationRecipientRecord,
     NotificationRepositoryPort,
+    PaginatedNotificationEntities,
 } from "@/modules/notifications/domain/interfaces/NotificationInterfaces";
+import type { NotificationFilter } from "@/modules/notifications/domain/types/NotificationFilter";
 import type { NotificationMetadata } from "@/modules/notifications/domain/types/NotificationMetadata";
 
-export interface PrismaUserRecipientClient {
-    readonly user: {
-        findMany(args: {
-            readonly where: {
-                readonly role: { readonly in: readonly UserRole[] };
-                readonly status: AccountStatus;
-            };
-            readonly select: {
-                readonly id: true;
-                readonly name: true;
-                readonly role: true;
-                readonly phone: true;
-                readonly status: true;
-            };
-        }): Promise<
-            readonly {
-                readonly id: string;
-                readonly name: string;
-                readonly role: UserRole;
-                readonly phone: string | null;
-                readonly status: AccountStatus;
-            }[]
-        >;
-    };
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+    return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-export class PrismaAdminRecipientProvider implements AdminRecipientProviderPort {
-    private readonly prismaClient: PrismaUserRecipientClient;
-
-    constructor(prismaClient: PrismaUserRecipientClient) {
-        this.prismaClient = prismaClient;
+function parseMetadata(
+    raw: Prisma.JsonValue | null,
+): NotificationMetadata | null {
+    if (!isPlainObject(raw)) {
+        return null;
     }
-
-    async listSuperAdminsAndLtmnuAdmins(): Promise<readonly AdminWhatsAppRecipient[]> {
-        const users = await this.prismaClient.user.findMany({
-            where: {
-                role: { in: [UserRole.SUPER_ADMIN, UserRole.ADMIN_LTMNU] },
-                status: AccountStatus.AKTIF,
-            },
-            select: {
-                id: true,
-                name: true,
-                role: true,
-                phone: true,
-                status: true,
-            },
-        });
-
-        const mapped: AdminWhatsAppRecipient[] = [];
-        for (const row of users) {
-            if (row.role === UserRole.SUPER_ADMIN || row.role === UserRole.ADMIN_LTMNU) {
-                mapped.push({
-                    id: row.id,
-                    name: row.name,
-                    role: row.role,
-                    whatsappPhone: row.phone,
-                    isActive: row.status === AccountStatus.AKTIF,
-                });
-            }
-        }
-
-        return mapped;
-    }
+    return raw as NotificationMetadata;
 }
 
 export class NotificationRepository implements NotificationRepositoryPort {
-    private readonly store = new Map<string, NotificationEntity>();
+    private toDomainEntity(record: PrismaNotification): NotificationEntity {
+        return new NotificationEntity({
+            id: record.id,
+            userId: record.userId,
+            mosqueId: record.mosqueId,
+            category: record.category,
+            channel: record.channel,
+            stateCode: record.stateCode,
+            title: record.title,
+            message: record.message,
+            isRead: record.isRead,
+            readAt: record.readAt,
+            waStatus: record.waStatus,
+            waMessageId: record.waMessageId,
+            waError: record.waError,
+            metadata: parseMetadata(record.metadata),
+            deletedAt: record.deletedAt,
+            createdAt: record.createdAt,
+            updatedAt: record.updatedAt,
+        });
+    }
 
-    async save(entity: NotificationEntity): Promise<NotificationEntity> {
-        this.store.set(entity.id, entity);
-        return entity;
+    private buildWhereClause(
+        filter: NotificationFilter,
+    ): Prisma.NotificationWhereInput {
+        const where: Prisma.NotificationWhereInput = {};
+
+        if (!filter.includeDeleted) {
+            where.deletedAt = null;
+        }
+
+        if (filter.userId) {
+            where.userId = filter.userId;
+        }
+
+        if (filter.mosqueId) {
+            where.mosqueId = filter.mosqueId;
+        }
+
+        if (filter.category) {
+            where.category = filter.category;
+        }
+
+        if (filter.channel) {
+            where.channel = filter.channel;
+        }
+
+        if (typeof filter.isRead === "boolean") {
+            where.isRead = filter.isRead;
+        }
+
+        if (filter.waStatus) {
+            where.waStatus = filter.waStatus;
+        }
+
+        if (filter.stateCode) {
+            where.stateCode = filter.stateCode;
+        }
+
+        if (filter.search) {
+            where.OR = [
+                { title: { contains: filter.search, mode: "insensitive" } },
+                { message: { contains: filter.search, mode: "insensitive" } },
+                { stateCode: { contains: filter.search, mode: "insensitive" } },
+            ];
+        }
+
+        return where;
+    }
+
+    async create(data: CreateNotificationRequestDTO): Promise<NotificationEntity> {
+        const created = await prisma.notification.create({
+            data: {
+                userId: data.userId,
+                mosqueId: data.mosqueId ?? null,
+                category: data.category,
+                channel: data.channel,
+                stateCode: data.stateCode,
+                title: data.title,
+                message: data.message,
+                waStatus: data.waStatus ?? "PENDING",
+                metadata: data.metadata
+                    ? (data.metadata as Prisma.InputJsonValue)
+                    : Prisma.JsonNull,
+            },
+        });
+
+        return this.toDomainEntity(created);
+    }
+
+    async findById(id: string): Promise<NotificationEntity | null> {
+        const record = await prisma.notification.findUnique({
+            where: { id },
+        });
+
+        return record ? this.toDomainEntity(record) : null;
+    }
+
+    async paginate(
+        params: PaginateNotificationsRequestDTO,
+    ): Promise<PaginatedNotificationEntities> {
+        const where = this.buildWhereClause(params.filter);
+        const unreadWhere: Prisma.NotificationWhereInput = {
+            AND: [
+                where,
+                {
+                    isRead: false,
+                    deletedAt: null,
+                },
+            ],
+        };
+
+        const skip = (params.page - 1) * params.limit;
+
+        const include: Prisma.NotificationInclude | undefined = params.include
+            ? {
+                  user: params.include.user
+                      ? {
+                            select: {
+                                id: true,
+                                name: true,
+                                email: true,
+                                role: true,
+                            },
+                        }
+                      : false,
+                  mosque: params.include.mosque
+                      ? {
+                            select: {
+                                id: true,
+                                name: true,
+                            },
+                        }
+                      : false,
+              }
+            : undefined;
+
+        const [records, total, unreadCount] = await Promise.all([
+            prisma.notification.findMany({
+                where,
+                include,
+                orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+                skip,
+                take: params.limit,
+            }),
+            prisma.notification.count({ where }),
+            prisma.notification.count({ where: unreadWhere }),
+        ]);
+
+        return {
+            items: records.map((record) => this.toDomainEntity(record)),
+            total,
+            unreadCount,
+        };
     }
 
     async update(
         id: string,
-        patch: {
-            readonly title?: string;
-            readonly message?: string;
-            readonly status?: NotificationEntityProps["status"];
-            readonly metadata?: NotificationMetadata;
-        },
-    ): Promise<NotificationEntity | null> {
-        const existing = this.store.get(id);
-        if (!existing) {
-            return null;
-        }
-
-        const updated = new NotificationEntity({
-            id: existing.id,
-            code: existing.code,
-            eventType: existing.eventType,
-            channel: existing.channel,
-            status: patch.status ?? existing.status,
-            targetRoles: existing.targetRoles,
-            title: patch.title ?? existing.title,
-            message: patch.message ?? existing.message,
-            metadata: patch.metadata ?? existing.metadata,
-            createdAt: existing.createdAt,
-            updatedAt: new Date(),
-            deletedAt: existing.deletedAt,
+        data: UpdateNotificationRequestDTO,
+    ): Promise<NotificationEntity> {
+        const updated = await prisma.notification.update({
+            where: { id },
+            data: {
+                ...(typeof data.isRead === "boolean" ? { isRead: data.isRead } : {}),
+                ...(data.readAt !== undefined ? { readAt: data.readAt } : {}),
+                ...(data.waStatus !== undefined ? { waStatus: data.waStatus } : {}),
+                ...(data.waMessageId !== undefined
+                    ? { waMessageId: data.waMessageId }
+                    : {}),
+                ...(data.waError !== undefined ? { waError: data.waError } : {}),
+            },
         });
 
-        this.store.set(id, updated);
-        return updated;
+        return this.toDomainEntity(updated);
     }
 
-    async findById(id: string, includeDeleted = false): Promise<NotificationEntity | null> {
-        const found = this.store.get(id);
-        if (!found) {
-            return null;
-        }
-        if (!includeDeleted && found.deletedAt !== null) {
-            return null;
-        }
-        return found;
-    }
-
-    async paginate(
-        query: NormalizedNotificationQuery,
-    ): Promise<{ readonly items: readonly NotificationEntity[]; readonly total: number }> {
-        const filtered = Array.from(this.store.values()).filter((item) => {
-            if (!query.filter.includeDeleted && item.deletedAt !== null) {
-                return false;
-            }
-            if (query.filter.eventType && item.eventType !== query.filter.eventType) {
-                return false;
-            }
-            if (query.filter.channel && item.channel !== query.filter.channel) {
-                return false;
-            }
-            if (query.filter.status && item.status !== query.filter.status) {
-                return false;
-            }
-            if (query.filter.targetRole && !item.targetRoles.includes(query.filter.targetRole)) {
-                return false;
-            }
-            if (query.filter.mosqueId && item.metadata.target.mosqueId !== query.filter.mosqueId) {
-                return false;
-            }
-            if (query.filter.search) {
-                const haystack = [
-                    item.code.toString(),
-                    item.title,
-                    item.message,
-                    item.metadata.target.name,
-                    item.metadata.actor.name,
-                ]
-                    .join(" ")
-                    .toLowerCase();
-                if (!haystack.includes(query.filter.search)) {
-                    return false;
-                }
-            }
-            return true;
-        });
-
-        const sorted = filtered.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
-        const sliced = sorted.slice(query.offset, query.offset + query.pageSize);
-
-        return {
-            items: sliced,
-            total: sorted.length,
-        };
-    }
-
-    async softDelete(id: string): Promise<boolean> {
-        const existing = this.store.get(id);
-        if (!existing || existing.deletedAt !== null) {
-            return false;
-        }
-
-        this.store.set(
-            id,
-            new NotificationEntity({
-                id: existing.id,
-                code: existing.code,
-                eventType: existing.eventType,
-                channel: existing.channel,
-                status: existing.status,
-                targetRoles: existing.targetRoles,
-                title: existing.title,
-                message: existing.message,
-                metadata: existing.metadata,
-                createdAt: existing.createdAt,
-                updatedAt: new Date(),
-                deletedAt: new Date(),
-            }),
-        );
-
-        return true;
-    }
-
-    async restore(id: string): Promise<boolean> {
-        const existing = this.store.get(id);
-        if (!existing || existing.deletedAt === null) {
-            return false;
-        }
-
-        this.store.set(
-            id,
-            new NotificationEntity({
-                id: existing.id,
-                code: existing.code,
-                eventType: existing.eventType,
-                channel: existing.channel,
-                status: existing.status,
-                targetRoles: existing.targetRoles,
-                title: existing.title,
-                message: existing.message,
-                metadata: existing.metadata,
-                createdAt: existing.createdAt,
-                updatedAt: new Date(),
+    async markAllAsRead(userId: string): Promise<number> {
+        const result = await prisma.notification.updateMany({
+            where: {
+                userId,
+                isRead: false,
                 deletedAt: null,
-            }),
+            },
+            data: {
+                isRead: true,
+                readAt: new Date(),
+            },
+        });
+
+        return result.count;
+    }
+
+    async softDelete(id: string): Promise<void> {
+        await prisma.notification.update({
+            where: { id },
+            data: {
+                deletedAt: new Date(),
+            },
+        });
+    }
+
+    async restore(id: string): Promise<NotificationEntity> {
+        const restored = await prisma.notification.update({
+            where: { id },
+            data: {
+                deletedAt: null,
+            },
+        });
+
+        return this.toDomainEntity(restored);
+    }
+
+    async findRecipientsByRoles(params: {
+        readonly roles: readonly UserRole[];
+        readonly mosqueId?: string;
+    }): Promise<readonly NotificationRecipientRecord[]> {
+        const users = await prisma.user.findMany({
+            where: {
+                role: { in: [...params.roles] },
+                ...(params.mosqueId
+                    ? {
+                          OR: [
+                              { mosqueId: params.mosqueId },
+                              { role: { in: ["SUPER_ADMIN", "ADMIN_LTMNU"] } },
+                          ],
+                      }
+                    : {}),
+            },
+            select: {
+                id: true,
+                name: true,
+                phone: true,
+                role: true,
+            },
+        });
+
+        return users.map((user) => ({
+            id: user.id,
+            name: user.name,
+            phone: user.phone,
+            role: user.role,
+        }));
+    }
+
+    async findRecipientsByIds(
+        userIds: readonly string[],
+    ): Promise<readonly NotificationRecipientRecord[]> {
+        const uniqueIds = Array.from(
+            new Set(userIds.map((id) => id.trim()).filter((id) => id.length > 0)),
         );
 
-        return true;
+        if (uniqueIds.length === 0) {
+            return [];
+        }
+
+        const users = await prisma.user.findMany({
+            where: {
+                id: { in: uniqueIds },
+            },
+            select: {
+                id: true,
+                name: true,
+                phone: true,
+                role: true,
+            },
+        });
+
+        return users.map((user) => ({
+            id: user.id,
+            name: user.name,
+            phone: user.phone,
+            role: user.role,
+        }));
     }
 }

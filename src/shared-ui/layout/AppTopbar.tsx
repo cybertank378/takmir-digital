@@ -1,15 +1,24 @@
 "use client";
 
-import { Bell, HelpCircle, Home, LogOut, Menu, Search, User } from "lucide-react";
+import { HelpCircle, Home, LogOut, Menu, User } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
-import { type ChangeEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { UserRole } from "@/libs/enums";
 import { useAuthApi } from "@/modules/auth/presentation/hooks/useAuthApi";
 import type { ProfileResponseDTO } from "@/modules/profile/domain/dto/ProfileResponseDTO";
 import { useProfileApi } from "@/modules/profile/presentation/hooks/useProfileApi";
 import type { DomainUserRole } from "@/modules/users/domain/types/UserTypes";
+import { NotificationBellDropdown } from "@/sections/notifications/molecules/NotificationBellDropdown";
 import { roleConfig } from "@/security/rbacConfig";
 import Avatar from "@/shared-ui/components/Avatar";
+import { Button } from "@/shared-ui/components/Button";
+import SearchField from "@/shared-ui/components/SearchField";
 
 interface AppTopbarProps {
   readonly role?: DomainUserRole;
@@ -41,14 +50,17 @@ function resolveAvatarUrl(
   let baseSrc = trimmed;
   if (!/^https?:\/\//i.test(trimmed) && !trimmed.startsWith("/")) {
     const cleanKey = trimmed.replace(/^\/+/, "");
-    baseSrc = publicBaseUrl ? `${publicBaseUrl}/${cleanKey}` : `/api/files/${cleanKey}`;
+    baseSrc = publicBaseUrl
+      ? `${publicBaseUrl}/${cleanKey}`
+      : `/api/files/${cleanKey}`;
   }
 
   if (version === undefined || version === null) {
     return baseSrc;
   }
 
-  const versionValue = version instanceof Date ? version.toISOString() : String(version).trim();
+  const versionValue =
+    version instanceof Date ? version.toISOString() : String(version).trim();
   if (!versionValue) {
     return baseSrc;
   }
@@ -60,6 +72,14 @@ function resolveAvatarUrl(
 }
 
 function resolvePageHeader(pathname: string): PageHeaderMeta {
+  if (pathname === "/dashboard/notifications") {
+    return {
+      title: "Pusat Notifikasi",
+      subtitle:
+        "Pemantauan status pengajuan, verifikasi, publikasi, dan pengiriman WhatsApp",
+    };
+  }
+
   if (pathname === "/dashboard/account-profile") {
     return {
       title: "Profil Akun",
@@ -84,42 +104,48 @@ function resolvePageHeader(pathname: string): PageHeaderMeta {
   if (pathname === "/dashboard/facilities") {
     return {
       title: "Data Fasilitas & Pengajuan LTMNU",
-      subtitle: "Inventaris sarana prasarana masjid serta pengajuan QR Code dan Plang NU",
+      subtitle:
+        "Inventaris sarana prasarana masjid serta pengajuan QR Code dan Plang NU",
     };
   }
 
   if (pathname === "/dashboard/activities") {
     return {
       title: "Data Kegiatan & Asesmen Masjid",
-      subtitle: "Pemetaan program ibadah, dakwah, pendidikan, dan pemberdayaan umat",
+      subtitle:
+        "Pemetaan program ibadah, dakwah, pendidikan, dan pemberdayaan umat",
     };
   }
 
   if (pathname === "/dashboard/verifications") {
     return {
       title: "Verifikasi Pendaftaran & Data Masjid",
-      subtitle: "Pemeriksaan kelengkapan profil dan rekomendasi verifikasi LTMNU",
+      subtitle:
+        "Pemeriksaan kelengkapan profil dan rekomendasi verifikasi LTMNU",
     };
   }
 
   if (pathname.startsWith("/dashboard/mosques")) {
     return {
       title: "Direktori & Detail Data Masjid",
-      subtitle: "Pemantauan profil, riwayat versi, dan status verifikasi masjid se-Kota Tangerang",
+      subtitle:
+        "Pemantauan profil, riwayat versi, dan status verifikasi masjid se-Kota Tangerang",
     };
   }
 
   if (pathname === "/dashboard/approvals") {
     return {
       title: "Persetujuan Akhir Verifikasi",
-      subtitle: "Otorisasi akhir status Terverifikasi bagi masjid yang direkomendasikan LTMNU",
+      subtitle:
+        "Otorisasi akhir status Terverifikasi bagi masjid yang direkomendasikan LTMNU",
     };
   }
 
   if (pathname === "/dashboard/publications") {
     return {
       title: "Manajemen Publikasi Portal",
-      subtitle: "Pengaturan penayangan profil masjid terverifikasi pada portal publik",
+      subtitle:
+        "Pengaturan penayangan profil masjid terverifikasi pada portal publik",
     };
   }
 
@@ -139,7 +165,8 @@ function resolvePageHeader(pathname: string): PageHeaderMeta {
 
   return {
     title: "Ringkasan Eksekutif & Aktivitas TakmirDigital",
-    subtitle: "Pemantauan pendataan masjid, verifikasi LTMNU, dan status kelengkapan profil",
+    subtitle:
+      "Pemantauan pendataan masjid, verifikasi LTMNU, dan status kelengkapan profil",
   };
 }
 
@@ -158,7 +185,9 @@ export default function AppTopbar({
   const [loading, setLoading] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
   const [searchValue, setSearchValue] = useState("");
-  const [profileData, setProfileData] = useState<ProfileResponseDTO | null>(null);
+  const [profileData, setProfileData] = useState<ProfileResponseDTO | null>(
+    null,
+  );
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   const syncProfile = useCallback(async () => {
@@ -179,11 +208,14 @@ export default function AppTopbar({
     return () => {
       window.removeEventListener("profile:updated", handleProfileUpdated);
     };
-  }, [syncProfile, pathname]);
+  }, [syncProfile]);
 
   const headerMeta = useMemo(() => resolvePageHeader(pathname), [pathname]);
   const displayName =
-    profileData?.name?.trim() || profileData?.username?.trim() || username || "TakmirDigital";
+    profileData?.name?.trim() ||
+    profileData?.username?.trim() ||
+    username ||
+    "TakmirDigital";
   const displayEmail = profileData?.email?.trim() || email;
 
   const resolvedProfileAvatar = useMemo(
@@ -191,14 +223,20 @@ export default function AppTopbar({
     [profileData?.avatar, profileData?.updatedAt],
   );
 
-  const normalizedAvatarSrc = avatarSrc?.trim() || resolvedProfileAvatar || null;
+  const normalizedAvatarSrc =
+    avatarSrc?.trim() || resolvedProfileAvatar || null;
 
-  const handleSearchChange = (e: ChangeEvent<HTMLInputElement>) => {
-    setSearchValue(e.target.value);
+  const handleSearchChange = (value: string) => {
+    setSearchValue(value);
   };
 
   const handleToggleDropdown = () => {
     setIsOpen((prev) => !prev);
+  };
+
+  const handleNavigate = (href: string) => {
+    router.push(href);
+    setIsOpen(false);
   };
 
   const handleLogout = async () => {
@@ -213,18 +251,26 @@ export default function AppTopbar({
   };
 
   useEffect(() => {
-    const handler = (e: MouseEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+    if (!isOpen) return;
+
+    const handleOutsideClick = (e: MouseEvent) => {
+      if (!dropdownRef.current?.contains(e.target as Node)) {
         setIsOpen(false);
       }
     };
 
-    if (isOpen) {
-      document.addEventListener("mousedown", handler);
-    }
+    const handleEscapeKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setIsOpen(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleOutsideClick);
+    document.addEventListener("keydown", handleEscapeKey);
 
     return () => {
-      document.removeEventListener("mousedown", handler);
+      document.removeEventListener("mousedown", handleOutsideClick);
+      document.removeEventListener("keydown", handleEscapeKey);
     };
   }, [isOpen]);
 
@@ -233,14 +279,16 @@ export default function AppTopbar({
       <div className="flex min-w-0 items-center justify-between gap-4">
         {/* LEFT SECTION: PAGE TITLE */}
         <div className="flex min-w-0 items-center gap-3">
-          <button
-            type="button"
+          <Button
+            size="lg"
+            iconOnly
+            variant="ghost"
+            color="secondary"
+            leftIcon={Menu}
             onClick={onMenuClick}
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200/80 text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 md:hidden"
             aria-label="Buka menu navigasi"
-          >
-            <Menu size={20} />
-          </button>
+            className="rounded-xl border border-slate-200/80 md:hidden"
+          />
 
           <div className="min-w-0">
             <h1 className="truncate text-base font-extrabold tracking-tight text-slate-900 sm:text-lg">
@@ -254,52 +302,49 @@ export default function AppTopbar({
 
         {/* RIGHT SECTION: SEARCH, BELL, AVATAR */}
         <div className="flex shrink-0 items-center gap-2.5 sm:gap-3">
-          <div className="hidden h-11 w-56 items-center gap-2 rounded-xl border border-slate-200/90 bg-slate-50/70 px-3.5 transition-colors focus-within:border-[#16734f] focus-within:bg-white lg:flex xl:w-72">
-            <Search size={15} className="shrink-0 text-slate-400" />
-            <input
-              type="text"
+          <div className="hidden w-56 lg:block xl:w-72">
+            <SearchField
+              variant="subtle"
               value={searchValue}
               onChange={handleSearchChange}
               placeholder="Cari data masjid atau takmir..."
-              className="min-w-0 flex-1 bg-transparent text-xs font-medium text-slate-700 outline-none placeholder:text-slate-400"
+              ariaLabel="Cari data masjid atau takmir"
             />
           </div>
 
-          <button
-            type="button"
-            title="Notifikasi"
-            aria-label="Notifikasi"
-            className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200/90 bg-slate-50/70 text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900"
-          >
-            <Bell size={18} className="text-slate-600" />
-            <span className="absolute top-2.5 right-2.5 h-2 w-2 rounded-full bg-emerald-500 ring-2 ring-white" />
-          </button>
+          <NotificationBellDropdown role={role} />
 
           {/* AVATAR DROPDOWN */}
           <div className="relative z-50 shrink-0" ref={dropdownRef}>
-            <button
-              type="button"
+            <Button
+              size="lg"
+              shape="circle"
+              iconOnly
+              variant="filled"
+              color="primary"
               onClick={handleToggleDropdown}
-              className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-full border border-[#16734f]/20 bg-[#16734f] text-xs font-extrabold text-white shadow-xs transition-transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-[#16734f]"
               aria-label="Menu Profil Pengguna"
-            >
-              <Avatar
-                name={displayName}
-                image={normalizedAvatarSrc}
-                size="md"
-                className="h-full w-full border-0 bg-[#16734f] text-white"
-              />
-            </button>
+              aria-expanded={isOpen}
+              className="overflow-hidden border border-emerald-700/20 shadow-xs transition-transform hover:scale-105"
+              leftIcon={
+                <Avatar
+                  name={displayName}
+                  image={normalizedAvatarSrc}
+                  size="md"
+                  className="h-full w-full border-0 bg-emerald-600 text-white"
+                />
+              }
+            />
 
             {isOpen ? (
               <div className="absolute right-0 mt-3 w-64 overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-xl">
                 <div className="flex items-center gap-3 border-b border-slate-100 px-4 py-3.5">
-                  <div className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#16734f] text-xs font-extrabold text-white">
+                  <div className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-xs font-extrabold text-white">
                     <Avatar
                       name={displayName}
                       image={normalizedAvatarSrc}
                       size="md"
-                      className="h-full w-full border-0 bg-[#16734f] text-white"
+                      className="h-full w-full border-0 bg-emerald-600 text-white"
                     />
                     <span className="absolute right-0 bottom-0 h-2.5 w-2.5 rounded-full border-2 border-white bg-emerald-500" />
                   </div>
@@ -313,58 +358,62 @@ export default function AppTopbar({
                         {displayEmail}
                       </p>
                     ) : null}
-                    <p className="truncate text-[11px] font-semibold text-[#16734f]">
+                    <p className="truncate text-[11px] font-semibold text-emerald-700">
                       {roleConfig[role].label}
                     </p>
                   </div>
                 </div>
 
-                <div className="py-1.5">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      router.push("/dashboard");
-                      setIsOpen(false);
-                    }}
-                    className="flex min-h-11 w-full items-center gap-2.5 px-4 text-left text-xs font-semibold text-slate-700 transition-colors hover:bg-[#eaf5ef] hover:text-[#16734f]"
+                <div className="space-y-0.5 p-1.5">
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    color="secondary"
+                    fullWidth
+                    leftIcon={Home}
+                    onClick={() => handleNavigate("/dashboard")}
+                    className="min-h-10 justify-start px-3 text-slate-700 hover:bg-emerald-50 hover:text-emerald-700"
                   >
-                    <Home size={15} />
-                    <span>Dashboard</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      router.push("/dashboard/account-profile");
-                      setIsOpen(false);
-                    }}
-                    className="flex min-h-11 w-full items-center gap-2.5 px-4 text-left text-xs font-semibold text-slate-700 transition-colors hover:bg-[#eaf5ef] hover:text-[#16734f]"
+                    Dashboard
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    color="secondary"
+                    fullWidth
+                    leftIcon={User}
+                    onClick={() =>
+                      handleNavigate("/dashboard/account-profile")
+                    }
+                    className="min-h-10 justify-start px-3 text-slate-700 hover:bg-emerald-50 hover:text-emerald-700"
                   >
-                    <User size={15} />
-                    <span>Profil Akun</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      router.push("/dashboard/help");
-                      setIsOpen(false);
-                    }}
-                    className="flex min-h-11 w-full items-center gap-2.5 px-4 text-left text-xs font-semibold text-slate-700 transition-colors hover:bg-[#eaf5ef] hover:text-[#16734f]"
+                    Profil Akun
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    color="secondary"
+                    fullWidth
+                    leftIcon={HelpCircle}
+                    onClick={() => handleNavigate("/dashboard/help")}
+                    className="min-h-10 justify-start px-3 text-slate-700 hover:bg-emerald-50 hover:text-emerald-700"
                   >
-                    <HelpCircle size={15} />
-                    <span>Bantuan & Panduan</span>
-                  </button>
+                    Bantuan &amp; Panduan
+                  </Button>
                 </div>
 
                 <div className="border-t border-slate-100 p-3">
-                  <button
-                    type="button"
+                  <Button
+                    size="md"
+                    variant="filled"
+                    color="error"
+                    fullWidth
+                    loading={loading}
+                    leftIcon={LogOut}
                     onClick={handleLogout}
-                    disabled={loading}
-                    className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-rose-600 px-3 text-xs font-bold text-white transition-colors hover:bg-rose-700 disabled:opacity-60"
                   >
-                    <LogOut size={15} />
-                    <span>{loading ? "Keluar..." : "Keluar"}</span>
-                  </button>
+                    {loading ? "Keluar..." : "Keluar"}
+                  </Button>
                 </div>
               </div>
             ) : null}

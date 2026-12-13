@@ -6,6 +6,7 @@ import { PUBLICATION_RULES } from "@/modules/publication/domain/entities/Publica
 import { validateBatchEvidenceFiles } from "@/modules/publication/presentation/hooks/usePublicationApi";
 import { Button } from "@/shared-ui/components/Button";
 import { MultipleImageUpload } from "@/shared-ui/components/MultipleImageUpload";
+import SelectField from "@/shared-ui/components/SelectField";
 import TextAreaField from "@/shared-ui/components/TextAreaField";
 
 export interface EligibleMosqueOption {
@@ -142,40 +143,31 @@ export function PublicationFormView({
                 ) : null}
 
                 {/* 1. Pilih Masjid Terverifikasi */}
-                <div>
-                    <label
-                        htmlFor="publication-mosque-select"
-                        className="block text-sm font-semibold text-slate-800"
-                    >
-                        Masjid / Musholla Terverifikasi <span className="text-red-600">*</span>
-                    </label>
-                    <p className="mt-0.5 text-xs text-slate-500">
-                        Hanya entitas berstatus TERVERIFIKASI dan belum tayang yang dapat diajukan.
-                    </p>
-                    <select
-                        id="publication-mosque-select"
-                        value={mosqueId}
-                        disabled={isLoadingMosques || isSubmitting}
-                        onChange={(e) => {
-                            setMosqueId(e.target.value);
-                            setLocalError(null);
-                            onClearServerError();
-                        }}
-                        className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-xs transition focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/20 disabled:bg-slate-100"
-                    >
-                        <option value="">
-                            {isLoadingMosques
-                                ? "Memuat daftar masjid terverifikasi..."
-                                : "-- Pilih Masjid / Musholla --"}
-                        </option>
-                        {eligibleMosques.map((mosque) => (
-                            <option key={mosque.id} value={mosque.id}>
-                                [{mosque.ltmnuCode}] {mosque.name}
-                                {mosque.districtName ? ` — Kec. ${mosque.districtName}` : ""}
-                            </option>
-                        ))}
-                    </select>
-                </div>
+                <SelectField
+                    id="publication-mosque-select"
+                    label={
+                        <>
+                            Masjid / Musholla Terverifikasi <span className="text-red-600">*</span>
+                        </>
+                    }
+                    helperText="Hanya entitas berstatus TERVERIFIKASI dan belum tayang yang dapat diajukan."
+                    value={mosqueId}
+                    disabled={isLoadingMosques || isSubmitting}
+                    onChange={(e) => {
+                        setMosqueId(e.target.value);
+                        setLocalError(null);
+                        onClearServerError();
+                    }}
+                    placeholder={
+                        isLoadingMosques
+                            ? "Memuat daftar masjid terverifikasi..."
+                            : "-- Pilih Masjid / Musholla --"
+                    }
+                    options={eligibleMosques.map((mosque) => ({
+                        value: mosque.id,
+                        label: `[${mosque.ltmnuCode}] ${mosque.name}${mosque.districtName ? ` — Kec. ${mosque.districtName}` : ""}`,
+                    }))}
+                />
 
                 {/* 2. Batch Upload Foto Bukti (Minimal 1, Maksimal 3) */}
                 <MultipleImageUpload

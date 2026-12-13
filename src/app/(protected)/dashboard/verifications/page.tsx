@@ -15,5 +15,11 @@ export default async function VerificationsPage() {
 
   const { initialData, initialMosques } = await loadVerificationsPageData(actor);
 
-  return <VerificationsSection initialData={initialData} initialMosques={initialMosques} />;
+  return (
+    <VerificationsSection
+      initialData={initialData}
+      initialMosques={initialMosques}
+      userRole={actor.role}
+    />
+  );
 }

@@ -1,7 +1,6 @@
 "use client";
 
 import {
-    Building2,
     Check,
     CheckCircle2,
     ExternalLink,
@@ -10,7 +9,10 @@ import {
     RotateCcw,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { UserRole, VerificationStatus } from "@/libs/enums";
 import type { AdminMosqueSummaryDTO } from "@/modules/mosques/domain/interfaces/MosqueVerificationRepositoryPort";
+import type { DomainUserRole } from "@/modules/users/domain/types/UserTypes";
+import { VerifiedMosqueQrPanel } from "@/sections/approvals/organisms/VerifiedMosqueQrPanel";
 import {
     DETAIL_TABS,
     type DetailTabKey,
@@ -18,9 +20,11 @@ import {
 } from "@/sections/verifications/utils/verificationsHelpers";
 import Button from "@/shared-ui/components/Button";
 import TextAreaField from "@/shared-ui/components/TextAreaField";
+import { MasjidIcon } from "@/shared-ui/components/Icons";
 
 interface VerificationDetailPanelProps {
     readonly selected: AdminMosqueSummaryDTO | null;
+    readonly userRole: DomainUserRole;
     readonly activeTab: DetailTabKey;
     readonly notes: string;
     readonly isSubmitting: boolean;
@@ -32,6 +36,7 @@ interface VerificationDetailPanelProps {
 
 export function VerificationDetailPanel({
     selected,
+    userRole,
     activeTab,
     notes,
     isSubmitting,
@@ -46,6 +51,15 @@ export function VerificationDetailPanel({
         if (!selected) return;
         router.push(`/dashboard/mosques/${selected.id}`);
     };
+
+    const handleOpenQrPdfPage = () => {
+        if (!selected) return;
+        router.push(`/dashboard/qr-card?mosqueId=${encodeURIComponent(selected.id)}`);
+    };
+
+    const showVerifiedQrPanel =
+        userRole === UserRole.SUPER_ADMIN &&
+        selected?.verificationStatus === VerificationStatus.TERVERIFIKASI;
 
     const completionPct = selected ? Math.min(100, Math.max(0, selected.completionPercentage)) : 0;
     const ringRadius = 24;
@@ -83,7 +97,7 @@ export function VerificationDetailPanel({
                     <div className="flex flex-wrap items-start justify-between gap-3">
                         <div className="flex min-w-0 items-start gap-3">
                             <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#eaf5ef] text-[#16734f]">
-                                <Building2 className="h-6 w-6" strokeWidth={1.75} aria-hidden="true" />
+                                <MasjidIcon className="h-6 w-6" strokeWidth={1.75} aria-hidden="true" />
                             </div>
                             <div className="min-w-0">
                                 <h3 className="truncate text-lg font-bold text-[#172b24]">{selected.name}</h3>
@@ -110,6 +124,14 @@ export function VerificationDetailPanel({
                             {getStatusPill(selected.verificationStatus).label}
                         </span>
                     </div>
+
+                    {/* Kartu QR Lanskap + Panel Generate & Kelola QR Code (khusus SuperAdmin) */}
+                    {showVerifiedQrPanel ? (
+                        <VerifiedMosqueQrPanel
+                            mosque={selected}
+                            onOpenPdfPage={handleOpenQrPdfPage}
+                        />
+                    ) : null}
 
                     {/* 6 Interactive Tabs */}
                     <div

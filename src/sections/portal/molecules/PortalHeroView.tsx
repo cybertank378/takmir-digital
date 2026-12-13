@@ -1,4 +1,4 @@
-import { Building2, CheckCircle2, MapPin, Users } from "lucide-react";
+import { CheckCircle2, MapPin } from "lucide-react";
 import type { PublicDashboardDTO } from "@/modules/portal/domain/types/PortalTypes";
 import { PortalHeroCard } from "@/sections/portal/atoms/PortalHeroCard";
 import { MasjidIcon, PengurusIcon } from "@/shared-ui/components/Icons";
@@ -9,7 +9,7 @@ interface PortalHeroViewProps {
 
 export function PortalHeroView({ summary }: PortalHeroViewProps) {
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
       <PortalHeroCard
         label="Masjid & Musholla Publik"
         value={summary.totalPublishedMosques + summary.totalPublishedMushollas}

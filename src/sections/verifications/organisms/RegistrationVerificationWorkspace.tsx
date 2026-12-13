@@ -7,6 +7,7 @@ import type {
   PendingRegistrationDTO,
 } from "@/modules/mosques/domain/interfaces/MosqueVerificationRepositoryPort";
 import { useMosquesApi } from "@/modules/mosques/presentation/hooks/useMosquesApi";
+import { notifyNotificationsChanged } from "@/sections/notifications/utils/notificationHelpers";
 import { VerificationsHeroView } from "@/sections/verifications/molecules/VerificationsHeroView";
 import { RegistrationInspectModal } from "@/sections/verifications/organisms/RegistrationInspectModal";
 import { RegistrationQueueCard } from "@/sections/verifications/organisms/RegistrationQueueCard";
@@ -139,6 +140,7 @@ export function RegistrationVerificationWorkspace({
       const decisionLabel = pendingDecision === "AKTIF" ? "disetujui dan diaktifkan" : "ditolak";
       setSuccessMessage(`Akun pengurus "${decidedName}" berhasil ${decisionLabel}.`);
       closeInspectModal();
+      notifyNotificationsChanged();
 
       await fetchRegistrations({
         search: debouncedSearch,

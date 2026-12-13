@@ -1,37 +1,58 @@
-// src/modules/notifications/domain/dto/NotificationRequestDTO.ts
 import type {
+    AccountStatus,
+    BrandingRequestStatus,
+    NotificationCategory,
+    NotificationChannel,
     NotificationDeliveryStatus,
-    NotificationEventType,
-    NotificationTargetRole,
-} from "@/modules/notifications/domain/entities/NotificationEntity";
-import type {
-    NotificationActorMeta,
-    NotificationTargetMeta,
-} from "@/modules/notifications/domain/types/NotificationMetadata";
+    PublicationStatus,
+    UserRole,
+    VerificationStatus,
+} from "@prisma/client";
+import type { NotificationFilter } from "@/modules/notifications/domain/types/NotificationFilter";
+import type { NotificationInclude } from "@/modules/notifications/domain/types/NotificationInclude";
+import type { NotificationMetadata } from "@/modules/notifications/domain/types/NotificationMetadata";
 
 export interface CreateNotificationRequestDTO {
-    readonly code?: string;
-    readonly eventType: NotificationEventType;
+    readonly userId: string;
+    readonly mosqueId?: string | null;
+    readonly category: NotificationCategory;
+    readonly channel: NotificationChannel;
+    readonly stateCode: string;
     readonly title: string;
     readonly message: string;
-    readonly actor: NotificationActorMeta;
-    readonly target: NotificationTargetMeta;
-    readonly targetRoles?: readonly NotificationTargetRole[];
+    readonly waStatus?: NotificationDeliveryStatus;
+    readonly metadata?: NotificationMetadata | null;
 }
 
 export interface UpdateNotificationRequestDTO {
-    readonly title?: string;
-    readonly message?: string;
-    readonly status?: NotificationDeliveryStatus;
+    readonly isRead?: boolean;
+    readonly readAt?: Date | null;
+    readonly waStatus?: NotificationDeliveryStatus;
+    readonly waMessageId?: string | null;
+    readonly waError?: string | null;
 }
 
-export interface PaginateNotificationsQueryDTO {
-    readonly page?: number;
-    readonly pageSize?: number;
-    readonly search?: string;
-    readonly eventType?: NotificationEventType;
-    readonly status?: NotificationDeliveryStatus;
-    readonly targetRole?: NotificationTargetRole;
+export interface PaginateNotificationsRequestDTO {
+    readonly page: number;
+    readonly limit: number;
+    readonly filter: NotificationFilter;
+    readonly include?: NotificationInclude;
+}
+
+export interface SendWorkflowStatusBlastRequestDTO {
+    readonly actorId: string;
+    readonly actorRole: UserRole;
+    readonly category: NotificationCategory;
+    readonly channel: NotificationChannel;
     readonly mosqueId?: string;
-    readonly includeDeleted?: boolean;
+    readonly mosqueName?: string;
+    readonly ltmnuCode?: string;
+    readonly verificationStatus?: VerificationStatus;
+    readonly publicationStatus?: PublicationStatus;
+    readonly accountStatus?: AccountStatus;
+    readonly brandingStatus?: BrandingRequestStatus;
+    readonly targetRoles?: readonly UserRole[];
+    readonly targetUserIds?: readonly string[];
+    readonly notes?: string;
+    readonly isSystemDispatch?: boolean;
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { MasjidIcon } from "@/shared-ui/components/Icons";
-import { Building2, Check, Clock, X } from "lucide-react";
+import { Check, Clock, X } from "lucide-react";
 import { type CSSProperties, type ReactNode, useState } from "react";
 
 interface AdminLTMNUKpiGridProps {

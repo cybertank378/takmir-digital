@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  Building2,
   CheckCircle2,
   LayoutGrid,
   ListPlus,
@@ -21,6 +20,7 @@ import Button from "@/shared-ui/components/Button";
 import { Modal } from "@/shared-ui/components/Modal";
 import { SelectField } from "@/shared-ui/components/SelectField";
 import TextField from "@/shared-ui/components/TextField";
+import { MasjidIcon } from "@/shared-ui/components/Icons";
 
 interface FacilityInventoryPanelProps {
   readonly mosqueId: string;
@@ -207,7 +207,7 @@ export function FacilityInventoryPanel({
       {/* Banner Identitas Masjid */}
       <div className="flex flex-wrap items-center gap-3.5 rounded-xl border border-[#e2e8f0] p-3.5">
         <div className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-[#eaf5ef] text-[#16734f]">
-          <Building2 className="h-6 w-6" strokeWidth={1.75} aria-hidden="true" />
+          <MasjidIcon className="h-6 w-6" strokeWidth={1.75} aria-hidden="true" />
         </div>
         <div className="min-w-0 flex-1">
           <strong className="block truncate text-base font-bold text-[#172b24]">
@@ -270,11 +270,10 @@ export function FacilityInventoryPanel({
       {feedback ? (
         <div
           role="alert"
-          className={`rounded-xl border px-4 py-3 text-sm ${
-            feedback.ok
+          className={`rounded-xl border px-4 py-3 text-sm ${feedback.ok
               ? "border-[#16734f]/30 bg-[#eaf5ef] text-[#16734f]"
               : "border-[#fecaca] bg-[#fef2f2] text-[#b91c1c]"
-          }`}
+            }`}
         >
           {feedback.text}
         </div>

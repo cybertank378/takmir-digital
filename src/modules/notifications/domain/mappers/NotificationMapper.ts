@@ -1,63 +1,48 @@
-// src/modules/notifications/domain/mappers/NotificationMapper.ts
-import type { NotificationResponseDTO } from "@/modules/notifications/domain/dto/NotificationResponseDTO";
-import {
-    NotificationEntity,
-    type NotificationEntityProps,
-} from "@/modules/notifications/domain/entities/NotificationEntity";
-import { NotificationCode } from "@/modules/notifications/domain/value-objects/NotificationCode";
+import type {
+    NotificationResponseDTO,
+    PaginatedNotificationsResponseDTO,
+} from "@/modules/notifications/domain/dto/NotificationResponseDTO";
+import type { NotificationEntity } from "@/modules/notifications/domain/entities/NotificationEntity";
 
-export interface PersistedNotificationRecord {
-    readonly id: string;
-    readonly code: string;
-    readonly eventType: NotificationEntityProps["eventType"];
-    readonly channel: NotificationEntityProps["channel"];
-    readonly status: NotificationEntityProps["status"];
-    readonly targetRoles: readonly NotificationEntityProps["targetRoles"][number][];
-    readonly title: string;
-    readonly message: string;
-    readonly metadata: NotificationEntityProps["metadata"];
-    readonly createdAt: Date | string;
-    readonly updatedAt: Date | string;
-    readonly deletedAt?: Date | string | null;
+export function toNotificationResponseDTO(
+    entity: NotificationEntity,
+): NotificationResponseDTO {
+    const { props } = entity;
+    return {
+        id: props.id,
+        userId: props.userId,
+        mosqueId: props.mosqueId,
+        category: props.category,
+        channel: props.channel,
+        stateCode: props.stateCode,
+        title: props.title,
+        message: props.message,
+        isRead: props.isRead,
+        readAt: props.readAt ? props.readAt.toISOString() : null,
+        waStatus: props.waStatus,
+        waMessageId: props.waMessageId,
+        waError: props.waError,
+        metadata: props.metadata,
+        createdAt: props.createdAt.toISOString(),
+        updatedAt: props.updatedAt.toISOString(),
+    };
 }
 
-export class NotificationMapper {
-    toResponseDTO(entity: NotificationEntity): NotificationResponseDTO {
-        return {
-            id: entity.id,
-            code: entity.code.toString(),
-            eventType: entity.eventType,
-            channel: entity.channel,
-            status: entity.status,
-            targetRoles: entity.targetRoles,
-            title: entity.title,
-            message: entity.message,
-            metadata: entity.metadata,
-            createdAt: entity.createdAt.toISOString(),
-            updatedAt: entity.updatedAt.toISOString(),
-            deletedAt: entity.deletedAt ? entity.deletedAt.toISOString() : null,
-        };
-    }
+export function toPaginatedNotificationsResponseDTO(params: {
+    readonly items: readonly NotificationEntity[];
+    readonly total: number;
+    readonly unreadCount: number;
+    readonly page: number;
+    readonly limit: number;
+}): PaginatedNotificationsResponseDTO {
+    const totalPages = params.limit > 0 ? Math.ceil(params.total / params.limit) : 0;
 
-    toEntityFromPersistence(raw: PersistedNotificationRecord): NotificationEntity {
-        return new NotificationEntity({
-            id: raw.id,
-            code: NotificationCode.create(raw.code),
-            eventType: raw.eventType,
-            channel: raw.channel,
-            status: raw.status,
-            targetRoles: raw.targetRoles,
-            title: raw.title,
-            message: raw.message,
-            metadata: raw.metadata,
-            createdAt: raw.createdAt instanceof Date ? raw.createdAt : new Date(raw.createdAt),
-            updatedAt: raw.updatedAt instanceof Date ? raw.updatedAt : new Date(raw.updatedAt),
-            deletedAt:
-                raw.deletedAt === undefined || raw.deletedAt === null
-                    ? null
-                    : raw.deletedAt instanceof Date
-                        ? raw.deletedAt
-                        : new Date(raw.deletedAt),
-        });
-    }
+    return {
+        items: params.items.map(toNotificationResponseDTO),
+        total: params.total,
+        unreadCount: params.unreadCount,
+        page: params.page,
+        limit: params.limit,
+        totalPages,
+    };
 }

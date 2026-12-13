@@ -1,355 +1,317 @@
-// src/modules/notifications/infrastructure/http/NotificationController.ts
-import { err, ok, type Result } from "@/core/base/Result";
-import { DomainError, UnauthorizedError } from "@/core/errors/DomainError";
-import { handleZodError } from "@/core/errors/handleZodError";
-import { resultToHttpResponse } from "@/core/utils/HttpResultHandler";
-import type { CreateNotificationUseCase } from "@/modules/notifications/application/usecases/CreateNotificationUseCase";
-import type { DeleteNotificationUseCase } from "@/modules/notifications/application/usecases/DeleteNotificationUseCase";
-import type { GetNotificationByIdUseCase } from "@/modules/notifications/application/usecases/GetNotificationByIdUseCase";
-import type { PaginateNotificationsUseCase } from "@/modules/notifications/application/usecases/PaginateNotificationsUseCase";
-import type { RestoreNotificationUseCase } from "@/modules/notifications/application/usecases/RestoreNotificationUseCase";
-import type { UpdateNotificationUseCase } from "@/modules/notifications/application/usecases/UpdateNotificationUseCase";
+import { type NextRequest, NextResponse } from "next/server";
+import type { UserRole } from "@/libs/enums";
+import type { NotificationService } from "@/modules/notifications/application/services/NotificationService";
 import type {
-    WebSocketWhatsAppBroadcastPayload,
-    WebSocketWhatsAppGatewayPort,
+    NotificationDomainError,
+    NotificationDomainErrorCode,
+    NotificationResult,
 } from "@/modules/notifications/domain/interfaces/NotificationInterfaces";
-import type { NotificationAuthorizationPolicy } from "@/modules/notifications/domain/policies/NotificationAuthorizationPolicy";
-import type { WhatsAppDeliveryLog } from "@/modules/notifications/domain/types/NotificationMetadata";
+import { canSendWorkflowBlast } from "@/modules/notifications/domain/policies/NotificationAuthorizationPolicy";
+import { resolveNotificationActor } from "@/modules/notifications/infrastructure/http/resolveNotificationActor";
 import {
     createNotificationSchema,
+    formatNotificationZodError,
+    notificationIdParamSchema,
+    paginateNotificationsQuerySchema,
+    sendWorkflowStatusBlastBodySchema,
     updateNotificationSchema,
 } from "@/modules/notifications/infrastructure/validators/notification.validator";
-import type { DomainUserRole } from "@/modules/users/domain/types/UserTypes";
 
 export interface NotificationActorContext {
-    readonly id: string;
-    readonly name: string;
-    readonly role: DomainUserRole;
+    readonly userId: string;
+    readonly role: UserRole;
 }
 
-export type NotificationSessionActorResolver = (
-    request: Request,
-) => Promise<NotificationActorContext | null>;
+const ERROR_STATUS_MAP: Record<NotificationDomainErrorCode, number> = {
+    VALIDATION_ERROR: 400,
+    FORBIDDEN: 403,
+    NOT_FOUND: 404,
+    GATEWAY_ERROR: 502,
+};
 
-export class WebSocketWhatsAppGateway implements WebSocketWhatsAppGatewayPort {
-    private readonly wsUrl: string;
-    private readonly secret?: string;
-    private readonly timeoutMs: number;
-
-    constructor(wsUrl: string, secret?: string, timeoutMs = 5000) {
-        this.wsUrl = wsUrl;
-        this.secret = secret;
-        this.timeoutMs = timeoutMs;
-    }
-
-    async emitWhatsAppNotificationViaWebSocket(
-        payload: WebSocketWhatsAppBroadcastPayload,
-    ): Promise<readonly WhatsAppDeliveryLog[]> {
-        const sentAt = new Date().toISOString();
-
-        return new Promise<readonly WhatsAppDeliveryLog[]>((resolve) => {
-            const socket = new WebSocket(this.wsUrl);
-            let settled = false;
-
-            const finish = (logs: readonly WhatsAppDeliveryLog[]) => {
-                if (settled) {
-                    return;
-                }
-                settled = true;
-                clearTimeout(timer);
-                resolve(logs);
-            };
-
-            const timer = setTimeout(() => {
-                try {
-                    socket.close();
-                } catch {
-                    // abaikan error saat menutup socket timeout
-                }
-                finish(
-                    payload.recipients.map((rec) => ({
-                        recipientId: rec.recipientId,
-                        recipientName: rec.name,
-                        recipientRole: rec.role,
-                        phone: rec.phone,
-                        delivered: false,
-                        errorMessage: "Timeout saat mengirim event ke WebSocket.",
-                        sentAt,
-                    })),
-                );
-            }, this.timeoutMs);
-
-            socket.addEventListener("open", () => {
-                socket.send(
-                    JSON.stringify({
-                        type: payload.event,
-                        secret: this.secret,
-                        data: payload,
-                    }),
-                );
-                finish(
-                    payload.recipients.map((rec) => ({
-                        recipientId: rec.recipientId,
-                        recipientName: rec.name,
-                        recipientRole: rec.role,
-                        phone: rec.phone,
-                        delivered: true,
-                        providerMessageId: `ws-${payload.notificationId}-${rec.recipientId}`,
-                        sentAt,
-                    })),
-                );
-                try {
-                    socket.close();
-                } catch {
-                    // abaikan error saat menutup socket
-                }
-            });
-
-            socket.addEventListener("error", () => {
-                finish(
-                    payload.recipients.map((rec) => ({
-                        recipientId: rec.recipientId,
-                        recipientName: rec.name,
-                        recipientRole: rec.role,
-                        phone: rec.phone,
-                        delivered: false,
-                        errorMessage: "Koneksi WebSocket gagal.",
-                        sentAt,
-                    })),
-                );
-            });
-        });
-    }
+function mapErrorResponse(error: NotificationDomainError): NextResponse {
+    const status = ERROR_STATUS_MAP[error.code] ?? 400;
+    return NextResponse.json(
+        {
+            success: false,
+            error: {
+                code: error.code,
+                message: error.message,
+            },
+        },
+        { status },
+    );
 }
 
-export interface NotificationControllerDeps {
-    readonly policy: NotificationAuthorizationPolicy;
-    readonly createUseCase: CreateNotificationUseCase;
-    readonly getByIdUseCase: GetNotificationByIdUseCase;
-    readonly paginateUseCase: PaginateNotificationsUseCase;
-    readonly updateUseCase: UpdateNotificationUseCase;
-    readonly deleteUseCase: DeleteNotificationUseCase;
-    readonly restoreUseCase: RestoreNotificationUseCase;
+function unexpectedErrorResponse(error: unknown): NextResponse {
+    return NextResponse.json(
+        {
+            success: false,
+            error: {
+                code: "INTERNAL_ERROR",
+                message: "Terjadi kesalahan internal pada layanan notifikasi.",
+            },
+        },
+        { status: 500 },
+    );
+}
+
+function mapResultResponse<T>(
+    result: NotificationResult<T>,
+    successStatus = 200,
+): NextResponse {
+    if (!result.ok) {
+        return mapErrorResponse(result.error);
+    }
+
+    return NextResponse.json(
+        {
+            success: true,
+            data: result.value,
+        },
+        { status: successStatus },
+    );
+}
+
+async function parseJsonBody(
+    request: NextRequest,
+): Promise<
+    { readonly ok: true; readonly data: unknown } | { readonly ok: false }
+> {
+    try {
+        const data: unknown = await request.json();
+        return { ok: true, data };
+    } catch {
+        return { ok: false };
+    }
 }
 
 export class NotificationController {
-    private readonly deps: NotificationControllerDeps;
-    private readonly resolveActor: NotificationSessionActorResolver;
+    constructor(private readonly service: NotificationService) { }
 
-    constructor(
-        deps: NotificationControllerDeps,
-        resolveActor: NotificationSessionActorResolver,
-    ) {
-        this.deps = deps;
-        this.resolveActor = resolveActor;
-    }
+    async handlePaginate(request: NextRequest): Promise<NextResponse> {
+        const auth = await resolveNotificationActor(request);
+        if (!auth.ok) return auth.response;
 
-    private async requireActor(request: Request): Promise<NotificationActorContext | Response> {
-        const actor = await this.resolveActor(request);
-        if (!actor) {
-            return resultToHttpResponse(err(new UnauthorizedError("Autentikasi diperlukan")));
+        const rawQuery = Object.fromEntries(request.nextUrl.searchParams.entries());
+        const parsedQuery = paginateNotificationsQuerySchema.safeParse(rawQuery);
+
+        if (!parsedQuery.success) {
+            return mapErrorResponse({
+                code: "VALIDATION_ERROR",
+                message: formatNotificationZodError(parsedQuery.error),
+            });
         }
-        return actor;
-    }
 
-    private async parseJsonBody(request: Request): Promise<Result<unknown, DomainError>> {
         try {
-            const body = await request.json();
-            return ok(body);
-        } catch {
-            return err(
-                new DomainError("INVALID_JSON", "Format JSON pada request body tidak valid.", 400),
-            );
+            const result = await this.service.paginate({
+                actorId: auth.actor.userId,
+                actorRole: auth.actor.role,
+                query: parsedQuery.data,
+            });
+
+            return mapResultResponse(result, 200);
+        } catch (error) {
+            return unexpectedErrorResponse(error);
         }
     }
 
-    public async list(request: Request): Promise<Response> {
-        const actorOrResponse = await this.requireActor(request);
-        if (actorOrResponse instanceof Response) {
-            return actorOrResponse;
+    async handleCreate(request: NextRequest): Promise<NextResponse> {
+        const auth = await resolveNotificationActor(request);
+        if (!auth.ok) return auth.response;
+
+        if (!canSendWorkflowBlast(auth.actor.role)) {
+            return mapErrorResponse({
+                code: "FORBIDDEN",
+                message: "Anda tidak memiliki izin untuk membuat notifikasi baru.",
+            });
         }
 
-        if (!this.deps.policy.canRead(actorOrResponse.role)) {
-            return resultToHttpResponse(
-                err(new DomainError("FORBIDDEN", "Akses ditolak.", 403)),
-            );
+        const parsedJson = await parseJsonBody(request);
+        if (!parsedJson.ok) {
+            return mapErrorResponse({
+                code: "VALIDATION_ERROR",
+                message: "Format body JSON tidak valid.",
+            });
         }
 
-        const url = new URL(request.url);
-        const searchParams = url.searchParams;
-        const page = searchParams.get("page") ? Number(searchParams.get("page")) : 1;
-        const pageSize = searchParams.get("pageSize") ? Number(searchParams.get("pageSize")) : 10;
-        const rawEventType = searchParams.get("eventType");
-        const rawStatus = searchParams.get("status");
-        const rawTargetRole = searchParams.get("targetRole");
+        const parsedBody = createNotificationSchema.safeParse(parsedJson.data);
+        if (!parsedBody.success) {
+            return mapErrorResponse({
+                code: "VALIDATION_ERROR",
+                message: formatNotificationZodError(parsedBody.error),
+            });
+        }
 
-        const eventType =
-            rawEventType === "NEW_REGISTRATION" ||
-                rawEventType === "SUBMISSION_CHANGED" ||
-                rawEventType === "APPROVAL_CHANGED"
-                ? rawEventType
-                : undefined;
-
-        const status =
-            rawStatus === "PENDING" ||
-                rawStatus === "SENT_VIA_WS" ||
-                rawStatus === "PARTIAL_FAILED" ||
-                rawStatus === "FAILED"
-                ? rawStatus
-                : undefined;
-
-        const targetRole =
-            rawTargetRole === "SUPER_ADMIN" || rawTargetRole === "ADMIN_LTMNU"
-                ? rawTargetRole
-                : undefined;
-
-        const data = await this.deps.paginateUseCase.execute({
-            page,
-            pageSize,
-            search: searchParams.get("search") ?? undefined,
-            eventType,
-            status,
-            targetRole,
-            mosqueId: searchParams.get("mosqueId") ?? undefined,
-            includeDeleted: searchParams.get("includeDeleted") === "true",
-        });
-
-        return resultToHttpResponse(ok(data));
+        try {
+            const result = await this.service.create(parsedBody.data);
+            return mapResultResponse(result, 201);
+        } catch (error) {
+            return unexpectedErrorResponse(error);
+        }
     }
 
-    public async detail(request: Request, id: string): Promise<Response> {
-        const actorOrResponse = await this.requireActor(request);
-        if (actorOrResponse instanceof Response) {
-            return actorOrResponse;
-        }
+    async handleMarkAllAsRead(request: NextRequest): Promise<NextResponse> {
+        const auth = await resolveNotificationActor(request);
+        if (!auth.ok) return auth.response;
 
-        if (!this.deps.policy.canRead(actorOrResponse.role)) {
-            return resultToHttpResponse(
-                err(new DomainError("FORBIDDEN", "Akses ditolak.", 403)),
-            );
+        try {
+            const result = await this.service.markAllAsRead(auth.actor.userId);
+            return mapResultResponse(result, 200);
+        } catch (error) {
+            return unexpectedErrorResponse(error);
         }
-
-        const item = await this.deps.getByIdUseCase.execute(id);
-        if (!item) {
-            return resultToHttpResponse(
-                err(new DomainError("NOT_FOUND", "Notifikasi tidak ditemukan.", 404)),
-            );
-        }
-
-        return resultToHttpResponse(ok(item));
     }
 
-    public async create(request: Request): Promise<Response> {
-        const actorOrResponse = await this.requireActor(request);
-        if (actorOrResponse instanceof Response) {
-            return actorOrResponse;
+    async handleGetById(id: string, request: NextRequest): Promise<NextResponse> {
+        const auth = await resolveNotificationActor(request);
+        if (!auth.ok) return auth.response;
+
+        const parsedId = notificationIdParamSchema.safeParse({ id });
+        if (!parsedId.success) {
+            return mapErrorResponse({
+                code: "VALIDATION_ERROR",
+                message: formatNotificationZodError(parsedId.error),
+            });
         }
 
-        if (!this.deps.policy.canManage(actorOrResponse.role)) {
-            return resultToHttpResponse(
-                err(new DomainError("FORBIDDEN", "Akses ditolak.", 403)),
-            );
-        }
+        try {
+            const result = await this.service.getById({
+                id: parsedId.data.id,
+                actorId: auth.actor.userId,
+                actorRole: auth.actor.role,
+            });
 
-        const bodyResult = await this.parseJsonBody(request);
-        if (!bodyResult.ok) {
-            return resultToHttpResponse(bodyResult);
+            return mapResultResponse(result, 200);
+        } catch (error) {
+            return unexpectedErrorResponse(error);
         }
-
-        const parsed = createNotificationSchema.safeParse(bodyResult.value);
-        if (!parsed.success) {
-            return resultToHttpResponse(err(handleZodError(parsed.error)));
-        }
-
-        const created = await this.deps.createUseCase.execute(parsed.data);
-        return resultToHttpResponse(ok(created), 201);
     }
 
-    public async update(request: Request, id: string): Promise<Response> {
-        const actorOrResponse = await this.requireActor(request);
-        if (actorOrResponse instanceof Response) {
-            return actorOrResponse;
+    async handleUpdate(id: string, request: NextRequest): Promise<NextResponse> {
+        const auth = await resolveNotificationActor(request);
+        if (!auth.ok) return auth.response;
+
+        const parsedId = notificationIdParamSchema.safeParse({ id });
+        if (!parsedId.success) {
+            return mapErrorResponse({
+                code: "VALIDATION_ERROR",
+                message: formatNotificationZodError(parsedId.error),
+            });
         }
 
-        if (!this.deps.policy.canManage(actorOrResponse.role)) {
-            return resultToHttpResponse(
-                err(new DomainError("FORBIDDEN", "Akses ditolak.", 403)),
-            );
+        const parsedJson = await parseJsonBody(request);
+        if (!parsedJson.ok) {
+            return mapErrorResponse({
+                code: "VALIDATION_ERROR",
+                message: "Format body JSON tidak valid.",
+            });
         }
 
-        const bodyResult = await this.parseJsonBody(request);
-        if (!bodyResult.ok) {
-            return resultToHttpResponse(bodyResult);
+        const parsedBody = updateNotificationSchema.safeParse(parsedJson.data);
+        if (!parsedBody.success) {
+            return mapErrorResponse({
+                code: "VALIDATION_ERROR",
+                message: formatNotificationZodError(parsedBody.error),
+            });
         }
 
-        const parsed = updateNotificationSchema.safeParse(bodyResult.value);
-        if (!parsed.success) {
-            return resultToHttpResponse(err(handleZodError(parsed.error)));
-        }
+        try {
+            const result = await this.service.update({
+                id: parsedId.data.id,
+                actorId: auth.actor.userId,
+                actorRole: auth.actor.role,
+                data: parsedBody.data,
+            });
 
-        const updated = await this.deps.updateUseCase.execute(id, parsed.data);
-        if (!updated) {
-            return resultToHttpResponse(
-                err(new DomainError("NOT_FOUND", "Notifikasi tidak ditemukan.", 404)),
-            );
+            return mapResultResponse(result, 200);
+        } catch (error) {
+            return unexpectedErrorResponse(error);
         }
-
-        return resultToHttpResponse(ok(updated));
     }
 
-    public async remove(request: Request, id: string): Promise<Response> {
-        const actorOrResponse = await this.requireActor(request);
-        if (actorOrResponse instanceof Response) {
-            return actorOrResponse;
+    async handleDelete(id: string, request: NextRequest): Promise<NextResponse> {
+        const auth = await resolveNotificationActor(request);
+        if (!auth.ok) return auth.response;
+
+        const parsedId = notificationIdParamSchema.safeParse({ id });
+        if (!parsedId.success) {
+            return mapErrorResponse({
+                code: "VALIDATION_ERROR",
+                message: formatNotificationZodError(parsedId.error),
+            });
         }
 
-        if (!this.deps.policy.canDeleteOrRestore(actorOrResponse.role)) {
-            return resultToHttpResponse(
-                err(
-                    new DomainError(
-                        "FORBIDDEN",
-                        "Hanya Super Admin yang dapat menghapus notifikasi.",
-                        403,
-                    ),
-                ),
-            );
-        }
+        try {
+            const result = await this.service.delete({
+                id: parsedId.data.id,
+                actorId: auth.actor.userId,
+                actorRole: auth.actor.role,
+            });
 
-        const deleted = await this.deps.deleteUseCase.execute(id);
-        if (!deleted) {
-            return resultToHttpResponse(
-                err(new DomainError("NOT_FOUND", "Notifikasi tidak ditemukan.", 404)),
-            );
+            return mapResultResponse(result, 200);
+        } catch (error) {
+            return unexpectedErrorResponse(error);
         }
-
-        return resultToHttpResponse(ok({ deleted: true }));
     }
 
-    public async restore(request: Request, id: string): Promise<Response> {
-        const actorOrResponse = await this.requireActor(request);
-        if (actorOrResponse instanceof Response) {
-            return actorOrResponse;
+    async handleRestore(id: string, request: NextRequest): Promise<NextResponse> {
+        const auth = await resolveNotificationActor(request);
+        if (!auth.ok) return auth.response;
+
+        const parsedId = notificationIdParamSchema.safeParse({ id });
+        if (!parsedId.success) {
+            return mapErrorResponse({
+                code: "VALIDATION_ERROR",
+                message: formatNotificationZodError(parsedId.error),
+            });
         }
 
-        if (!this.deps.policy.canDeleteOrRestore(actorOrResponse.role)) {
-            return resultToHttpResponse(
-                err(
-                    new DomainError(
-                        "FORBIDDEN",
-                        "Hanya Super Admin yang dapat memulihkan notifikasi.",
-                        403,
-                    ),
-                ),
-            );
+        try {
+            const result = await this.service.restore({
+                id: parsedId.data.id,
+                actorId: auth.actor.userId,
+                actorRole: auth.actor.role,
+            });
+
+            return mapResultResponse(result, 200);
+        } catch (error) {
+            return unexpectedErrorResponse(error);
+        }
+    }
+
+    async handleSendWorkflowBlast(request: NextRequest): Promise<NextResponse> {
+        const auth = await resolveNotificationActor(request);
+        if (!auth.ok) return auth.response;
+
+        const parsedJson = await parseJsonBody(request);
+        if (!parsedJson.ok) {
+            return mapErrorResponse({
+                code: "VALIDATION_ERROR",
+                message: "Format body JSON tidak valid.",
+            });
         }
 
-        const restored = await this.deps.restoreUseCase.execute(id);
-        if (!restored) {
-            return resultToHttpResponse(
-                err(new DomainError("NOT_FOUND", "Notifikasi tidak ditemukan.", 404)),
-            );
+        const parsedBody = sendWorkflowStatusBlastBodySchema.safeParse(
+            parsedJson.data,
+        );
+        if (!parsedBody.success) {
+            return mapErrorResponse({
+                code: "VALIDATION_ERROR",
+                message: formatNotificationZodError(parsedBody.error),
+            });
         }
 
-        return resultToHttpResponse(ok({ restored: true }));
+        try {
+            const result = await this.service.sendWorkflowStatusBlast({
+                ...parsedBody.data,
+                actorId: auth.actor.userId,
+                actorRole: auth.actor.role,
+            });
+
+            return mapResultResponse(result, 200);
+        } catch (error) {
+            return unexpectedErrorResponse(error);
+        }
     }
 }

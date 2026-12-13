@@ -1,41 +1,53 @@
-// src/modules/notifications/application/usecases/PaginateNotificationsUseCase.ts
-import { NotificationQueryBuilder } from "@/modules/notifications/domain/builders/NotificationQueryBuilder";
-import type { PaginateNotificationsQueryDTO } from "@/modules/notifications/domain/dto/NotificationRequestDTO";
+import type { UserRole } from "@prisma/client";
+import type { PaginateNotificationsRequestDTO } from "@/modules/notifications/domain/dto/NotificationRequestDTO";
 import type { PaginatedNotificationsResponseDTO } from "@/modules/notifications/domain/dto/NotificationResponseDTO";
-import type { NotificationRepositoryPort } from "@/modules/notifications/domain/interfaces/NotificationInterfaces";
-import type { NotificationMapper } from "@/modules/notifications/domain/mappers/NotificationMapper";
+import type {
+    NotificationRepositoryPort,
+    NotificationResult,
+} from "@/modules/notifications/domain/interfaces/NotificationInterfaces";
+import { toPaginatedNotificationsResponseDTO } from "@/modules/notifications/domain/mappers/NotificationMapper";
+
+export interface PaginateNotificationsInput {
+    readonly actorId: string;
+    readonly actorRole: UserRole;
+    readonly query: PaginateNotificationsRequestDTO;
+}
 
 export class PaginateNotificationsUseCase {
-    private readonly repo: NotificationRepositoryPort;
-    private readonly mapper: NotificationMapper;
+    constructor(private readonly repository: NotificationRepositoryPort) { }
 
-    constructor(repo: NotificationRepositoryPort, mapper: NotificationMapper) {
-        this.repo = repo;
-        this.mapper = mapper;
-    }
+    async execute(
+        input: PaginateNotificationsInput,
+    ): Promise<NotificationResult<PaginatedNotificationsResponseDTO>> {
+        const page = Math.max(1, Math.floor(input.query.page));
+        const limit = Math.min(100, Math.max(1, Math.floor(input.query.limit)));
 
-    async execute(query: PaginateNotificationsQueryDTO): Promise<PaginatedNotificationsResponseDTO> {
-        const normalizedQuery = new NotificationQueryBuilder()
-            .withPagination(query.page, query.pageSize)
-            .withFilter({
-                search: query.search,
-                eventType: query.eventType,
-                status: query.status,
-                targetRole: query.targetRole,
-                mosqueId: query.mosqueId,
-                includeDeleted: query.includeDeleted,
-            })
-            .build();
+        // Non-SUPER_ADMIN hanya dapat melihat notifikasi miliknya sendiri (pencegahan IDOR)
+        const scopedFilter =
+            input.actorRole === "SUPER_ADMIN"
+                ? input.query.filter
+                : {
+                    ...input.query.filter,
+                    userId: input.actorId,
+                    includeDeleted: false,
+                };
 
-        const paginated = await this.repo.paginate(normalizedQuery);
-        const totalPages = Math.max(1, Math.ceil(paginated.total / normalizedQuery.pageSize));
+        const result = await this.repository.paginate({
+            page,
+            limit,
+            filter: scopedFilter,
+            include: input.query.include,
+        });
 
         return {
-            items: paginated.items.map((entity) => this.mapper.toResponseDTO(entity)),
-            total: paginated.total,
-            page: normalizedQuery.page,
-            pageSize: normalizedQuery.pageSize,
-            totalPages,
+            ok: true,
+            value: toPaginatedNotificationsResponseDTO({
+                items: result.items,
+                total: result.total,
+                unreadCount: result.unreadCount,
+                page,
+                limit,
+            }),
         };
     }
 }

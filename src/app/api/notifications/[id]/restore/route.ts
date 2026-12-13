@@ -1,10 +1,22 @@
-// src/app/api/notifications/[id]/restore/route.ts
-import { createNotificationController } from "@/app/api/notifications/_factory";
+import type { NextRequest } from "next/server";
+import { createNotificationController } from "../../_factory";
+
+interface RestoreNotificationRouteContext {
+    readonly params: Promise<{ readonly id: string }>;
+}
 
 export async function POST(
-    request: Request,
-    context: { params: Promise<{ id: string }> },
-): Promise<Response> {
+    request: NextRequest,
+    context: RestoreNotificationRouteContext,
+) {
     const { id } = await context.params;
-    return createNotificationController().restore(request, id);
+    return createNotificationController().handleRestore(id, request);
+}
+
+export async function PATCH(
+    request: NextRequest,
+    context: RestoreNotificationRouteContext,
+) {
+    const { id } = await context.params;
+    return createNotificationController().handleRestore(id, request);
 }

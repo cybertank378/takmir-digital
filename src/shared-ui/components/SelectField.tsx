@@ -96,7 +96,7 @@ const SelectField = forwardRef<HTMLSelectElement, Props>(
               success && !finalError && "border-green-500 focus:ring-2 focus:ring-green-200",
               !finalError &&
                 !success &&
-                "border-gray-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200",
+                "border-gray-300 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20",
               disabled && "cursor-not-allowed bg-gray-100 text-gray-400",
               className,
             )}

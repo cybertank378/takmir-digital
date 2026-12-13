@@ -1,204 +1,130 @@
+import { CreateNotificationUseCase } from "@/modules/notifications/application/usecases/CreateNotificationUseCase";
 import {
-    type NotificationEntity,
-    type NotificationEventType,
-    type NotificationTargetRole,
-} from "@/modules/notifications/domain/entities/NotificationEntity";
+    type DeleteNotificationInput,
+    DeleteNotificationUseCase,
+} from "@/modules/notifications/application/usecases/DeleteNotificationUseCase";
+import {
+    type GetNotificationByIdInput,
+    GetNotificationByIdUseCase,
+} from "@/modules/notifications/application/usecases/GetNotificationByIdUseCase";
+import {
+    type PaginateNotificationsInput,
+    PaginateNotificationsUseCase,
+} from "@/modules/notifications/application/usecases/PaginateNotificationsUseCase";
+import {
+    type RestoreNotificationInput,
+    RestoreNotificationUseCase,
+} from "@/modules/notifications/application/usecases/RestoreNotificationUseCase";
+import {
+    type SendWorkflowStatusBlastOptions,
+    SendWorkflowStatusBlastUseCase,
+} from "@/modules/notifications/application/usecases/SendWorkflowStatusBlastUseCase";
+import {
+    type UpdateNotificationInput,
+    UpdateNotificationUseCase,
+} from "@/modules/notifications/application/usecases/UpdateNotificationUseCase";
 import type {
-    AdminRecipientProviderPort,
-    WebSocketWhatsAppGatewayPort,
+    CreateNotificationRequestDTO,
+    SendWorkflowStatusBlastRequestDTO,
+} from "@/modules/notifications/domain/dto/NotificationRequestDTO";
+import type {
+    NotificationResponseDTO,
+    PaginatedNotificationsResponseDTO,
+    WorkflowStatusBlastResponseDTO,
+} from "@/modules/notifications/domain/dto/NotificationResponseDTO";
+import type {
+    NotificationRepositoryPort,
+    NotificationResult,
+    WhatsAppGatewayPort,
 } from "@/modules/notifications/domain/interfaces/NotificationInterfaces";
-import type {
-    NotificationActorMeta,
-    NotificationMetadata,
-    NotificationTargetMeta,
-    WhatsAppDeliveryLog,
-} from "@/modules/notifications/domain/types/NotificationMetadata";
-
-const EVENT_HEADINGS: Record<NotificationEventType, string> = {
-    NEW_REGISTRATION: "PENDAFTARAN BARU",
-    SUBMISSION_CHANGED: "PERUBAHAN PENGAJUAN",
-    APPROVAL_CHANGED: "PERUBAHAN PERSETUJUAN",
-};
-
-function normalizeIndonesianWhatsAppNumber(raw: string | null | undefined): string | null {
-    if (!raw) {
-        return null;
-    }
-
-    const digits = raw.replace(/\D/g, "");
-    if (!digits) {
-        return null;
-    }
-
-    if (digits.startsWith("62")) {
-        return digits.length >= 10 && digits.length <= 16 ? digits : null;
-    }
-
-    if (digits.startsWith("0")) {
-        const normalized = `62${digits.slice(1)}`;
-        return normalized.length >= 10 && normalized.length <= 16 ? normalized : null;
-    }
-
-    if (digits.startsWith("8")) {
-        const normalized = `62${digits}`;
-        return normalized.length >= 10 && normalized.length <= 16 ? normalized : null;
-    }
-
-    return null;
-}
-
-export interface DispatchNotificationParams {
-    readonly notificationId: string;
-    readonly code: string;
-    readonly eventType: NotificationEventType;
-    readonly title: string;
-    readonly message: string;
-    readonly actor: NotificationActorMeta;
-    readonly target: NotificationTargetMeta;
-    readonly targetRoles?: readonly NotificationTargetRole[];
-}
 
 export class NotificationService {
-    private readonly recipientProvider: AdminRecipientProviderPort;
-    private readonly wsGateway: WebSocketWhatsAppGatewayPort;
+    private readonly createUseCase: CreateNotificationUseCase;
+    private readonly getByIdUseCase: GetNotificationByIdUseCase;
+    private readonly paginateUseCase: PaginateNotificationsUseCase;
+    private readonly updateUseCase: UpdateNotificationUseCase;
+    private readonly deleteUseCase: DeleteNotificationUseCase;
+    private readonly restoreUseCase: RestoreNotificationUseCase;
+    private readonly sendBlastUseCase: SendWorkflowStatusBlastUseCase;
 
     constructor(
-        recipientProvider: AdminRecipientProviderPort,
-        wsGateway: WebSocketWhatsAppGatewayPort,
+        private readonly repository: NotificationRepositoryPort,
+        whatsAppGateway: WhatsAppGatewayPort,
+        blastOptions?: SendWorkflowStatusBlastOptions,
     ) {
-        this.recipientProvider = recipientProvider;
-        this.wsGateway = wsGateway;
+        this.createUseCase = new CreateNotificationUseCase(repository);
+        this.getByIdUseCase = new GetNotificationByIdUseCase(repository);
+        this.paginateUseCase = new PaginateNotificationsUseCase(repository);
+        this.updateUseCase = new UpdateNotificationUseCase(repository);
+        this.deleteUseCase = new DeleteNotificationUseCase(repository);
+        this.restoreUseCase = new RestoreNotificationUseCase(repository);
+        this.sendBlastUseCase = new SendWorkflowStatusBlastUseCase(
+            repository,
+            whatsAppGateway,
+            blastOptions,
+        );
     }
 
-    formatWhatsAppMessage(
-        params: DispatchNotificationParams,
-        recipientName: string,
-        recipientRole: NotificationTargetRole,
-        timestampIso: string,
-    ): string {
-        const heading = EVENT_HEADINGS[params.eventType];
-        const roleLabel = recipientRole === "SUPER_ADMIN" ? "Super Admin" : "Admin LTMNU";
-        const statusLine = params.target.currentStatus
-            ? `• *Status:* ${params.target.previousStatus ? `${params.target.previousStatus} -> ` : ""}${params.target.currentStatus}`
-            : null;
-
-        const lines: string[] = [
-            "*TakmirDigital • LTMNU Kota Tangerang*",
-            `*[${heading}]*`,
-            "",
-            `Yth. *${recipientName}* (${roleLabel}),`,
-            params.message,
-            "",
-            `• *Peristiwa:* ${params.title}`,
-            `• *Entitas:* ${params.target.name}${params.target.code ? ` (${params.target.code})` : ""}`,
-            ...(statusLine ? [statusLine] : []),
-            `• *Pelaku:* ${params.actor.name}`,
-            `• *Waktu:* ${timestampIso}`,
-        ];
-
-        return lines.join("\n");
+    async create(
+        request: CreateNotificationRequestDTO,
+    ): Promise<NotificationResult<NotificationResponseDTO>> {
+        return this.createUseCase.execute(request);
     }
 
-    async sendViaWebSocketToAdmins(params: DispatchNotificationParams): Promise<{
-        readonly status: NotificationEntity["status"];
-        readonly metadata: NotificationMetadata;
-    }> {
-        const nowIso = new Date().toISOString();
-        const allowedRoles: readonly NotificationTargetRole[] =
-            params.targetRoles && params.targetRoles.length > 0
-                ? Array.from(
-                    new Set(
-                        params.targetRoles.filter(
-                            (r): r is NotificationTargetRole => r === "SUPER_ADMIN" || r === "ADMIN_LTMNU",
-                        ),
-                    ),
-                )
-                : ["SUPER_ADMIN", "ADMIN_LTMNU"];
+    async getById(
+        input: GetNotificationByIdInput,
+    ): Promise<NotificationResult<NotificationResponseDTO>> {
+        return this.getByIdUseCase.execute(input);
+    }
 
-        const recipients = await this.recipientProvider.listSuperAdminsAndLtmnuAdmins();
-        const activeAdmins = recipients.filter(
-            (admin) => admin.isActive && allowedRoles.includes(admin.role),
-        );
+    async paginate(
+        input: PaginateNotificationsInput,
+    ): Promise<NotificationResult<PaginatedNotificationsResponseDTO>> {
+        return this.paginateUseCase.execute(input);
+    }
 
-        const validRecipients: {
-            readonly recipientId: string;
-            readonly name: string;
-            readonly role: NotificationTargetRole;
-            readonly phone: string;
-        }[] = [];
-        const invalidPhoneLogs: WhatsAppDeliveryLog[] = [];
+    async update(
+        input: UpdateNotificationInput,
+    ): Promise<NotificationResult<NotificationResponseDTO>> {
+        return this.updateUseCase.execute(input);
+    }
 
-        for (const admin of activeAdmins) {
-            const normalizedPhone = normalizeIndonesianWhatsAppNumber(admin.whatsappPhone);
-            if (!normalizedPhone) {
-                invalidPhoneLogs.push({
-                    recipientId: admin.id,
-                    recipientName: admin.name,
-                    recipientRole: admin.role,
-                    phone: admin.whatsappPhone ?? "",
-                    delivered: false,
-                    errorMessage: "Nomor WhatsApp tidak valid atau kosong.",
-                    sentAt: nowIso,
-                });
-                continue;
-            }
-
-            validRecipients.push({
-                recipientId: admin.id,
-                name: admin.name,
-                role: admin.role,
-                phone: normalizedPhone,
-            });
+    async markAllAsRead(
+        actorId: string,
+    ): Promise<NotificationResult<{ readonly updatedCount: number }>> {
+        const trimmedUserId = actorId.trim();
+        if (!trimmedUserId) {
+            return {
+                ok: false,
+                error: {
+                    code: "VALIDATION_ERROR",
+                    message: "ID pengguna wajib diisi untuk menandai semua notifikasi.",
+                },
+            };
         }
 
-        const formattedText = this.formatWhatsAppMessage(
-            params,
-            "Super Admin & Admin LTMNU",
-            "ADMIN_LTMNU",
-            nowIso,
-        );
-
-        const baseMetadata: NotificationMetadata = {
-            actor: params.actor,
-            target: params.target,
-            deliveries: [],
-            wsEventName: "notification:whatsapp:dispatch",
-            wsPublishedAt: nowIso,
-        };
-
-        const wsGatewayLogs =
-            validRecipients.length > 0
-                ? await this.wsGateway.emitWhatsAppNotificationViaWebSocket({
-                    event: "notification:whatsapp:dispatch",
-                    notificationId: params.notificationId,
-                    code: params.code,
-                    eventType: params.eventType,
-                    targetRoles: allowedRoles,
-                    title: params.title,
-                    message: params.message,
-                    formattedWhatsAppText: formattedText,
-                    recipients: validRecipients,
-                    metadata: baseMetadata,
-                    timestamp: nowIso,
-                })
-                : [];
-
-        const allDeliveries: WhatsAppDeliveryLog[] = [...wsGatewayLogs, ...invalidPhoneLogs];
-        const deliveredCount = allDeliveries.filter((entry) => entry.delivered).length;
-
-        let status: NotificationEntity["status"] = "SENT_VIA_WS";
-        if (allDeliveries.length === 0 || deliveredCount === 0) {
-            status = "FAILED";
-        } else if (deliveredCount < allDeliveries.length) {
-            status = "PARTIAL_FAILED";
-        }
-
+        const updatedCount = await this.repository.markAllAsRead(trimmedUserId);
         return {
-            status,
-            metadata: {
-                ...baseMetadata,
-                deliveries: allDeliveries,
-            },
+            ok: true,
+            value: { updatedCount },
         };
+    }
+
+    async delete(
+        input: DeleteNotificationInput,
+    ): Promise<NotificationResult<{ readonly id: string; readonly deleted: true }>> {
+        return this.deleteUseCase.execute(input);
+    }
+
+    async restore(
+        input: RestoreNotificationInput,
+    ): Promise<NotificationResult<NotificationResponseDTO>> {
+        return this.restoreUseCase.execute(input);
+    }
+
+    async sendWorkflowStatusBlast(
+        request: SendWorkflowStatusBlastRequestDTO,
+    ): Promise<NotificationResult<WorkflowStatusBlastResponseDTO>> {
+        return this.sendBlastUseCase.execute(request);
     }
 }

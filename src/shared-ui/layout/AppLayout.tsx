@@ -7,6 +7,8 @@ import type { DomainUserRole } from "@/modules/users/domain/types/UserTypes";
 import AppSidebar, { type SidebarUserSummary } from "@/shared-ui/layout/AppSidebar";
 import AppTopbar from "@/shared-ui/layout/AppTopbar";
 
+const SESSION_CHECK_INTERVAL_MS = 30_000;
+
 interface AppLayoutProps {
   readonly children: ReactNode;
   readonly role?: DomainUserRole;
@@ -30,6 +32,53 @@ export default function AppLayout({
       mainRef.current.scrollTop = 0;
     }
   }, [pathname]);
+
+  useEffect(() => {
+    let active = true;
+    let checking = false;
+
+    const verifyActiveSession = async () => {
+      if (!active || checking || document.visibilityState === "hidden") return;
+      checking = true;
+      try {
+        const res = await fetch("/api/auth/me", {
+          method: "GET",
+          cache: "no-store",
+          credentials: "same-origin",
+        });
+        if (active && res.status === 401) {
+          window.location.replace("/login?reason=session_expired");
+        }
+      } catch {
+        // Ignore transient network errors; next check or request will retry.
+      } finally {
+        checking = false;
+      }
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        void verifyActiveSession();
+      }
+    };
+
+    const handleFocus = () => {
+      void verifyActiveSession();
+    };
+
+    window.addEventListener("focus", handleFocus);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    const intervalId = window.setInterval(() => {
+      void verifyActiveSession();
+    }, SESSION_CHECK_INTERVAL_MS);
+
+    return () => {
+      active = false;
+      window.removeEventListener("focus", handleFocus);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      window.clearInterval(intervalId);
+    };
+  }, []);
 
   const handleOpenMobileSidebar = () => {
     setMobileOpen(true);
