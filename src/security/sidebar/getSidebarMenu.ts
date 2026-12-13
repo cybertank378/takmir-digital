@@ -10,6 +10,7 @@ import {
   Home,
   LayoutDashboard,
   ShieldCheck,
+  Signpost,
   UserCog,
 } from "lucide-react";
 import { PengurusIcon, MasjidIcon, FasilitasIcon } from "@/shared-ui/components/Icons";
@@ -74,6 +75,13 @@ export function getSidebarMenu(role: UserRole, hasMosque: boolean): SidebarGroup
             activeMatchPrefixes: ["/dashboard/publication-request"],
           },
           {
+            label: "Pengajuan Papanisasi",
+            path: "/dashboard/papanisasi",
+            icon: Signpost,
+            permission: "mosque:papanisasi:read",
+            activeMatchPrefixes: ["/dashboard/papanisasi"],
+          },
+          {
             label: "Laporan dan Statistik",
             path: "/dashboard/reports",
             icon: BarChart3,
@@ -126,6 +134,13 @@ export function getSidebarMenu(role: UserRole, hasMosque: boolean): SidebarGroup
             icon: Flag,
             permission: "mosque:publication:manage",
             activeMatchPrefixes: ["/dashboard/publications"],
+          },
+          {
+            label: "Pengajuan Papanisasi",
+            path: "/dashboard/papanisasi",
+            icon: Signpost,
+            permission: "mosque:papanisasi:read",
+            activeMatchPrefixes: ["/dashboard/papanisasi"],
           },
         ],
       },

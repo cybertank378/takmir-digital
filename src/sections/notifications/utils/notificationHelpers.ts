@@ -47,6 +47,11 @@ export function resolveNotificationTargetHref(
     notification: NotificationResponseDTO,
     role: DomainUserRole,
 ): string {
+    const explicitActionUrl = notification.metadata?.actionUrl?.trim();
+    if (explicitActionUrl?.startsWith("/dashboard")) {
+        return explicitActionUrl;
+    }
+
     if (role === UserRole.PENGURUS_MASJID) {
         if (notification.category === NotificationCategory.BRANDING) {
             return "/dashboard/facilities";

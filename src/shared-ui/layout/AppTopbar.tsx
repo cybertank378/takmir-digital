@@ -149,6 +149,14 @@ function resolvePageHeader(pathname: string): PageHeaderMeta {
     };
   }
 
+  if (pathname.startsWith("/dashboard/papanisasi")) {
+    return {
+      title: "Pengajuan & Persetujuan Papanisasi",
+      subtitle:
+        "Pengajuan dan verifikasi foto posisi penempatan plang masjid LTMNU Kota Tangerang",
+    };
+  }
+
   if (pathname === "/dashboard/users") {
     return {
       title: "Manajemen Akun Pengguna",

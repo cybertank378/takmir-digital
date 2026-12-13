@@ -13,6 +13,9 @@ export type Permission =
   | "mosque:approve:final"
   | "mosque:publication:request"
   | "mosque:publication:manage"
+  | "mosque:papanisasi:read"
+  | "mosque:papanisasi:create"
+  | "mosque:papanisasi:approve"
   | "user:manage"
   | "help:view";
 
@@ -33,6 +36,8 @@ export const roleConfig: Readonly<Record<UserRole, RoleMetadata>> = {
       "mosque:review",
       "mosque:approve:final",
       "mosque:publication:manage",
+      "mosque:papanisasi:read",
+      "mosque:papanisasi:approve",
       "user:manage",
       "help:view",
     ],
@@ -46,6 +51,8 @@ export const roleConfig: Readonly<Record<UserRole, RoleMetadata>> = {
       "mosque:list:admin",
       "mosque:review",
       "mosque:publication:request",
+      "mosque:papanisasi:read",
+      "mosque:papanisasi:create",
       "help:view",
     ],
   },
@@ -71,6 +78,7 @@ export const ROUTE_PERMISSION_RULES: readonly {
     { prefix: "/dashboard/approvals", permission: "mosque:approve:final" },
     { prefix: "/dashboard/publication-request", permission: "mosque:publication:request" },
     { prefix: "/dashboard/publications", permission: "mosque:publication:manage" },
+    { prefix: "/dashboard/papanisasi", permission: "mosque:papanisasi:read" },
     { prefix: "/dashboard/users", permission: "user:manage" },
     { prefix: "/dashboard/verifications", permission: "registration:verify" },
     { prefix: "/dashboard/mosques", permission: "mosque:list:admin" },

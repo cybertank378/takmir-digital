@@ -4,6 +4,7 @@ import type {
     NotificationCategory,
     NotificationChannel,
     NotificationDeliveryStatus,
+    PapanisasiStatus,
     PublicationStatus,
     UserRole,
     VerificationStatus,
@@ -49,8 +50,10 @@ export interface SendWorkflowStatusBlastRequestDTO {
     readonly ltmnuCode?: string;
     readonly verificationStatus?: VerificationStatus;
     readonly publicationStatus?: PublicationStatus;
+    readonly papanisasiStatus?: PapanisasiStatus;
     readonly accountStatus?: AccountStatus;
     readonly brandingStatus?: BrandingRequestStatus;
+    readonly actionUrl?: string;
     readonly targetRoles?: readonly UserRole[];
     readonly targetUserIds?: readonly string[];
     readonly notes?: string;

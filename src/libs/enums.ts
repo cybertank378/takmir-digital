@@ -9,6 +9,7 @@ export {
   NotificationChannel,
   NotificationDeliveryStatus,
   NuOrgType,
+  PapanisasiStatus,
   PublicationStatus,
   UserRole,
   VerificationStatus,

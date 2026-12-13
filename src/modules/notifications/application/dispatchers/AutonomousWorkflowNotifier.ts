@@ -1,8 +1,9 @@
 import {
     type AccountStatus,
     type BrandingRequestStatus,
-    NotificationCategory,
+    type NotificationCategory,
     NotificationChannel,
+    type PapanisasiStatus,
     type PublicationStatus,
     UserRole,
     type VerificationStatus,
@@ -22,8 +23,10 @@ export interface WorkflowTransitionPayload {
     readonly ltmnuCode?: string;
     readonly verificationStatus?: VerificationStatus;
     readonly publicationStatus?: PublicationStatus;
+    readonly papanisasiStatus?: PapanisasiStatus;
     readonly accountStatus?: AccountStatus;
     readonly brandingStatus?: BrandingRequestStatus;
+    readonly actionUrl?: string;
     readonly targetRoles?: readonly UserRole[];
     readonly targetUserIds?: readonly string[];
     readonly notes?: string;
@@ -79,8 +82,10 @@ export class AutonomousWorkflowNotifier implements WorkflowNotificationPort {
                 ltmnuCode: payload.ltmnuCode,
                 verificationStatus: payload.verificationStatus,
                 publicationStatus: payload.publicationStatus,
+                papanisasiStatus: payload.papanisasiStatus,
                 accountStatus: payload.accountStatus,
                 brandingStatus: payload.brandingStatus,
+                actionUrl: payload.actionUrl,
                 targetRoles: resolvedTargetRoles,
                 targetUserIds: payload.targetUserIds,
                 notes: payload.notes,

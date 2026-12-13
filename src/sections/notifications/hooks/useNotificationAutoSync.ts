@@ -8,6 +8,7 @@ const WORKFLOW_MUTATION_PREFIXES = [
     "/api/verifications",
     "/api/approvals",
     "/api/publications",
+    "/api/papanisasi",
     "/api/users",
     "/api/facilities",
     "/api/branding",
