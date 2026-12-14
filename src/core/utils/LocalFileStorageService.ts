@@ -9,7 +9,7 @@ export class LocalFileStorageService implements FileStorageInterface {
   private readonly rootDir: string;
 
   constructor(rootDir = process.env.STORAGE_ROOT ?? "storage/uploads") {
-    this.rootDir = path.resolve(rootDir);
+    this.rootDir = path.resolve(/*turbopackIgnore: true*/ rootDir);
   }
 
   private resolveSafePath(storageKey: string): string {
@@ -17,7 +17,7 @@ export class LocalFileStorageService implements FileStorageInterface {
       throw new Error("Invalid storageKey: path traversal detected");
     }
 
-    const resolved = path.resolve(this.rootDir, storageKey);
+    const resolved = path.resolve(/*turbopackIgnore: true*/ this.rootDir, storageKey);
     const rootWithSep = this.rootDir.endsWith(path.sep)
       ? this.rootDir
       : `${this.rootDir}${path.sep}`;

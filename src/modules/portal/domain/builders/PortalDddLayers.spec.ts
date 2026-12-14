@@ -63,14 +63,29 @@ describe("Portal DDD Layers (QueryBuilder, Mapper, AuthorizationPolicy, Service)
     const getDash = { execute: vi.fn().mockResolvedValue({ ok: true }) };
     const getDir = { execute: vi.fn().mockResolvedValue({ ok: true }) };
     const exportCsv = { execute: vi.fn().mockResolvedValue({ ok: true }) };
-    const service = new PortalService(getDash as never, getDir as never, exportCsv as never);
+    const getProfile = { execute: vi.fn().mockResolvedValue({ ok: true }) };
+    const getDoc = { execute: vi.fn().mockResolvedValue({ ok: true }) };
+    const service = new PortalService(
+      getDash as never,
+      getDir as never,
+      exportCsv as never,
+      getProfile as never,
+      getDoc as never,
+    );
 
     await service.getDashboard();
     await service.getDirectory();
     await service.exportDirectoryCsv();
+    await service.getMosqueProfile({ ltmnuCode: "LTMNU-1", baseUrl: "https://takmirdigital.id" });
+    await service.getPublicDocument({ documentId: "doc-1" });
 
     expect(getDash.execute).toHaveBeenCalledOnce();
     expect(getDir.execute).toHaveBeenCalledWith({});
     expect(exportCsv.execute).toHaveBeenCalledWith({});
+    expect(getProfile.execute).toHaveBeenCalledWith({
+      ltmnuCode: "LTMNU-1",
+      baseUrl: "https://takmirdigital.id",
+    });
+    expect(getDoc.execute).toHaveBeenCalledWith({ documentId: "doc-1" });
   });
 });
