@@ -210,6 +210,15 @@ async function restoreDatabase() {
             return false;
         };
 
+        if (
+            (existingTables.has("papanisasi_photos") && !prisma.papanisasiPhoto) ||
+            (existingTables.has("papanisasi_requests") && !prisma.papanisasiRequest)
+        ) {
+            throw new Error(
+                "Prisma Client di node_modules belum sinkron dengan schema terbaru (model Papanisasi belum ter-generate). Jalankan `npx prisma generate` terlebih dahulu, lalu ulangi `npm run db:restore`.",
+            );
+        }
+
         await prisma.$transaction(
             async (tx) => {
                 if (isClean) {
