@@ -5,6 +5,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { VerificationStatus } from "@/libs/enums";
+import { buildPublicMosqueProfileUrl } from "@/libs/resolveAppOrigin";
 import type { MosqueProfileDTO } from "@/modules/mosques/domain/types/MosqueTypes";
 import { downloadQrCardPdf } from "@/modules/mosques/presentation/utils/qrCardPdfGenerator";
 import { generateStyledQrDataUrl } from "@/modules/mosques/presentation/utils/styledQrGenerator";
@@ -25,11 +26,7 @@ export function MosqueQrCardView({ mosque, backHref }: MosqueQrCardViewProps) {
 
   useEffect(() => {
     let active = true;
-    const rawOrigin =
-      process.env.NEXT_PUBLIC_APP_URL ||
-      (typeof window !== "undefined" ? window.location.origin : "https://takmir.ltmnu.or.id");
-    const origin = rawOrigin.replace(/\/+$/, "");
-    const verifyUrl = `${origin}/profil/${encodeURIComponent(mosque.ltmnuCode)}`;
+    const verifyUrl = buildPublicMosqueProfileUrl(mosque.ltmnuCode);
 
     generateStyledQrDataUrl({
       data: verifyUrl,
