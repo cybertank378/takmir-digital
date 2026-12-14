@@ -19,8 +19,9 @@ next-env.d.ts
 .env.local
 .env.*.local
 
-# Seeder logs
+# Seeder & PM2 logs
 prisma/seed/logs/*.log
+/logs/
 
 # Local uploads
 storage/uploads/
