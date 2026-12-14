@@ -1,69 +1,106 @@
-import type React from "react";
-import { useRef, useState } from "react";
-import Button from "@/shared-ui/components/Button";
+"use client";
 
-interface SingleUploadProps {
-  hasImage?: boolean; // 🔥 tambahkan ini
-  accept?: string;
-  label?: string;
-  disabled?: boolean;
-  onUpload: (file: File, onProgress: (percent: number) => void) => Promise<void>;
+import { Upload } from "lucide-react";
+import { type ChangeEvent, type ReactNode, useId, useRef, useState } from "react";
+import { Button } from "@/shared-ui/components/Button";
+
+export interface UploadButtonProps {
+  readonly accept?: string;
+  readonly multiple?: boolean;
+  readonly disabled?: boolean;
+  readonly loading?: boolean;
+  readonly hasImage?: boolean;
+  readonly label?: string;
+  readonly className?: string;
+  readonly children?: ReactNode;
+  readonly onSelectFile?: (file: File) => void;
+  readonly onSelectFiles?: (files: readonly File[]) => void;
+  readonly onChange?: (event: ChangeEvent<HTMLInputElement>) => void;
+  readonly onUpload?: (
+    file: File,
+    onProgress: (percent: number) => void,
+  ) => Promise<void> | void;
 }
 
 export function UploadButton({
-  onUpload,
-  hasImage = false,
-  accept = "image/*",
-  label: customLabel,
+  accept,
+  multiple = false,
   disabled = false,
-}: SingleUploadProps) {
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  loading = false,
+  hasImage = false,
+  label = "Unggah Berkas",
+  className,
+  children,
+  onSelectFile,
+  onSelectFiles,
+  onChange,
+  onUpload,
+}: UploadButtonProps) {
+  const inputId = useId();
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const [isUploading, setIsUploading] = useState(false);
+  const [progress, setProgress] = useState<number | null>(null);
 
-  const [uploading, setUploading] = useState(false);
-  const [progress, setProgress] = useState(0);
+  const busy = disabled || loading || isUploading;
 
-  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    try {
-      setUploading(true);
-      setProgress(0);
-
-      await onUpload(file, setProgress);
-    } finally {
-      setUploading(false);
-      e.target.value = "";
-      setTimeout(() => setProgress(0), 800);
-    }
+  const handleClick = () => {
+    if (busy) return;
+    inputRef.current?.click();
   };
 
-  const buttonLabel = uploading
-    ? `Uploading ${progress}%`
-    : (customLabel ?? (hasImage ? "Ubah Foto" : "Ambil Foto"));
+  const handleFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
+    const fileList = event.target.files;
+    if (fileList && fileList.length > 0) {
+      const files = Array.from(fileList);
+      onSelectFiles?.(files);
+      const firstFile = files[0];
+      if (firstFile) {
+        onSelectFile?.(firstFile);
+        if (onUpload) {
+          setIsUploading(true);
+          setProgress(0);
+          try {
+            await onUpload(firstFile, (percent) => {
+              setProgress(Math.max(0, Math.min(100, percent)));
+            });
+          } finally {
+            setIsUploading(false);
+            setProgress(null);
+          }
+        }
+      }
+    }
+    onChange?.(event);
+    event.target.value = "";
+  };
+
+  const buttonText =
+    isUploading && progress !== null
+      ? `Mengunggah (${progress}%)...`
+      : children ?? label;
 
   return (
-    <div className="space-y-3 w-full max-w-sm">
-      <input ref={fileInputRef} type="file" hidden accept={accept} onChange={handleFileChange} />
-
+    <div className={className}>
+      <input
+        ref={inputRef}
+        id={inputId}
+        type="file"
+        accept={accept}
+        multiple={multiple}
+        disabled={busy}
+        onChange={(e) => void handleFileChange(e)}
+        className="sr-only"
+      />
       <Button
-        variant="outline"
-        fullWidth
-        loading={uploading}
+        type="button"
+        variant={hasImage ? "filled" : "primary"}
         disabled={disabled}
-        onClick={() => fileInputRef.current?.click()}
+        loading={loading || isUploading}
+        onClick={handleClick}
+        leftIcon={<Upload className="h-4 w-4" strokeWidth={1.75} />}
       >
-        {buttonLabel}
+        {buttonText}
       </Button>
-
-      {uploading && (
-        <div className="w-full bg-gray-200 rounded-full h-2 overflow-hidden">
-          <div
-            className="h-full bg-indigo-500 transition-all duration-300"
-            style={{ width: `${progress}%` }}
-          />
-        </div>
-      )}
     </div>
   );
 }

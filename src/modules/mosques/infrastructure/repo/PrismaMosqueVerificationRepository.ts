@@ -22,6 +22,8 @@ export class PrismaMosqueVerificationRepository implements MosqueVerificationRep
 
   async findMosqueStatuses(mosqueId: string): Promise<{
     readonly id: string;
+    readonly name: string;
+    readonly ltmnuCode: string;
     readonly verificationStatus: DomainVerificationStatus;
     readonly publicationStatus: DomainPublicationStatus;
   } | null> {
@@ -29,6 +31,8 @@ export class PrismaMosqueVerificationRepository implements MosqueVerificationRep
       where: { id: mosqueId },
       select: {
         id: true,
+        name: true,
+        ltmnuCode: true,
         verificationStatus: true,
         publicationStatus: true,
       },
@@ -404,10 +408,21 @@ export class PrismaMosqueVerificationRepository implements MosqueVerificationRep
     readonly decision: "AKTIF" | "DITOLAK";
     readonly notes: string;
     readonly audit: AtomicAuditInput;
-  }): Promise<{ readonly id: string; readonly status: string } | null> {
+  }): Promise<{
+    readonly id: string;
+    readonly status: string;
+    readonly mosqueId: string | null;
+    readonly mosqueName?: string;
+    readonly ltmnuCode?: string;
+  } | null> {
     const existing = await this.db.user.findUnique({
       where: { id: input.userId },
-      select: { id: true, mosqueId: true, status: true },
+      select: {
+        id: true,
+        mosqueId: true,
+        status: true,
+        mosque: { select: { name: true, ltmnuCode: true } },
+      },
     });
     if (!existing) return null;
 
@@ -443,6 +458,11 @@ export class PrismaMosqueVerificationRepository implements MosqueVerificationRep
       return user;
     });
 
-    return updated;
+    return {
+      ...updated,
+      mosqueId: existing.mosqueId,
+      mosqueName: existing.mosque?.name,
+      ltmnuCode: existing.mosque?.ltmnuCode,
+    };
   }
 }

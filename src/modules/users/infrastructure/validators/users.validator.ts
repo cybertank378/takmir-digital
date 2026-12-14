@@ -1,5 +1,22 @@
 import { z } from "zod";
 import { AccountStatus, UserRole } from "@/libs/enums";
+import {
+  MAX_PASSWORD_LENGTH,
+  MIN_PASSWORD_LENGTH,
+  PASSWORD_DIGIT_REGEX,
+  PASSWORD_SPECIAL_CHAR_REGEX,
+  PASSWORD_UPPERCASE_REGEX,
+} from "@/modules/users/domain/value-objects/PlainPassword";
+
+function createAdminPasswordSchema(label = "Password") {
+  return z
+    .string()
+    .min(MIN_PASSWORD_LENGTH, `${label} minimal ${MIN_PASSWORD_LENGTH} karakter`)
+    .max(MAX_PASSWORD_LENGTH, `${label} maksimal ${MAX_PASSWORD_LENGTH} karakter`)
+    .regex(PASSWORD_UPPERCASE_REGEX, `${label} wajib mengandung minimal 1 huruf besar`)
+    .regex(PASSWORD_DIGIT_REGEX, `${label} wajib mengandung minimal 1 angka`)
+    .regex(PASSWORD_SPECIAL_CHAR_REGEX, `${label} wajib mengandung minimal 1 karakter spesial`);
+}
 
 export const userRoleSchema = z.nativeEnum(UserRole);
 
@@ -19,10 +36,7 @@ export const adminCreateUserSchema = z.object({
     .trim()
     .regex(/^[a-zA-Z0-9._-]{4,30}$/, "Username harus 4–30 karakter alfanumerik/._-"),
   phone: z.string().trim().max(32).optional().nullable(),
-  password: z
-    .string()
-    .min(12, "Password minimal 12 karakter")
-    .max(128, "Password maksimal 128 karakter"),
+  password: createAdminPasswordSchema("Password"),
   role: userRoleSchema,
   status: accountStatusSchema.default(AccountStatus.AKTIF),
   mosqueId: z.string().uuid("Format ID Masjid tidak valid").optional().nullable(),
@@ -31,13 +45,12 @@ export const adminCreateUserSchema = z.object({
 export const adminUpdateUserSchema = z.object({
   name: z.string().trim().min(2, "Nama wajib diisi minimal 2 karakter").max(150),
   phone: z.string().trim().max(32).optional().nullable(),
-  password: z
-    .string()
-    .min(12, "Password baru minimal 12 karakter")
-    .max(128, "Password maksimal 128 karakter")
-    .optional()
-    .or(z.literal("")),
+  password: createAdminPasswordSchema("Password baru").optional().or(z.literal("")),
   role: userRoleSchema,
   status: accountStatusSchema,
   mosqueId: z.string().uuid("Format ID Masjid tidak valid").optional().nullable(),
+});
+
+export const deleteUserIdSchema = z.object({
+  id: z.string().trim().min(1, "ID pengguna wajib diisi"),
 });

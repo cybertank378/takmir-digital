@@ -77,4 +77,35 @@ describe("UserEntity", () => {
       expect(afterDeactivate.value.isActive()).toBe(false);
     }
   });
+
+  it("prevents self-deletion and allows deleting another user", () => {
+    // Arrange
+    const created = UserEntity.create("u-3", {
+      name: "Citra",
+      email: "citra@ltmnu.or.id",
+      username: "citra_admin",
+      phone: null,
+      passwordHash: "$argon2id$hash",
+      role: "SUPER_ADMIN",
+      status: "AKTIF",
+      sessionVersion: 1,
+      mosqueId: null,
+      mosqueName: null,
+      emailVerifiedAt: baseDate,
+      lastLoginAt: null,
+      createdAt: baseDate,
+      updatedAt: baseDate,
+    });
+    if (!created.ok) {
+      throw new Error("Unexpected failure");
+    }
+
+    // Act
+    const selfDelete = created.value.ensureCanBeDeletedBy("u-3");
+    const otherDelete = created.value.ensureCanBeDeletedBy("u-999");
+
+    // Assert
+    expect(selfDelete.ok).toBe(false);
+    expect(otherDelete.ok).toBe(true);
+  });
 });

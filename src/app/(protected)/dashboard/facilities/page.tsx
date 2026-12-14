@@ -38,6 +38,8 @@ export default async function DashboardFacilitiesPage() {
       mosqueName={mosque?.name ?? "Masjid / Musholla"}
       ltmnuCode={mosque?.ltmnuCode ?? "-"}
       canPrintQr={canPrintQr}
+      verificationStatus={mosque?.verificationStatus}
+      publicationStatus={mosque?.publicationStatus}
       initialSummary={
         facilitiesRes.ok ? facilitiesRes.value.summary : { totalTypes: 0, availableCount: 0 }
       }

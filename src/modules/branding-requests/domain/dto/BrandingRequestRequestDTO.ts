@@ -6,7 +6,6 @@ import type {
 export interface SubmitBrandingRequestRequestDTO {
   readonly mosqueId: string;
   readonly type: DomainBrandingRequestType;
-  readonly notes: string | null;
 }
 
 export interface ProcessBrandingRequestRequestDTO {

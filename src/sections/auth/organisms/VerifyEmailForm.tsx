@@ -2,7 +2,8 @@
 
 import { CheckCircle2 } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { type FormEvent, useState } from "react";
+import { type SubmitEvent, useState } from "react";
+import { APP_ROUTES } from "@/libs/Constants";
 import { useAuthApi } from "@/modules/auth/presentation/hooks/useAuthApi";
 import { AuthShellCard } from "@/sections/auth/organisms/AuthShellCard";
 import Button from "@/shared-ui/components/Button";
@@ -18,7 +19,7 @@ export function VerifyEmailForm() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     setErrorMessage(null);
     setSuccessMessage(null);
@@ -32,7 +33,7 @@ export function VerifyEmailForm() {
       }
 
       setSuccessMessage(result.data.message ?? "Email berhasil diverifikasi. Silakan login.");
-      setTimeout(() => router.push("/login"), 1200);
+      setTimeout(() => router.push(APP_ROUTES.LOGIN), 1200);
     } finally {
       setIsSubmitting(false);
     }

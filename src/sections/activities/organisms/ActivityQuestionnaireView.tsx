@@ -1,6 +1,5 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, CheckCircle2, Save } from "lucide-react";
 import { useMemo, useState } from "react";
 import {
   ACTIVITY_QUESTIONS,
@@ -14,11 +13,13 @@ import type {
 } from "@/modules/activities/domain/types/ActivityTypes";
 import { useActivitiesApi } from "@/modules/activities/presentation/hooks/useActivitiesApi";
 import { ActivitiesHeroView } from "@/sections/activities/molecules/ActivitiesHeroView";
+import {
+  ActivityQuestionsGrid,
+  type YesNoValue,
+} from "@/sections/activities/molecules/ActivityQuestionsGrid";
+import { ActivitySectionTabs } from "@/sections/activities/molecules/ActivitySectionTabs";
 import Badge from "@/shared-ui/components/Badge";
-import Button from "@/shared-ui/components/Button";
 import Card from "@/shared-ui/components/Card";
-import Radio from "@/shared-ui/components/Radio";
-import TextField from "@/shared-ui/components/TextField";
 
 interface ActivityQuestionnaireViewProps {
   readonly initialAssessment: MosqueActivityAssessmentDTO;
@@ -27,15 +28,10 @@ interface ActivityQuestionnaireViewProps {
 export function ActivityQuestionnaireView({ initialAssessment }: ActivityQuestionnaireViewProps) {
   const activitiesApi = useActivitiesApi();
   const [activeSection, setActiveSection] = useState<ActivitySectionCode>("A");
-  const [answersMap, setAnswersMap] = useState<
-    Readonly<Record<string, { readonly answer: boolean; readonly notes: string }>>
-  >(() => {
-    const map: Record<string, { readonly answer: boolean; readonly notes: string }> = {};
+  const [answersMap, setAnswersMap] = useState<Readonly<Record<string, boolean>>>(() => {
+    const map: Record<string, boolean> = {};
     for (const item of initialAssessment.answers) {
-      map[item.questionCode] = {
-        answer: item.answer,
-        notes: item.notes ?? "",
-      };
+      map[item.questionCode] = item.answer;
     }
     return map;
   });
@@ -46,14 +42,13 @@ export function ActivityQuestionnaireView({ initialAssessment }: ActivityQuestio
     readonly text: string;
   } | null>(null);
 
-  // Real-time progress recalculation from current in-memory answers
   const liveProgress = useMemo(() => {
     const now = new Date();
-    const list: ActivityAnswerDTO[] = Object.entries(answersMap).map(([questionCode, val]) => ({
+    const list: ActivityAnswerDTO[] = Object.entries(answersMap).map(([questionCode, answer]) => ({
       questionCode,
       sectionCode: (questionCode[0] ?? "A") as ActivitySectionCode,
-      answer: val.answer,
-      notes: val.notes || null,
+      answer,
+      notes: null,
       updatedAt: now,
     }));
     return calculateActivityProgress(list);
@@ -66,46 +61,41 @@ export function ActivityQuestionnaireView({ initialAssessment }: ActivityQuestio
   );
 
   const sectionIndex = ACTIVITY_SECTIONS.findIndex((s) => s.code === activeSection);
+  const isLastSection = sectionIndex === ACTIVITY_SECTIONS.length - 1;
 
-  const setQuestionAnswer = (questionCode: string, answer: boolean) => {
+  const handleAnswerChange = (questionCode: string, nextValues: YesNoValue[]) => {
+    const latest = nextValues[nextValues.length - 1];
+
+    if (!latest) {
+      setAnswersMap((prev) => {
+        const next = { ...prev };
+        delete next[questionCode];
+        return next;
+      });
+      return;
+    }
+
     setAnswersMap((prev) => ({
       ...prev,
-      [questionCode]: {
-        answer,
-        notes: prev[questionCode]?.notes ?? "",
-      },
+      [questionCode]: latest === "YES",
     }));
-  };
-
-  const setQuestionNotes = (questionCode: string, notes: string) => {
-    setAnswersMap((prev) => {
-      const existing = prev[questionCode];
-      if (!existing) return prev;
-      return {
-        ...prev,
-        [questionCode]: {
-          answer: existing.answer,
-          notes,
-        },
-      };
-    });
   };
 
   const saveCurrentSection = async (advanceNext: boolean) => {
     const sectionPayload = currentQuestions
       .map((q) => {
-        const entry = answersMap[q.questionCode];
-        if (!entry) return null;
+        const answer = answersMap[q.questionCode];
+        if (typeof answer !== "boolean") return null;
         return {
           questionCode: q.questionCode,
-          answer: entry.answer,
-          notes: entry.notes || null,
+          answer,
+          notes: null,
         };
       })
       .filter((x): x is NonNullable<typeof x> => x !== null);
 
     if (sectionPayload.length === 0) {
-      if (advanceNext && sectionIndex < ACTIVITY_SECTIONS.length - 1) {
+      if (advanceNext && !isLastSection) {
         const nextSection = ACTIVITY_SECTIONS[sectionIndex + 1];
         if (nextSection) setActiveSection(nextSection.code);
       } else {
@@ -137,10 +127,12 @@ export function ActivityQuestionnaireView({ initialAssessment }: ActivityQuestio
 
       setFeedback({
         ok: true,
-        text: `Jawaban Bidang ${activeSection} berhasil disimpan.`,
+        text: isLastSection
+          ? `Jawaban Bidang ${activeSection} disimpan dan asesmen siap diajukan untuk verifikasi.`
+          : `Jawaban Bidang ${activeSection} berhasil disimpan.`,
       });
 
-      if (advanceNext && sectionIndex < ACTIVITY_SECTIONS.length - 1) {
+      if (advanceNext && !isLastSection) {
         const nextSection = ACTIVITY_SECTIONS[sectionIndex + 1];
         if (nextSection) setActiveSection(nextSection.code);
       }
@@ -163,160 +155,57 @@ export function ActivityQuestionnaireView({ initialAssessment }: ActivityQuestio
         totalQuestions={liveProgress.totalQuestions}
       />
 
-      {/* Progres Global */}
       <Card>
-        <div className="flex flex-col gap-3">
-          <div className="flex flex-wrap gap-3 text-xs">
-            <Badge color="success">
-              <span className="tabular-nums">Ya: {liveProgress.yesCount}</span>
-            </Badge>
-            <Badge color="warning">
-              <span className="tabular-nums">Tidak: {liveProgress.noCount}</span>
-            </Badge>
-            <Badge color="secondary">
-              <span className="tabular-nums">
-                Belum Dijawab: {liveProgress.totalQuestions - liveProgress.answeredCount}
-              </span>
-            </Badge>
-          </div>
+        <div className="flex flex-wrap gap-3 text-xs">
+          <Badge color="success">
+            <span className="tabular-nums">Ya: {liveProgress.yesCount}</span>
+          </Badge>
+          <Badge color="warning">
+            <span className="tabular-nums">Tidak: {liveProgress.noCount}</span>
+          </Badge>
+          <Badge color="secondary">
+            <span className="tabular-nums">
+              Belum Dijawab: {liveProgress.totalQuestions - liveProgress.answeredCount}
+            </span>
+          </Badge>
         </div>
       </Card>
 
-      {/* 7 Tab Bidang */}
-      <nav aria-label="Tab 7 Bidang Kegiatan" className="flex gap-2 overflow-x-auto pb-1">
-        {ACTIVITY_SECTIONS.map((section) => {
-          const secProg = liveProgress.sections.find((s) => s.sectionCode === section.code);
-          const isActive = section.code === activeSection;
-          return (
-            <Button
-              key={section.code}
-              type="button"
-              size="sm"
-              variant={isActive ? "filled" : "outline"}
-              color={isActive ? "primary" : "secondary"}
-              onClick={() => setActiveSection(section.code)}
-              leftIcon={secProg?.isComplete ? CheckCircle2 : undefined}
-              className="shrink-0"
-            >
-              <span>Bidang {section.code}</span>
-              <span className="tabular-nums opacity-85">
-                ({secProg?.answeredCount ?? 0}/{secProg?.totalCount ?? 0})
-              </span>
-            </Button>
-          );
-        })}
-      </nav>
+      <ActivitySectionTabs
+        activeSection={activeSection}
+        sectionsProgress={liveProgress.sections}
+        onSelectSection={setActiveSection}
+      />
 
       {feedback ? (
         <div
           role="alert"
-          className={`rounded-lg border px-4 py-3 text-sm ${
-            feedback.ok
+          className={`rounded-lg border px-4 py-3 text-sm ${feedback.ok
               ? "border-[#16734f]/30 bg-[#eaf5ef] text-[#16734f]"
               : "border-[#fecaca] bg-[#fef2f2] text-[#b91c1c]"
-          }`}
+            }`}
         >
           {feedback.text}
         </div>
       ) : null}
 
-      <Card title={currentSectionDef?.title} subtitle={currentSectionDef?.description}>
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          {currentQuestions.map((q) => {
-            const current = answersMap[q.questionCode];
-            return (
-              <div
-                key={q.questionCode}
-                className="flex flex-col justify-between gap-3 rounded-xl border border-[#e2e8f0] p-4"
-              >
-                <div>
-                  <span className="inline-block rounded-md bg-[#eaf5ef] px-2 py-0.5 text-xs font-semibold text-[#16734f]">
-                    {q.questionCode}
-                  </span>
-                  <p className="mt-2 text-sm font-medium text-[#172b24]">{q.label}</p>
-                </div>
-
-                <div className="flex flex-col gap-3">
-                  <div className="grid grid-cols-2 gap-2">
-                    <div
-                      className={`flex min-h-11 items-center justify-center rounded-lg border px-3 text-sm font-medium ${
-                        current?.answer === true
-                          ? "border-[#16734f] bg-[#eaf5ef] text-[#16734f]"
-                          : "border-[#e2e8f0] bg-white text-[#172b24]"
-                      }`}
-                    >
-                      <Radio
-                        label="Ya"
-                        name={`q-${q.questionCode}`}
-                        checked={current?.answer === true}
-                        onChange={() => setQuestionAnswer(q.questionCode, true)}
-                      />
-                    </div>
-                    <div
-                      className={`flex min-h-11 items-center justify-center rounded-lg border px-3 text-sm font-medium ${
-                        current?.answer === false
-                          ? "border-[#b91c1c] bg-[#fef2f2] text-[#b91c1c]"
-                          : "border-[#e2e8f0] bg-white text-[#172b24]"
-                      }`}
-                    >
-                      <Radio
-                        label="Tidak"
-                        name={`q-${q.questionCode}`}
-                        checked={current?.answer === false}
-                        onChange={() => setQuestionAnswer(q.questionCode, false)}
-                      />
-                    </div>
-                  </div>
-
-                  {current ? (
-                    <TextField
-                      label="Catatan (Opsional)"
-                      placeholder="Contoh: Jadwal setiap malam Jumat"
-                      value={current.notes}
-                      onChange={(e) => setQuestionNotes(q.questionCode, e.target.value)}
-                    />
-                  ) : null}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-
-        <div className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-[#e2e8f0] pt-4">
-          <Button
-            variant="outline"
-            disabled={sectionIndex <= 0}
-            onClick={() => {
-              const prev = ACTIVITY_SECTIONS[sectionIndex - 1];
-              if (prev) setActiveSection(prev.code);
-            }}
-            leftIcon={ArrowLeft}
-          >
-            Sebelumnya
-          </Button>
-
-          <div className="flex flex-wrap gap-2">
-            <Button
-              variant="outline"
-              loading={isSaving}
-              onClick={() => void saveCurrentSection(false)}
-              leftIcon={Save}
-            >
-              Simpan Bidang {activeSection}
-            </Button>
-
-            {sectionIndex < ACTIVITY_SECTIONS.length - 1 ? (
-              <Button
-                loading={isSaving}
-                onClick={() => void saveCurrentSection(true)}
-                leftIcon={ArrowRight}
-              >
-                Simpan &amp; Berikutnya
-              </Button>
-            ) : null}
-          </div>
-        </div>
-      </Card>
+      <ActivityQuestionsGrid
+        sectionTitle={currentSectionDef?.title}
+        sectionDescription={currentSectionDef?.description}
+        activeSectionCode={activeSection}
+        questions={currentQuestions}
+        answersMap={answersMap}
+        canGoPrevious={sectionIndex > 0}
+        isLastSection={isLastSection}
+        isSaving={isSaving}
+        onAnswerChange={handleAnswerChange}
+        onPreviousSection={() => {
+          const prev = ACTIVITY_SECTIONS[sectionIndex - 1];
+          if (prev) setActiveSection(prev.code);
+        }}
+        onSaveCurrent={() => void saveCurrentSection(false)}
+        onSaveAndNext={() => void saveCurrentSection(true)}
+      />
     </div>
   );
 }

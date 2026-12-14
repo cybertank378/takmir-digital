@@ -106,6 +106,18 @@ export class UserEntity extends BaseEntity<UserProps> {
     return this.props.status === "AKTIF";
   }
 
+  ensureCanBeDeletedBy(actorId: string): Result<void, ValidationError> {
+    if (this.id === actorId) {
+      return err(
+        new ValidationError("Akun yang sedang aktif tidak dapat dihapus", {
+          id: ["Tidak dapat menghapus akun sendiri"],
+        }),
+      );
+    }
+
+    return ok(undefined);
+  }
+
   activateEmail(now: Date): UserEntity {
     return new UserEntity(this.id, {
       ...this.props,

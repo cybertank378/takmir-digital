@@ -1,6 +1,10 @@
+"use client";
+
 import { ArrowLeft } from "lucide-react";
-import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { APP_ROUTES } from "@/libs/Constants";
 import { AuthDetailField } from "@/sections/auth/atoms/AuthDetailField";
+import { Button } from "@/shared-ui/components/Button";
 
 export type AuthTabKey = "login" | "register" | "verify" | "forgot" | "reset";
 
@@ -9,8 +13,8 @@ const PRIMARY_TABS: readonly {
   readonly label: string;
   readonly href: string;
 }[] = [
-  { key: "login", label: "Masuk", href: "/login" },
-  { key: "register", label: "Daftar Pengurus", href: "/register" },
+  { key: "login", label: "Masuk", href: APP_ROUTES.LOGIN },
+  { key: "register", label: "Daftar Pengurus", href: APP_ROUTES.REGISTER },
 ];
 
 interface AuthHeroViewProps {
@@ -18,26 +22,36 @@ interface AuthHeroViewProps {
 }
 
 export function AuthHeroView({ activeTab }: AuthHeroViewProps) {
+  const router = useRouter();
+
+  const handleNavigate = (path: string) => () => {
+    router.push(path);
+  };
+
   if (activeTab === "verify" || activeTab === "forgot" || activeTab === "reset") {
     return (
       <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
-        <Link
-          href="/login"
-          className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[#e2e8f0] bg-white px-3.5 py-2 text-sm font-medium text-[#172b24] transition-colors hover:bg-[#eaf5ef] hover:text-[#064d36]"
+        <Button
+          type="button"
+          variant="outline"
+          color="secondary"
+          size="sm"
+          leftIcon={ArrowLeft}
+          onClick={handleNavigate(APP_ROUTES.LOGIN)}
+          className="min-h-11 border-[#e2e8f0] bg-white text-sm font-medium text-[#172b24] hover:bg-[#eaf5ef] hover:text-[#064d36]"
         >
-          <ArrowLeft className="h-4 w-4" strokeWidth={1.75} />
-          <span>Kembali ke Halaman Masuk</span>
-        </Link>
-        <Link
-          href="/verify-email"
-          className={`inline-flex min-h-11 items-center rounded-lg px-3 py-2 text-xs font-medium transition-colors ${
-            activeTab === "verify"
-              ? "bg-[#eaf5ef] text-[#064d36]"
-              : "text-[#64748b] hover:text-[#172b24]"
-          }`}
+          Kembali ke Halaman Masuk
+        </Button>
+        <Button
+          type="button"
+          variant={activeTab === "verify" ? "label" : "ghost"}
+          color={activeTab === "verify" ? "primary" : "secondary"}
+          size="sm"
+          onClick={handleNavigate(APP_ROUTES.VERIFY_EMAIL)}
+          className="min-h-11 text-xs font-medium"
         >
           Verifikasi OTP
-        </Link>
+        </Button>
       </div>
     );
   }

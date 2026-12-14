@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { PasswordHasherPort } from "@/core/application/ports/PasswordHasherPort";
 import { ConflictError } from "@/core/errors/DomainError";
 import { ValidationError } from "@/core/errors/ValidationError";
+import { AccountStatus, NotificationCategory, UserRole } from "@/libs/enums";
 import { RegisterPengurusUseCase } from "@/modules/auth/application/usecases/RegisterPengurusUseCase";
 import type {
   EmailMessage,
@@ -10,6 +11,10 @@ import type {
   RegionLookupPort,
   RegistrationTransactionPort,
 } from "@/modules/auth/domain/interfaces/AuthPorts";
+import type {
+  WorkflowNotificationPort,
+  WorkflowTransitionPayload,
+} from "@/modules/notifications/application/dispatchers/AutonomousWorkflowNotifier";
 import { UserEntity } from "@/modules/users/domain/entities/UserEntity";
 import type { UserRepositoryPort } from "@/modules/users/domain/interfaces/UserRepositoryPort";
 import type { AuditLogEntry, AuditLoggerPort } from "@/security/auditLogger";
@@ -19,6 +24,7 @@ describe("RegisterPengurusUseCase", () => {
     const users = new Map<string, UserEntity>();
     const sentEmails: EmailMessage[] = [];
     const auditLogs: AuditLogEntry[] = [];
+    const submissionNotifications: WorkflowTransitionPayload[] = [];
 
     const userRepo: UserRepositoryPort = {
       async findById(id) {
@@ -37,7 +43,10 @@ describe("RegisterPengurusUseCase", () => {
         return null;
       },
       async findByEmailOrUsername(identifier) {
-        return (await this.findByEmail(identifier)) ?? (await this.findByUsername(identifier));
+        return (
+          (await this.findByEmail(identifier)) ??
+          (await this.findByUsername(identifier))
+        );
       },
       async findMany() {
         return [];
@@ -67,7 +76,16 @@ describe("RegisterPengurusUseCase", () => {
         users.set(u.id, u);
         return u;
       },
+      async delete(id) {
+        users.delete(id);
+      },
       async updateLastLogin() {},
+      async rotateSessionOnLogin() {
+        return 2;
+      },
+      async incrementSessionVersion() {
+        return 2;
+      },
       async mosqueExists() {
         return true;
       },
@@ -140,10 +158,19 @@ describe("RegisterPengurusUseCase", () => {
       },
     };
 
+    const workflowNotifier: WorkflowNotificationPort = {
+      async notifySubmission(payload) {
+        submissionNotifications.push(payload);
+      },
+      async notifyApproval() { },
+      async notifyRejection() { },
+    };
+
     return {
       users,
       sentEmails,
       auditLogs,
+      submissionNotifications,
       useCase: new RegisterPengurusUseCase(
         userRepo,
         regionLookup,
@@ -152,6 +179,7 @@ describe("RegisterPengurusUseCase", () => {
         registrationTx,
         emailSender,
         auditLogger,
+        workflowNotifier,
       ),
     };
   };
@@ -231,9 +259,10 @@ describe("RegisterPengurusUseCase", () => {
     if (!dupUsername.ok) expect(dupUsername.error).toBeInstanceOf(ConflictError);
   });
 
-  it("registers mosque and manager atomically, sends 6-digit OTP email, and logs audit", async () => {
+  it("registers mosque and manager atomically, sends 6-digit OTP email, logs audit, and dispatches notification", async () => {
     // Arrange
-    const { useCase, sentEmails, auditLogs } = createDeps();
+    const { useCase, sentEmails, auditLogs, submissionNotifications } =
+      createDeps();
 
     // Act
     const res = await useCase.execute(validInput, {
@@ -250,5 +279,20 @@ describe("RegisterPengurusUseCase", () => {
     expect(sentEmails).toHaveLength(1);
     expect(sentEmails[0]?.text).toContain("654321");
     expect(auditLogs).toHaveLength(1);
+    expect(submissionNotifications).toEqual([
+      {
+        actor: {
+          userId: "user-1",
+          role: UserRole.PENGURUS_MASJID,
+        },
+        category: NotificationCategory.ACCOUNT,
+        mosqueId: "mosque-1",
+        mosqueName: "Masjid Al-Ittihad",
+        ltmnuCode: "LTMNU-367101-0001",
+        accountStatus: AccountStatus.MENUNGGU_VERIFIKASI_EMAIL,
+        notes:
+          "Pendaftaran pengurus baru (H. Ahmad Fauzi) untuk Masjid Al-Ittihad.",
+      },
+    ]);
   });
 });

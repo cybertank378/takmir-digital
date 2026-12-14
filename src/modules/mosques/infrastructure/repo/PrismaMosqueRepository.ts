@@ -16,7 +16,7 @@ import type {
 } from "@/modules/mosques/domain/types/MosqueTypes";
 
 export class PrismaMosqueRepository implements MosqueRepositoryPort {
-  constructor(private readonly db: PrismaClient = prisma) {}
+  constructor(private readonly db: PrismaClient = prisma) { }
 
   async findMosqueBasicIdentity(mosqueId: string): Promise<{
     readonly name: string;
@@ -95,6 +95,11 @@ export class PrismaMosqueRepository implements MosqueRepositoryPort {
       )
       .map((c: { readonly category: string; readonly name: string }) => c.name);
 
+    const documents: MosqueDocumentDTO[] = row.documents.map((doc) => ({
+      ...doc,
+      category: doc.category as DomainDocumentCategory,
+    }));
+
     return MosqueEntity.reconstitute(row.id, {
       ltmnuCode: row.ltmnuCode,
       name: row.name,
@@ -132,7 +137,7 @@ export class PrismaMosqueRepository implements MosqueRepositoryPort {
       capacity: row.capacity,
       karakteristikLingkungan,
       fungsiUtama,
-      documents: row.documents,
+      documents,
       socialMedia: row.socialMediaAccounts,
       completionPercentage: row.completionPercentage,
       dataCompletionStatus: row.dataCompletionStatus,
@@ -162,6 +167,13 @@ export class PrismaMosqueRepository implements MosqueRepositoryPort {
             publicationStatus: true,
             district: { select: { name: true } },
             subDistrict: { select: { name: true } },
+            documents: {
+              where: {
+                category: { in: ["LOGO_MASJID", "FOTO_UTAMA"] },
+              },
+              select: { id: true, category: true },
+              orderBy: { createdAt: "desc" },
+            },
           },
         }),
         this.db.takmir.count({ where: { mosqueId, deletedAt: null } }),
@@ -181,9 +193,15 @@ export class PrismaMosqueRepository implements MosqueRepositoryPort {
       return null;
     }
 
+    const avatarDoc =
+      mosque.documents.find((doc) => doc.category === "LOGO_MASJID") ??
+      mosque.documents.find((doc) => doc.category === "FOTO_UTAMA") ??
+      null;
+
     return {
       mosqueId: mosque.id,
       mosqueName: mosque.name,
+      avatarUrl: avatarDoc ? `/api/files/${encodeURIComponent(avatarDoc.id)}` : null,
       ltmnuCode: mosque.ltmnuCode,
       simasNumber: mosque.simasNumber,
       districtName: mosque.district.name,
@@ -322,27 +340,41 @@ export class PrismaMosqueRepository implements MosqueRepositoryPort {
   }
 
   async addDocument(input: AddMosqueDocumentInput): Promise<MosqueDocumentDTO> {
-    const row = await this.db.mosqueDocument.create({
-      data: {
-        mosqueId: input.mosqueId,
-        category: input.category,
-        fileName: input.fileName,
-        storageKey: input.storageKey,
-        mimeType: input.mimeType,
-        sizeBytes: input.sizeBytes,
-        isPublic: input.isPublic,
-      },
-      select: {
-        id: true,
-        mosqueId: true,
-        category: true,
-        fileName: true,
-        mimeType: true,
-        sizeBytes: true,
-        createdAt: true,
-      },
+    const row = await this.db.$transaction(async (tx: Prisma.TransactionClient) => {
+      // Hapus dokumen lama pada kategori yang sama agar tergantikan dengan yang baru
+      await tx.mosqueDocument.deleteMany({
+        where: {
+          mosqueId: input.mosqueId,
+          category: input.category,
+        },
+      });
+
+      return tx.mosqueDocument.create({
+        data: {
+          mosqueId: input.mosqueId,
+          category: input.category,
+          fileName: input.fileName,
+          storageKey: input.storageKey,
+          mimeType: input.mimeType,
+          sizeBytes: input.sizeBytes,
+          isPublic: input.isPublic,
+        },
+        select: {
+          id: true,
+          mosqueId: true,
+          category: true,
+          fileName: true,
+          mimeType: true,
+          sizeBytes: true,
+          createdAt: true,
+        },
+      });
     });
-    return row;
+
+    return {
+      ...row,
+      category: row.category as DomainDocumentCategory,
+    };
   }
 
   async findDocumentById(documentId: string): Promise<MosqueDocumentStorageRecord | null> {

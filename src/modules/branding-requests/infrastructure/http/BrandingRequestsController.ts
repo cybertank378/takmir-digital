@@ -43,7 +43,6 @@ export class BrandingRequestsController {
       {
         mosqueId,
         type: parsed.data.type,
-        notes: parsed.data.notes,
       },
       {
         ipAddress: getIpAddressFromHeaders(request.headers),

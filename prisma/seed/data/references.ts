@@ -28,6 +28,7 @@ export const REFERENCE_SEED_ITEMS: readonly ReferenceSeedItem[] = [
   ...buildGroup("STRUKTUR_NU", [
     ["PBNU", "PBNU"],
     ["PWNU", "PWNU"],
+    ["PCNU", "PCNU"],
     ["MWCNU", "MWCNU"],
     ["RANTING_NU", "Ranting NU"],
     ["LEMBAGA_NU", "Lembaga NU"],
@@ -110,6 +111,8 @@ export const REFERENCE_SEED_ITEMS: readonly ReferenceSeedItem[] = [
     ["HIBAH", "Hibah Masyarakat / Pemerintah"],
     ["MILIK_YAYASAN", "Milik Yayasan / Perkumpulan NU"],
     ["FASOS_FASUM", "Fasos / Fasum Pemerintah Daerah"],
+    ["PERORANGAN", "Perorangan"],
+    ["LAINNYA", "Lainnya"],
   ]),
   ...buildGroup("STATUS_BANGUNAN", [
     ["PERMANEN", "Bangunan Permanen"],
@@ -159,6 +162,7 @@ export const REFERENCE_SEED_ITEMS: readonly ReferenceSeedItem[] = [
   ]),
   ...buildGroup("ORG_NU", [
     ["PBNU", "PBNU (Pengurus Besar NU)"],
+    ["PCNU", "PCNU Kota Tangerang"],
     ["PWNU", "PWNU Banten"],
     ["MWCNU", "MWCNU Kecamatan"],
     ["PRNU", "PRNU (Pengurus Ranting NU)"],

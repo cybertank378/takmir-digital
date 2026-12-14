@@ -50,12 +50,13 @@ function mapRowToEntity(row: UserWithMosqueRow): UserEntity {
 }
 
 export class PrismaUserRepository implements UserRepositoryPort {
-  constructor(private readonly db: PrismaClient = prisma) {}
+  constructor(private readonly db: PrismaClient = prisma) { }
 
   async findSessionAuthById(id: string): Promise<{
     readonly id: string;
     readonly name: string;
     readonly email: string;
+    readonly avatar: string | null;
     readonly role: UserRole;
     readonly status: AccountStatus;
     readonly mosqueId: string | null;
@@ -67,6 +68,7 @@ export class PrismaUserRepository implements UserRepositoryPort {
         id: true,
         name: true,
         email: true,
+        avatar: true,
         role: true,
         status: true,
         mosqueId: true,
@@ -124,12 +126,12 @@ export class PrismaUserRepository implements UserRepositoryPort {
         status: filters.status,
         ...(search
           ? {
-              OR: [
-                { name: { contains: search, mode: "insensitive" } },
-                { email: { contains: search, mode: "insensitive" } },
-                { username: { contains: search, mode: "insensitive" } },
-              ],
-            }
+            OR: [
+              { name: { contains: search, mode: "insensitive" } },
+              { email: { contains: search, mode: "insensitive" } },
+              { username: { contains: search, mode: "insensitive" } },
+            ],
+          }
           : {}),
       },
       select: {
@@ -225,11 +227,40 @@ export class PrismaUserRepository implements UserRepositoryPort {
     return mapRowToEntity(row);
   }
 
+  async delete(id: string): Promise<void> {
+    await this.db.user.delete({
+      where: { id },
+    });
+  }
+
   async updateLastLogin(userId: string, loggedInAt: Date): Promise<void> {
     await this.db.user.update({
       where: { id: userId },
       data: { lastLoginAt: loggedInAt },
     });
+  }
+
+  async rotateSessionOnLogin(userId: string, loggedInAt: Date): Promise<number> {
+    const updated = await this.db.user.update({
+      where: { id: userId },
+      data: {
+        sessionVersion: { increment: 1 },
+        lastLoginAt: loggedInAt,
+      },
+      select: { sessionVersion: true },
+    });
+    return updated.sessionVersion;
+  }
+
+  async incrementSessionVersion(userId: string): Promise<number> {
+    const updated = await this.db.user.update({
+      where: { id: userId },
+      data: {
+        sessionVersion: { increment: 1 },
+      },
+      select: { sessionVersion: true },
+    });
+    return updated.sessionVersion;
   }
 
   async mosqueExists(mosqueId: string): Promise<boolean> {

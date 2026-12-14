@@ -10,6 +10,8 @@ interface FacilitiesSectionProps {
   readonly mosqueName: string;
   readonly ltmnuCode: string;
   readonly canPrintQr?: boolean;
+  readonly verificationStatus?: string;
+  readonly publicationStatus?: string;
   readonly initialSummary: FacilitySummaryDTO;
   readonly initialFacilities: readonly FacilityDTO[];
   readonly initialRequests: readonly BrandingRequestDTO[];
@@ -20,6 +22,8 @@ export function FacilitiesSection({
   mosqueName,
   ltmnuCode,
   canPrintQr = false,
+  verificationStatus,
+  publicationStatus,
   initialSummary,
   initialFacilities,
   initialRequests,
@@ -30,6 +34,8 @@ export function FacilitiesSection({
       mosqueName={mosqueName}
       ltmnuCode={ltmnuCode}
       canPrintQr={canPrintQr}
+      verificationStatus={verificationStatus}
+      publicationStatus={publicationStatus}
       initialSummary={initialSummary}
       initialFacilities={initialFacilities}
       initialRequests={initialRequests}

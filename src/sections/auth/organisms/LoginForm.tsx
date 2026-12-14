@@ -1,21 +1,26 @@
 "use client";
 
-import { AlertCircle, Building2, Lock, LogIn, ShieldCheck, User, UserCheck } from "lucide-react";
-import Link from "next/link";
+import { AlertCircle, Lock, LogIn, ShieldCheck, User, UserCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
+import { APP_ROUTES } from "@/libs/Constants";
 import { UserRole } from "@/libs/enums";
 import { useAuthApi } from "@/modules/auth/presentation/hooks/useAuthApi";
+import {
+  getPasswordValidationErrors,
+  PASSWORD_POLICY_HINT,
+} from "@/modules/users/domain/value-objects/PlainPassword";
 import { AuthShellCard } from "@/sections/auth/organisms/AuthShellCard";
 import Button from "@/shared-ui/components/Button";
+import { PengurusIcon } from "@/shared-ui/components/Icons";
 import TextField from "@/shared-ui/components/TextField";
 
 const IS_DEV_MODE = process.env.NODE_ENV === "development";
 const DEV_QUICK_ROLES = [
   {
-    label: "Pengurus Masjid / Musholla",
+    label: "Pengurus Masjid",
     role: UserRole.PENGURUS_MASJID,
-    icon: Building2,
+    icon: PengurusIcon,
   },
   {
     label: "Admin LTMNU",
@@ -34,21 +39,39 @@ export function LoginForm() {
   const router = useRouter();
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
+  const [passwordError, setPasswordError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [sessionNotice, setSessionNotice] = useState<string | null>(null);
 
-  const performLogin = async (loginIdentifier: string, loginPassword: string) => {
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("reason") === "session_expired") {
+      setSessionNotice(
+        "Sesi Anda telah berakhir karena akun masuk di perangkat lain atau telah keluar. Silakan masuk kembali.",
+      );
+    }
+  }, []);
+
+  const handleNavigate = (path: string) => () => {
+    router.push(path);
+  };
+
+  const runAuthAction = async (
+    action: () => Promise<{ readonly ok: boolean; readonly message?: string }>,
+    fallbackError: string,
+  ) => {
     setErrorMessage(null);
+    setSessionNotice(null);
     setIsSubmitting(true);
-
     try {
-      const result = await authApi.login(loginIdentifier, loginPassword);
+      const result = await action();
       if (!result.ok) {
-        setErrorMessage(result.message ?? "Gagal masuk. Periksa kembali kredensial Anda.");
+        setErrorMessage(result.message ?? fallbackError);
         return;
       }
 
-      router.push("/dashboard");
+      router.push(APP_ROUTES.DASHBOARD);
       router.refresh();
     } finally {
       setIsSubmitting(false);
@@ -57,24 +80,23 @@ export function LoginForm() {
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    await performLogin(identifier, password);
+    const passwordErrors = getPasswordValidationErrors(password);
+    if (passwordErrors.length > 0) {
+      const firstError = passwordErrors[0] ?? PASSWORD_POLICY_HINT;
+      setPasswordError(firstError);
+      setErrorMessage(passwordErrors.join(". "));
+      return;
+    }
+
+    setPasswordError(null);
+    await runAuthAction(
+      () => authApi.login(identifier, password),
+      "Gagal masuk. Periksa kembali kredensial Anda.",
+    );
   };
 
   const handleDevQuickLogin = async (role: UserRole) => {
-    setErrorMessage(null);
-    setIsSubmitting(true);
-    try {
-      const result = await authApi.devQuickLogin(role);
-      if (!result.ok) {
-        setErrorMessage(result.message ?? "Gagal masuk mode development.");
-        return;
-      }
-
-      router.push("/dashboard");
-      router.refresh();
-    } finally {
-      setIsSubmitting(false);
-    }
+    await runAuthAction(() => authApi.devQuickLogin(role), "Gagal masuk mode development.");
   };
 
   return (
@@ -83,7 +105,17 @@ export function LoginForm() {
       title="Masuk ke TakmirDigital"
       subtitle="Gunakan username atau email terdaftar beserta password akun Anda."
     >
-      <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+      <form onSubmit={handleSubmit} suppressHydrationWarning className="flex flex-col gap-5">
+        {sessionNotice ? (
+          <div
+            role="status"
+            className="animate-auth-in flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+          >
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" strokeWidth={1.75} />
+            <span>{sessionNotice}</span>
+          </div>
+        ) : null}
+
         {errorMessage ? (
           <div
             role="alert"
@@ -101,45 +133,53 @@ export function LoginForm() {
           required
           autoComplete="username"
           leftIcon={User}
-          placeholder="takmir_alittihad atau email@masjid.or.id"
+          placeholder="Masukkan username atau email terdaftar"
           value={identifier}
           onChange={(e) => setIdentifier(e.target.value)}
         />
 
-        <TextField
-          label="Password"
-          name="password"
-          type="password"
-          required
-          autoComplete="current-password"
-          leftIcon={Lock}
-          enablePasswordToggle
-          placeholder="Minimal 12 karakter"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-        />
+        <div className="flex flex-col gap-1.5">
+          <TextField
+            label="Password"
+            name="password"
+            type="password"
+            required
+            autoComplete="current-password"
+            leftIcon={Lock}
+            enablePasswordToggle
+            placeholder={PASSWORD_POLICY_HINT}
+            helperText={!passwordError ? PASSWORD_POLICY_HINT : undefined}
+            error={passwordError ?? undefined}
+            value={password}
+            onChange={(e) => {
+              const nextValue = e.target.value;
+              setPassword(nextValue);
+              if (passwordError) {
+                const nextErrors = getPasswordValidationErrors(nextValue);
+                setPasswordError(nextErrors[0] ?? null);
+              }
+            }}
+          />
 
-        <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-          <Link
-            href="/forgot-password"
-            className="inline-flex min-h-11 items-center font-medium text-[#16734f] transition-colors hover:text-[#064d36] hover:underline"
-          >
-            Lupa password?
-          </Link>
-          <Link
-            href="/verify-email"
-            className="inline-flex min-h-11 items-center font-medium text-[#0b8c87] transition-colors hover:text-[#064d36] hover:underline"
-          >
-            Verifikasi kode OTP
-          </Link>
+          <div className="flex items-center justify-end">
+            <Button
+              variant="text"
+              size="sm"
+              onClick={handleNavigate(APP_ROUTES.FORGOT_PASSWORD)}
+              className="h-auto px-1 py-0.5 text-xs font-medium text-[#16734f] hover:bg-transparent hover:text-[#064d36] hover:underline"
+            >
+              Lupa password?
+            </Button>
+          </div>
         </div>
 
         <Button
           type="submit"
           size="lg"
+          fullWidth
           isLoading={isSubmitting}
           leftIcon={<LogIn className="h-4 w-4" strokeWidth={1.75} />}
-          className="w-full transition-all active:scale-[0.99]"
+          className="transition-all active:scale-[0.99]"
         >
           Masuk ke Dashboard
         </Button>
@@ -159,12 +199,12 @@ export function LoginForm() {
                 return (
                   <Button
                     key={item.role}
-                    type="button"
                     variant="outline"
+                    fullWidth
                     disabled={isSubmitting}
                     onClick={() => void handleDevQuickLogin(item.role)}
                     leftIcon={<Icon className="h-4 w-4 text-[#16734f]" strokeWidth={1.75} />}
-                    className="w-full text-xs"
+                    className="text-xs"
                   >
                     {item.label}
                   </Button>
@@ -174,15 +214,17 @@ export function LoginForm() {
           </div>
         ) : null}
 
-        <p className="border-t border-[#e2e8f0] pt-4 text-center text-sm text-[#64748b]">
-          Belum memiliki akun pengurus masjid?{" "}
-          <Link
-            href="/register"
-            className="font-semibold text-[#16734f] transition-colors hover:text-[#064d36] hover:underline"
+        <div className="flex flex-wrap items-center justify-center gap-1 border-t border-[#e2e8f0] pt-4 text-sm text-[#64748b]">
+          <span>Belum memiliki akun pengurus masjid?</span>
+          <Button
+            variant="text"
+            size="sm"
+            onClick={handleNavigate(APP_ROUTES.REGISTER)}
+            className="px-1 py-0 text-sm font-semibold text-[#16734f] hover:bg-transparent hover:text-[#064d36] hover:underline"
           >
             Daftar Pengurus
-          </Link>
-        </p>
+          </Button>
+        </div>
       </form>
     </AuthShellCard>
   );

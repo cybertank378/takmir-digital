@@ -110,6 +110,14 @@ export const ACTIVITY_QUESTIONS: readonly ActivityQuestionDefinition[] = [
     label: "Memanfaatkan media digital atau papan informasi untuk penyebaran materi dakwah",
     sortOrder: 10,
   },
+
+  {
+    sectionCode: "B",
+    questionCode: "B8",
+    label: "Pengajian tasawuf dan Pembinaan Ketarekatan",
+    sortOrder: 11,
+  },
+
   // Bidang C (5)
   {
     sectionCode: "C",

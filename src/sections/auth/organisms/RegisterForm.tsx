@@ -1,35 +1,23 @@
 "use client";
 
-import {
-  ArrowLeft,
-  ArrowRight,
-  Building2,
-  CheckCircle2,
-  Circle,
-  MapPin,
-  Send,
-  User,
-} from "lucide-react";
-import Link from "next/link";
+import { CheckCircle2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import type { FormEvent } from "react";
 import { useEffect, useMemo, useState } from "react";
+import { APP_ROUTES } from "@/libs/Constants";
 import { type DistrictOption, useAuthApi } from "@/modules/auth/presentation/hooks/useAuthApi";
+import { evaluatePasswordRules } from "@/modules/users/domain/value-objects/PlainPassword";
+import {
+  type PasswordRuleItem,
+  RegisterStep1Account,
+} from "@/sections/auth/molecules/RegisterStep1Account";
+import { RegisterStep2Mosque } from "@/sections/auth/molecules/RegisterStep2Mosque";
 import { AuthShellCard } from "@/sections/auth/organisms/AuthShellCard";
-import Button from "@/shared-ui/components/Button";
-import { SelectField } from "@/shared-ui/components/SelectField";
-import TextAreaField from "@/shared-ui/components/TextAreaField";
-import TextField from "@/shared-ui/components/TextField";
+import { Button } from "@/shared-ui/components/Button";
 
 type StepNumber = 1 | 2;
 
 const STEP1_FIELDS = new Set(["managerName", "email", "phone", "username", "password"]);
-
-interface PasswordRule {
-  readonly id: string;
-  readonly label: string;
-  readonly valid: boolean;
-}
 
 export function RegisterForm() {
   const router = useRouter();
@@ -85,29 +73,8 @@ export function RegisterForm() {
     );
   }, [districts, districtCode]);
 
-  const passwordRules: readonly PasswordRule[] = useMemo(
-    () => [
-      {
-        id: "length",
-        label: "Minimal 12 karakter",
-        valid: password.length >= 12,
-      },
-      {
-        id: "case",
-        label: "Huruf besar & kecil",
-        valid: /[a-z]/.test(password) && /[A-Z]/.test(password),
-      },
-      {
-        id: "digit",
-        label: "Angka",
-        valid: /[0-9]/.test(password),
-      },
-      {
-        id: "symbol",
-        label: "Simbol",
-        valid: /[^A-Za-z0-9]/.test(password),
-      },
-    ],
+  const passwordRules: readonly PasswordRuleItem[] = useMemo(
+    () => evaluatePasswordRules(password),
     [password],
   );
 
@@ -190,7 +157,7 @@ export function RegisterForm() {
         return;
       }
 
-      router.push(`/verify-email?email=${encodeURIComponent(res.data.email || email)}`);
+      router.push(APP_ROUTES.verifyEmailWithEmail(res.data.email || email));
     } catch {
       setErrorMessage("Terjadi kesalahan jaringan saat mendaftar.");
     } finally {
@@ -209,14 +176,16 @@ export function RegisterForm() {
         role="tablist"
         aria-label="Tahapan Pendaftaran"
       >
-        <button
+        <Button
           type="button"
+          variant="ghost"
+          color={step === 1 ? "primary" : "secondary"}
           onClick={() => {
             if (step === 2) handlePrevStep();
           }}
-          className={`flex min-h-11 items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-semibold transition-all ${
+          className={`min-h-11 justify-start gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-semibold ${
             step === 1
-              ? "bg-white text-emerald-800 shadow-sm ring-1 ring-emerald-200"
+              ? "bg-white text-emerald-800 shadow-sm ring-1 ring-emerald-200 hover:bg-white"
               : "text-emerald-700 hover:bg-white/60"
           }`}
         >
@@ -227,17 +196,19 @@ export function RegisterForm() {
           >
             {step > 1 ? <CheckCircle2 className="h-4 w-4" /> : "1"}
           </span>
-          <span className="truncate">1. Akun Pengurus</span>
-        </button>
+          <span className="truncate">Akun Pengurus</span>
+        </Button>
 
-        <button
+        <Button
           type="button"
+          variant="ghost"
+          color={step === 2 ? "primary" : "secondary"}
           onClick={() => {
             if (step === 1) handleNextStep();
           }}
-          className={`flex min-h-11 items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-semibold transition-all ${
+          className={`min-h-11 justify-start gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-semibold ${
             step === 2
-              ? "bg-white text-emerald-800 shadow-sm ring-1 ring-emerald-200"
+              ? "bg-white text-emerald-800 shadow-sm ring-1 ring-emerald-200 hover:bg-white"
               : "text-slate-500 hover:bg-white/60 hover:text-slate-700"
           }`}
         >
@@ -248,8 +219,8 @@ export function RegisterForm() {
           >
             2
           </span>
-          <span className="truncate">2. Data Masjid & Lokasi</span>
-        </button>
+          <span className="truncate">Data Masjid &amp; Lokasi</span>
+        </Button>
       </div>
 
       {errorMessage ? (
@@ -263,233 +234,45 @@ export function RegisterForm() {
 
       <form onSubmit={handleSubmit} className="space-y-4">
         {step === 1 ? (
-          <div className="animate-auth-in space-y-4">
-            <div className="flex items-center gap-2 text-xs font-semibold tracking-wide text-emerald-800 uppercase">
-              <User className="h-4 w-4" aria-hidden="true" />
-              <span>Identitas & Kredensial Pengurus</span>
-            </div>
-
-            <div className="grid gap-4 sm:grid-cols-2">
-              <TextField
-                label="Nama Pengurus"
-                required
-                autoComplete="name"
-                placeholder="Nama lengkap sesuai KTP"
-                value={managerName}
-                onChange={(e) => setManagerName(e.target.value)}
-                error={fieldErrors.managerName?.[0]}
-              />
-              <TextField
-                label="Email Aktif"
-                type="email"
-                required
-                autoComplete="email"
-                placeholder="takmir@masjid.or.id"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                error={fieldErrors.email?.[0]}
-              />
-            </div>
-
-            <div className="grid gap-4 sm:grid-cols-2">
-              <TextField
-                label="No. HP / WhatsApp"
-                required
-                autoComplete="tel"
-                placeholder="0812xxxxxxxx"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                error={fieldErrors.phone?.[0]}
-              />
-              <TextField
-                label="Username"
-                required
-                autoComplete="username"
-                placeholder="takmir_alikhlas"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                error={fieldErrors.username?.[0]}
-              />
-            </div>
-
-            <div className="space-y-2">
-              <TextField
-                label="Password"
-                type="password"
-                required
-                enablePasswordToggle
-                autoComplete="new-password"
-                placeholder="Buat password yang kuat"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                error={fieldErrors.password?.[0]}
-              />
-
-              <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3">
-                <p className="mb-2 text-xs font-semibold text-slate-600">
-                  Kriteria Keamanan Password
-                </p>
-                <ul className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
-                  {passwordRules.map((rule) => (
-                    <li
-                      key={rule.id}
-                      className={`flex items-center gap-2 text-xs font-medium ${
-                        rule.valid ? "text-emerald-700" : "text-slate-500"
-                      }`}
-                    >
-                      {rule.valid ? (
-                        <CheckCircle2
-                          className="h-3.5 w-3.5 shrink-0 text-emerald-600"
-                          aria-hidden="true"
-                        />
-                      ) : (
-                        <Circle
-                          className="h-3.5 w-3.5 shrink-0 text-slate-300"
-                          aria-hidden="true"
-                        />
-                      )}
-                      <span>{rule.label}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </div>
-
-            <div className="pt-2">
-              <Button
-                type="button"
-                size="lg"
-                onClick={handleNextStep}
-                className="w-full active:scale-[0.99]"
-              >
-                <span>Lanjut ke Data Masjid</span>
-                <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />
-              </Button>
-            </div>
-          </div>
+          <RegisterStep1Account
+            managerName={managerName}
+            email={email}
+            phone={phone}
+            username={username}
+            password={password}
+            passwordRules={passwordRules}
+            fieldErrors={fieldErrors}
+            onManagerNameChange={setManagerName}
+            onEmailChange={setEmail}
+            onPhoneChange={setPhone}
+            onUsernameChange={setUsername}
+            onPasswordChange={setPassword}
+            onNextStep={handleNextStep}
+          />
         ) : (
-          <div className="animate-auth-in space-y-4">
-            <div className="flex items-center gap-2 text-xs font-semibold tracking-wide text-emerald-800 uppercase">
-              <Building2 className="h-4 w-4" aria-hidden="true" />
-              <span>Profil Masjid / Musholla & Wilayah</span>
-            </div>
-
-            <div className="space-y-1.5">
-              <span className="block text-sm font-medium text-slate-700">
-                Jenis Tempat Ibadah <span className="text-rose-600">*</span>
-              </span>
-              <div className="grid grid-cols-2 gap-2.5">
-                {(["MASJID", "MUSHOLLA"] as const).map((typeOption) => {
-                  const active = worshipPlaceType === typeOption;
-                  return (
-                    <Button
-                      key={typeOption}
-                      type="button"
-                      variant={active ? "label" : "outline"}
-                      color={active ? "primary" : "secondary"}
-                      leftIcon={Building2}
-                      onClick={() => setWorshipPlaceType(typeOption)}
-                      fullWidth
-                    >
-                      {typeOption === "MASJID" ? "Masjid" : "Musholla"}
-                    </Button>
-                  );
-                })}
-              </div>
-              {fieldErrors.worshipPlaceType?.[0] ? (
-                <p className="text-xs text-rose-600">{fieldErrors.worshipPlaceType[0]}</p>
-              ) : null}
-            </div>
-
-            <TextField
-              label="Nama Masjid / Musholla"
-              required
-              placeholder="Contoh: Masjid Agung Al-Ittihad"
-              value={mosqueName}
-              onChange={(e) => setMosqueName(e.target.value)}
-              error={fieldErrors.mosqueName?.[0]}
-            />
-
-            <div className="grid gap-4 sm:grid-cols-2">
-              <SelectField
-                label="Kecamatan (Kota Tangerang)"
-                required
-                disabled={isLoadingRegions}
-                placeholder={isLoadingRegions ? "Memuat daftar kecamatan..." : "Pilih Kecamatan"}
-                value={districtCode}
-                onChange={(e) => {
-                  setDistrictCode(e.target.value);
-                  setSubDistrictCode("");
-                }}
-                options={districts.map((d) => ({
-                  value: d.code,
-                  label: d.name,
-                }))}
-                error={fieldErrors.districtCode?.[0]}
-              />
-              <SelectField
-                label="Kelurahan"
-                required
-                disabled={!districtCode || isLoadingRegions}
-                placeholder={districtCode ? "Pilih Kelurahan" : "Pilih Kecamatan terlebih dahulu"}
-                value={subDistrictCode}
-                onChange={(e) => setSubDistrictCode(e.target.value)}
-                options={subDistrictOptions}
-                error={fieldErrors.subDistrictCode?.[0]}
-              />
-            </div>
-
-            <div className="space-y-1">
-              <TextAreaField
-                label="Alamat Lengkap"
-                required
-                rows={3}
-                placeholder="Nama jalan, nomor, RT/RW, dan patokan lokasi masjid/musholla"
-                value={fullAddress}
-                onChange={(e) => setFullAddress(e.target.value)}
-                error={fieldErrors.fullAddress?.[0]}
-              />
-              <p className="flex items-center gap-1.5 text-xs text-slate-500">
-                <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span>Data wilayah digunakan untuk verifikasi oleh Admin LTMU Kota Tangerang.</span>
-              </p>
-            </div>
-
-            <div className="grid gap-3 pt-2 sm:grid-cols-3">
-              <Button
-                type="button"
-                variant="outline"
-                size="lg"
-                onClick={handlePrevStep}
-                disabled={isSubmitting}
-                leftIcon={<ArrowLeft className="h-4 w-4" aria-hidden="true" />}
-                className="sm:col-span-1"
-              >
-                Kembali
-              </Button>
-              <Button
-                type="submit"
-                size="lg"
-                loading={isSubmitting}
-                leftIcon={<Send className="h-4 w-4" aria-hidden="true" />}
-                className="active:scale-[0.99] sm:col-span-2"
-              >
-                Daftar & Kirim Kode OTP
-              </Button>
-            </div>
-          </div>
+          <RegisterStep2Mosque
+            worshipPlaceType={worshipPlaceType}
+            mosqueName={mosqueName}
+            districtCode={districtCode}
+            subDistrictCode={subDistrictCode}
+            fullAddress={fullAddress}
+            districts={districts}
+            subDistrictOptions={subDistrictOptions}
+            isLoadingRegions={isLoadingRegions}
+            isSubmitting={isSubmitting}
+            fieldErrors={fieldErrors}
+            onWorshipPlaceTypeChange={setWorshipPlaceType}
+            onMosqueNameChange={setMosqueName}
+            onDistrictChange={(nextCode) => {
+              setDistrictCode(nextCode);
+              setSubDistrictCode("");
+            }}
+            onSubDistrictChange={setSubDistrictCode}
+            onFullAddressChange={setFullAddress}
+            onPrevStep={handlePrevStep}
+          />
         )}
       </form>
-
-      <div className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-4 text-xs text-slate-500">
-        <span>Sudah memiliki akun Takmir?</span>
-        <Link
-          href="/login"
-          className="inline-flex min-h-11 items-center font-semibold text-emerald-700 hover:underline"
-        >
-          Masuk ke akun
-        </Link>
-      </div>
     </AuthShellCard>
   );
 }

@@ -10,7 +10,7 @@ import type { AuditLoggerPort } from "@/security/auditLogger";
 const DEV_USERNAMES: Readonly<Record<DomainUserRole, string>> = {
   [UserRole.SUPER_ADMIN]: "superadmin_dev",
   [UserRole.ADMIN_LTMNU]: "admin_ltmnu_dev",
-  [UserRole.PENGURUS_MASJID]: "pengurus_dev",
+  [UserRole.PENGURUS_MASJID]: "masjidalfattah",
 };
 
 export class DevQuickLoginUseCase {
@@ -18,7 +18,7 @@ export class DevQuickLoginUseCase {
     private readonly userRepo: UserRepositoryPort,
     private readonly sessionManager: SessionManagerPort,
     private readonly auditLogger: AuditLoggerPort,
-  ) {}
+  ) { }
 
   async execute(
     role: DomainUserRole,
@@ -42,15 +42,16 @@ export class DevQuickLoginUseCase {
       return err(new ForbiddenError("Akun pengujian saat ini tidak aktif."));
     }
 
+    const nextSessionVersion = await this.userRepo.rotateSessionOnLogin(user.id, new Date());
+
     const token = await this.sessionManager.signSession({
       userId: user.id,
       role: user.role,
       mosqueId: user.mosqueId,
-      sessionVersion: user.sessionVersion,
+      sessionVersion: nextSessionVersion,
     });
 
     await this.sessionManager.setSessionCookie(token);
-    await this.userRepo.updateLastLogin(user.id, new Date());
 
     await this.auditLogger.log({
       action: "AUTH_DEV_QUICK_LOGIN",

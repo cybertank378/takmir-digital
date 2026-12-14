@@ -7,7 +7,9 @@ import type {
   AdminUpdateAccountInput,
   AdminUpdateAccountUseCase,
 } from "@/modules/users/application/usecases/AdminUpdateAccountUseCase";
+import type { DeleteUserUseCase } from "@/modules/users/application/usecases/DeleteUserUseCase";
 import type { GetAccountDashboardUseCase } from "@/modules/users/application/usecases/GetAccountDashboardUseCase";
+import type { DeleteUserRequestDTO } from "@/modules/users/domain/dto/UserRequestDTO";
 import type { AuthenticatedActor } from "@/security/Permissions";
 
 export class UserService {
@@ -15,7 +17,8 @@ export class UserService {
     private readonly getDashboardUseCase: GetAccountDashboardUseCase,
     private readonly createAccountUseCase: AdminCreateAccountUseCase,
     private readonly updateAccountUseCase: AdminUpdateAccountUseCase,
-  ) {}
+    private readonly deleteUserUseCase: DeleteUserUseCase,
+  ) { }
 
   getDashboard(
     actor: AuthenticatedActor | null,
@@ -38,5 +41,13 @@ export class UserService {
     meta: RequestMetadata,
   ) {
     return this.updateAccountUseCase.execute(actor, input, meta);
+  }
+
+  deleteAccount(
+    actor: AuthenticatedActor | null,
+    input: DeleteUserRequestDTO,
+    meta: RequestMetadata,
+  ) {
+    return this.deleteUserUseCase.execute(actor, input, meta);
   }
 }

@@ -22,5 +22,5 @@ export default async function DashboardReportsPage() {
     redirect("/dashboard");
   }
 
-  return <ReportsSection initialMosques={result.value} />;
+  return <ReportsSection initialMosques={result.value} actorRole={actor.role} />;
 }

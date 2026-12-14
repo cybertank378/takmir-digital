@@ -34,7 +34,7 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
     title: "Cara Mendaftar & Memverifikasi Email OTP 6 Digit",
     summary: "Panduan registrasi pengurus masjid hingga aktivasi akun melalui kode OTP.",
     steps: [
-      "Buka halaman Daftar Pengurus dan isi data pengurus, password minimal 12 karakter, serta lokasi kecamatan/kelurahan Kota Tangerang.",
+      "Buka halaman Daftar Pengurus dan isi data pengurus, password minimal 6 karakter (mengandung huruf besar, angka, dan karakter spesial), serta lokasi kecamatan/kelurahan Kota Tangerang.",
       "Periksa kotak masuk email untuk menerima kode OTP 6 digit yang berlaku 15 menit.",
       "Masukkan kode OTP pada halaman Verifikasi OTP agar akun aktif untuk login.",
     ],
@@ -94,6 +94,20 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
       "Super Admin menetapkan status Terverifikasi dan menyetujui penayangan di Portal Publik.",
     ],
   },
+  {
+    id: "art-7",
+    category: "Fasilitas & QR/Plang",
+    title: "Alur Pengajuan & Persetujuan Papanisasi (Plang Masjid)",
+    summary:
+      "Tahapan pengajuan papanisasi dari Pengurus Masjid, pengambilan dokumen & foto oleh Admin LTMNU, hingga persetujuan Super Admin beserta info waktu tunggu.",
+    steps: [
+      "Pengurus Masjid mengajukan permohonan Plang/Papanisasi melalui menu Data Fasilitas → tab Pengajuan QR LTMNU & Plang (khusus masjid berstatus Terverifikasi).",
+      "Admin LTMNU menindaklanjuti pengajuan dengan mengambil dokumen pendukung dan foto posisi rencana penempatan plang di lokasi masjid.",
+      "Admin LTMNU mengunggah foto posisi penempatan plang beserta keterangannya melalui menu Pengajuan Papanisasi untuk diteruskan ke Super Admin.",
+      "Super Admin meninjau foto posisi plang melalui menu Persetujuan Papanisasi lalu menetapkan keputusan Disetujui, Revisi, atau Ditolak.",
+      "Karena proses ini melibatkan verifikasi lapangan dan antrean persetujuan (memiliki waktu tunggu), sistem mengirimkan pemberitahuan otomatis via WhatsApp dan Lonceng Notifikasi kepada Admin LTMNU serta Pengurus Masjid di setiap perubahan status.",
+    ],
+  },
 ];
 
 export const HELP_FAQS: readonly HelpFaqItem[] = [
@@ -114,6 +128,24 @@ export const HELP_FAQS: readonly HelpFaqItem[] = [
     question: "Siapa yang dapat melihat dokumen SK Pengurus atau sertifikat AIW?",
     answer:
       "Dokumen legalitas disimpan di penyimpanan privat dan hanya dapat diakses oleh pengurus masjid bersangkutan, Admin LTMNU, dan Super Admin.",
+  },
+  {
+    id: "faq-4",
+    question: "Bagaimana alur pengajuan papanisasi (plang masjid) dari awal hingga disetujui?",
+    answer:
+      "Pengurus Masjid terlebih dahulu mengajukan permohonan papanisasi melalui menu Data Fasilitas. Selanjutnya, Admin LTMNU akan mengambil dokumen yang dibutuhkan serta foto posisi penempatan plang di lokasi masjid, lalu mengajukannya ke Super Admin melalui menu Pengajuan Papanisasi. Super Admin kemudian meninjau dan memutus persetujuan melalui menu Persetujuan Papanisasi.",
+  },
+  {
+    id: "faq-5",
+    question: "Mengapa pengajuan papanisasi memiliki waktu tunggu dan bagaimana cara memantaunya?",
+    answer:
+      "Proses papanisasi memerlukan tahapan pengambilan dokumen/foto lokasi oleh Admin LTMNU serta penelaahan oleh Super Admin sehingga membutuhkan waktu tunggu sesuai antrean. Agar tidak terjadi perbedaan persepsi, setiap tahapan dan perubahan status (Diajukan, Disetujui, Perlu Revisi, atau Ditolak) akan dikirimkan secara otomatis melalui WhatsApp dan Lonceng Notifikasi kepada Admin LTMNU maupun Pengurus Masjid.",
+  },
+  {
+    id: "faq-6",
+    question: "Apa yang harus dilakukan jika pengajuan papanisasi berstatus Perlu Revisi?",
+    answer:
+      "Admin LTMNU dapat melihat catatan revisi dari Super Admin pada tab Daftar Masjid Pengajuan Papanisasi (klik Lihat Detail) maupun pada pesan notifikasi, lalu melengkapi ulang foto posisi penempatan plang atau keterangan yang diminta sebelum diproses kembali.",
   },
 ];
 

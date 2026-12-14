@@ -17,7 +17,7 @@ export function DashboardHeroCard({
   featured = false,
 }: DashboardHeroCardProps) {
   return (
-    <Card elevated={featured} className={featured ? "border-[#16734f]/35 bg-[#eaf5ef]/55" : ""}>
+    <Card className={featured ? "border-[#16734f]/35 bg-[#eaf5ef]/55 shadow-sm" : ""}>
       <div className="flex items-center justify-between">
         <span className="text-sm font-medium text-[#64748b]">{label}</span>
         {icon}

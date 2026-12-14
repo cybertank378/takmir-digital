@@ -115,6 +115,8 @@ export interface AtomicAuditInput {
 export interface MosqueVerificationRepositoryPort {
   findMosqueStatuses(mosqueId: string): Promise<{
     readonly id: string;
+    readonly name?: string;
+    readonly ltmnuCode?: string;
     readonly verificationStatus: DomainVerificationStatus;
     readonly publicationStatus: DomainPublicationStatus;
   } | null>;
@@ -143,5 +145,11 @@ export interface MosqueVerificationRepositoryPort {
     readonly decision: "AKTIF" | "DITOLAK";
     readonly notes: string;
     readonly audit: AtomicAuditInput;
-  }): Promise<{ readonly id: string; readonly status: string } | null>;
+  }): Promise<{
+    readonly id: string;
+    readonly status: string;
+    readonly mosqueId?: string | null;
+    readonly mosqueName?: string;
+    readonly ltmnuCode?: string;
+  } | null>;
 }

@@ -1,14 +1,16 @@
+import type { PublicationStatus } from "@/libs/enums";
 import type { BrandingRequestEntity } from "@/modules/branding-requests/domain/entities/BrandingRequestEntity";
 import type {
   BrandingRequestDTO,
   DomainBrandingRequestType,
+  MosqueBrandingEligibility,
 } from "@/modules/branding-requests/domain/types/BrandingRequestTypes";
+import type { LtmnuRegistrationTier } from "@/modules/mosques/domain/utils/ltmnuCodeGenerator";
 
 export interface CreateBrandingRequestInput {
   readonly mosqueId: string;
   readonly requestedById: string;
   readonly type: DomainBrandingRequestType;
-  readonly notes: string | null;
 }
 
 export interface BrandingRequestRepositoryPort {
@@ -21,4 +23,12 @@ export interface BrandingRequestRepositoryPort {
   listAll(): Promise<readonly BrandingRequestDTO[]>;
   create(input: CreateBrandingRequestInput): Promise<BrandingRequestDTO>;
   update(entity: BrandingRequestEntity): Promise<BrandingRequestDTO>;
+  findMosqueEligibility?(mosqueId: string): Promise<MosqueBrandingEligibility | null>;
+  hasOtherActiveRequest?(mosqueId: string, excludeRequestId: string): Promise<boolean>;
+  syncMosquePublicationAndQr?(params: {
+    readonly mosqueId: string;
+    readonly publicationStatus?: PublicationStatus;
+    readonly qrPrintedAt?: Date;
+    readonly targetTier?: LtmnuRegistrationTier;
+  }): Promise<void>;
 }

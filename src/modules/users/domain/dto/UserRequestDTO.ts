@@ -1,3 +1,4 @@
+// src/modules/users/domain/dto/UserRequestDTO.ts
 import type { DomainAccountStatus, DomainUserRole } from "@/modules/users/domain/types/UserTypes";
 
 export interface ListUsersRequestDTO {
@@ -14,4 +15,18 @@ export interface AdminCreateUserRequestDTO {
   readonly role: DomainUserRole;
   readonly status: DomainAccountStatus;
   readonly mosqueId: string | null;
+}
+
+export interface AdminUpdateUserRequestDTO {
+  readonly userId: string;
+  readonly name: string;
+  readonly phone: string | null;
+  readonly password?: string;
+  readonly role: DomainUserRole;
+  readonly status: DomainAccountStatus;
+  readonly mosqueId: string | null;
+}
+
+export interface DeleteUserRequestDTO {
+  readonly userId: string;
 }

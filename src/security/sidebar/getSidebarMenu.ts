@@ -1,20 +1,21 @@
 import {
   BarChart3,
-  Building2,
   CalendarRange,
   Check,
   CheckCircle2,
+  FilePlus2,
   Flag,
   Globe,
   HelpCircle,
   Home,
-  Layers,
   LayoutDashboard,
   ShieldCheck,
+  Signpost,
   UserCog,
-  Users,
 } from "lucide-react";
+import { PengurusIcon, MasjidIcon, FasilitasIcon } from "@/shared-ui/components/Icons";
 import type { ElementType } from "react";
+import { APP_ROUTES } from "@/libs/Constants";
 import { UserRole } from "@/libs/enums";
 import { canAccess } from "@/security/fieldGuard";
 import type { Permission } from "@/security/rbacConfig";
@@ -57,19 +58,33 @@ export function getSidebarMenu(role: UserRole, hasMosque: boolean): SidebarGroup
         items: [
           {
             label: "Dashboard",
-            path: "/dashboard",
+            path: APP_ROUTES.DASHBOARD,
             icon: LayoutDashboard,
             permission: "dashboard:view",
           },
           {
             label: "Verifikasi Pendaftaran",
-            path: "/dashboard/verifications",
+            path: APP_ROUTES.DASHBOARD_VERIFICATIONS,
             icon: Check,
             permission: "registration:verify",
           },
           {
+            label: "Pengajuan Publikasi",
+            path: APP_ROUTES.DASHBOARD_PUBLICATION_REQUEST,
+            icon: FilePlus2,
+            permission: "mosque:publication:request",
+            activeMatchPrefixes: [APP_ROUTES.DASHBOARD_PUBLICATION_REQUEST],
+          },
+          {
+            label: "Pengajuan Papanisasi",
+            path: APP_ROUTES.DASHBOARD_PAPANISASI,
+            icon: Signpost,
+            permission: "mosque:papanisasi:read",
+            activeMatchPrefixes: [APP_ROUTES.DASHBOARD_PAPANISASI],
+          },
+          {
             label: "Laporan dan Statistik",
-            path: "/dashboard/reports",
+            path: APP_ROUTES.DASHBOARD_REPORTS,
             icon: BarChart3,
             permission: "mosque:list:admin",
           },
@@ -91,34 +106,42 @@ export function getSidebarMenu(role: UserRole, hasMosque: boolean): SidebarGroup
         items: [
           {
             label: "Dashboard",
-            path: "/dashboard",
+            path: APP_ROUTES.DASHBOARD,
             icon: LayoutDashboard,
             permission: "dashboard:view",
           },
           {
+            label: "Data Masjid",
+            path: APP_ROUTES.DASHBOARD_MOSQUES,
+            icon: MasjidIcon,
+            permission: "mosque:list:admin",
+            activeMatchPrefixes: [APP_ROUTES.DASHBOARD_MOSQUES],
+          },
+          {
             label: "Verifikasi Pendaftaran",
-            path: "/dashboard/verifications",
+            path: APP_ROUTES.DASHBOARD_VERIFICATIONS,
             icon: ShieldCheck,
             permission: "registration:verify",
           },
           {
-            label: "Data Masjid",
-            path: "/dashboard/mosques",
-            icon: Building2,
-            permission: "mosque:list:admin",
-            activeMatchPrefixes: ["/dashboard/mosques"],
-          },
-          {
             label: "Persetujuan Verifikasi",
-            path: "/dashboard/approvals",
+            path: APP_ROUTES.DASHBOARD_APPROVALS,
             icon: Check,
             permission: "mosque:approve:final",
           },
           {
             label: "Persetujuan Publikasi",
-            path: "/dashboard/publications",
+            path: APP_ROUTES.DASHBOARD_PUBLICATIONS,
             icon: Flag,
             permission: "mosque:publication:manage",
+            activeMatchPrefixes: [APP_ROUTES.DASHBOARD_PUBLICATIONS],
+          },
+          {
+            label: "Persetujuan Papanisasi",
+            path: APP_ROUTES.DASHBOARD_PAPANISASI,
+            icon: Signpost,
+            permission: "mosque:papanisasi:read",
+            activeMatchPrefixes: [APP_ROUTES.DASHBOARD_PAPANISASI],
           },
         ],
       },
@@ -127,13 +150,13 @@ export function getSidebarMenu(role: UserRole, hasMosque: boolean): SidebarGroup
         items: [
           {
             label: "Laporan dan Statistik",
-            path: "/dashboard/reports",
+            path: APP_ROUTES.DASHBOARD_REPORTS,
             icon: BarChart3,
             permission: "mosque:list:admin",
           },
           {
             label: "Kelola Pengguna",
-            path: "/dashboard/users",
+            path: APP_ROUTES.DASHBOARD_USERS,
             icon: UserCog,
             permission: "user:manage",
           },
@@ -155,31 +178,31 @@ export function getSidebarMenu(role: UserRole, hasMosque: boolean): SidebarGroup
         items: [
           {
             label: "Dashboard",
-            path: "/dashboard",
+            path: APP_ROUTES.DASHBOARD,
             icon: Home,
             permission: "dashboard:view",
           },
           {
             label: "Profil Masjid",
-            path: "/dashboard/profile",
-            icon: Building2,
+            path: APP_ROUTES.DASHBOARD_PROFILE,
+            icon: MasjidIcon,
             permission: "mosque:profile:manage",
           },
           {
             label: "Data Takmir",
-            path: "/dashboard/takmirs",
-            icon: Users,
+            path: APP_ROUTES.DASHBOARD_TAKMIRS,
+            icon: PengurusIcon,
             permission: "takmir:manage",
           },
           {
             label: "Data Fasilitas",
-            path: "/dashboard/facilities",
-            icon: Layers,
+            path: APP_ROUTES.DASHBOARD_FACILITIES,
+            icon: FasilitasIcon,
             permission: "facility:manage",
           },
           {
             label: "Data Kegiatan",
-            path: "/dashboard/activities",
+            path: APP_ROUTES.DASHBOARD_ACTIVITIES,
             icon: CalendarRange,
             permission: "activity:manage",
           },
@@ -190,7 +213,7 @@ export function getSidebarMenu(role: UserRole, hasMosque: boolean): SidebarGroup
         items: [
           {
             label: "Bantuan & Panduan",
-            path: "/dashboard/help",
+            path: APP_ROUTES.DASHBOARD_HELP,
             icon: HelpCircle,
             permission: "help:view",
           },
@@ -208,7 +231,7 @@ export function getSidebarMenu(role: UserRole, hasMosque: boolean): SidebarGroup
   const mainItems: SidebarItem[] = [
     {
       label: "Dashboard",
-      path: "/dashboard",
+      path: APP_ROUTES.DASHBOARD,
       icon: Home,
       permission: "dashboard:view",
     },
@@ -218,25 +241,25 @@ export function getSidebarMenu(role: UserRole, hasMosque: boolean): SidebarGroup
     mainItems.push(
       {
         label: "Profil Masjid",
-        path: "/dashboard/profile",
-        icon: Building2,
+        path: APP_ROUTES.DASHBOARD_PROFILE,
+        icon: MasjidIcon,
         permission: "mosque:profile:manage",
       },
       {
         label: "Data Takmir",
-        path: "/dashboard/takmirs",
-        icon: Users,
+        path: APP_ROUTES.DASHBOARD_TAKMIRS,
+        icon: PengurusIcon,
         permission: "takmir:manage",
       },
       {
         label: "Data Fasilitas",
-        path: "/dashboard/facilities",
-        icon: Layers,
+        path: APP_ROUTES.DASHBOARD_FACILITIES,
+        icon: FasilitasIcon,
         permission: "facility:manage",
       },
       {
         label: "Data Kegiatan",
-        path: "/dashboard/activities",
+        path: APP_ROUTES.DASHBOARD_ACTIVITIES,
         icon: CalendarRange,
         permission: "activity:manage",
       },
@@ -246,16 +269,16 @@ export function getSidebarMenu(role: UserRole, hasMosque: boolean): SidebarGroup
   mainItems.push(
     {
       label: "Verifikasi Pendaftaran",
-      path: "/dashboard/verifications",
+      path: APP_ROUTES.DASHBOARD_VERIFICATIONS,
       icon: ShieldCheck,
       permission: "registration:verify",
     },
     {
       label: "Data Masjid",
-      path: "/dashboard/mosques",
-      icon: Building2,
+      path: APP_ROUTES.DASHBOARD_MOSQUES,
+      icon: MasjidIcon,
       permission: "mosque:list:admin",
-      activeMatchPrefixes: ["/dashboard/mosques"],
+      activeMatchPrefixes: [APP_ROUTES.DASHBOARD_MOSQUES],
     },
   );
 
@@ -269,19 +292,19 @@ export function getSidebarMenu(role: UserRole, hasMosque: boolean): SidebarGroup
       items: [
         {
           label: "Persetujuan Verifikasi",
-          path: "/dashboard/approvals",
+          path: APP_ROUTES.DASHBOARD_APPROVALS,
           icon: CheckCircle2,
           permission: "mosque:approve:final",
         },
         {
           label: "Publikasi Portal",
-          path: "/dashboard/publications",
+          path: APP_ROUTES.DASHBOARD_PUBLICATIONS,
           icon: Globe,
           permission: "mosque:publication:manage",
         },
         {
           label: "Manajemen Akun",
-          path: "/dashboard/users",
+          path: APP_ROUTES.DASHBOARD_USERS,
           icon: UserCog,
           permission: "user:manage",
         },
@@ -292,7 +315,7 @@ export function getSidebarMenu(role: UserRole, hasMosque: boolean): SidebarGroup
       items: [
         {
           label: "Bantuan & Panduan",
-          path: "/dashboard/help",
+          path: APP_ROUTES.DASHBOARD_HELP,
           icon: HelpCircle,
           permission: "help:view",
         },

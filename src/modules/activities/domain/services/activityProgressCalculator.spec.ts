@@ -4,13 +4,13 @@ import { calculateActivityProgress } from "@/modules/activities/domain/services/
 import type { ActivityAnswerDTO } from "@/modules/activities/domain/types/ActivityTypes";
 
 describe("calculateActivityProgress", () => {
-  it("reports 28 total questions and 0% when empty", () => {
+  it("reports 29 total questions and 0% when empty", () => {
     // Arrange & Act
     const summary = calculateActivityProgress([]);
 
     // Assert
-    expect(ACTIVITY_QUESTIONS).toHaveLength(28);
-    expect(summary.totalQuestions).toBe(28);
+    expect(ACTIVITY_QUESTIONS).toHaveLength(29);
+    expect(summary.totalQuestions).toBe(29);
     expect(summary.answeredCount).toBe(0);
     expect(summary.percentage).toBe(0);
     expect(summary.sections).toHaveLength(7);
@@ -32,7 +32,7 @@ describe("calculateActivityProgress", () => {
     const sectionA = summary.sections.find((s) => s.sectionCode === "A");
     const sectionB = summary.sections.find((s) => s.sectionCode === "B");
 
-    // Assert (4 / 28 = 14.28% -> 14%)
+    // Assert (4 / 29 = 13.79% -> 14%)
     expect(summary.answeredCount).toBe(4);
     expect(summary.yesCount).toBe(3);
     expect(summary.noCount).toBe(1);

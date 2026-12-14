@@ -1,15 +1,6 @@
 "use client";
 
-import {
-  Building2,
-  CheckCircle2,
-  LayoutGrid,
-  ListPlus,
-  Pencil,
-  Plus,
-  Search,
-  Trash2,
-} from "lucide-react";
+import { CheckCircle2, LayoutGrid, ListPlus, Plus } from "lucide-react";
 import { type FormEvent, useMemo, useRef, useState } from "react";
 import { FACILITY_CATEGORIES } from "@/modules/facilities/domain/constants/defaultFacilities";
 import type {
@@ -17,10 +8,11 @@ import type {
   FacilitySummaryDTO,
 } from "@/modules/facilities/domain/types/FacilityTypes";
 import { useFacilitiesApi } from "@/modules/facilities/presentation/hooks/useFacilitiesApi";
-import Button from "@/shared-ui/components/Button";
+import { FacilityFormCard } from "@/sections/facilities/molecules/FacilityFormCard";
+import { FacilityListCard } from "@/sections/facilities/molecules/FacilityListCard";
+import { Button } from "@/shared-ui/components/Button";
+import { MasjidIcon } from "@/shared-ui/components/Icons";
 import { Modal } from "@/shared-ui/components/Modal";
-import { SelectField } from "@/shared-ui/components/SelectField";
-import TextField from "@/shared-ui/components/TextField";
 
 interface FacilityInventoryPanelProps {
   readonly mosqueId: string;
@@ -64,14 +56,12 @@ export function FacilityInventoryPanel({
     readonly text: string;
   } | null>(null);
 
-  // Inline Form State
   const [editingItem, setEditingItem] = useState<FacilityDTO | null>(null);
   const [category, setCategory] = useState<string>("");
   const [name, setName] = useState("");
   const [unit, setUnit] = useState("");
   const [qty, setQty] = useState("0");
 
-  // Delete Modal
   const [deletingItem, setDeletingItem] = useState<FacilityDTO | null>(null);
 
   const filteredItems = useMemo(() => {
@@ -204,10 +194,9 @@ export function FacilityInventoryPanel({
 
   return (
     <div className="flex flex-col gap-5">
-      {/* Banner Identitas Masjid */}
       <div className="flex flex-wrap items-center gap-3.5 rounded-xl border border-[#e2e8f0] p-3.5">
         <div className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-[#eaf5ef] text-[#16734f]">
-          <Building2 className="h-6 w-6" strokeWidth={1.75} aria-hidden="true" />
+          <MasjidIcon className="h-6 w-6" strokeWidth={1.75} aria-hidden="true" />
         </div>
         <div className="min-w-0 flex-1">
           <strong className="block truncate text-base font-bold text-[#172b24]">
@@ -220,7 +209,6 @@ export function FacilityInventoryPanel({
         </span>
       </div>
 
-      {/* Ringkasan */}
       <div className="grid grid-cols-2 gap-3">
         <div className="flex items-center gap-3 rounded-xl border border-[#e2e8f0] p-3.5">
           <div className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-[#eaf5ef] text-[#16734f]">
@@ -248,7 +236,6 @@ export function FacilityInventoryPanel({
         </div>
       </div>
 
-      {/* Pintasan Aksi Atas */}
       <div className="flex flex-wrap justify-end gap-2">
         {items.length === 0 ? (
           <Button
@@ -262,212 +249,71 @@ export function FacilityInventoryPanel({
             Inisialisasi 56 Fasilitas Bawaan
           </Button>
         ) : null}
-        <Button type="button" onClick={handleStartAdd} leftIcon={Plus}>
-          Tambah Data Fasilitas
+        <Button type="button" color="primary" onClick={handleStartAdd} leftIcon={Plus}>
+          Tambah Fasilitas Baru
         </Button>
       </div>
 
       {feedback ? (
         <div
-          role="alert"
-          className={`rounded-xl border px-4 py-3 text-sm ${
+          className={`rounded-xl border px-3.5 py-2.5 text-sm ${
             feedback.ok
-              ? "border-[#16734f]/30 bg-[#eaf5ef] text-[#16734f]"
-              : "border-[#fecaca] bg-[#fef2f2] text-[#b91c1c]"
+              ? "border-[#b7e1cc] bg-[#eaf5ef] text-[#135c40]"
+              : "border-[#fecaca] bg-[#fef2f2] text-[#991b1b]"
           }`}
         >
           {feedback.text}
         </div>
       ) : null}
 
-      {/* Formulir Pendataan Inline */}
-      <form ref={formRef} onSubmit={handleSaveFacility} className="scroll-mt-6">
-        <div className="mb-4">
-          <span className="mb-2 inline-block rounded-full bg-[#eaf5ef] px-2.5 py-1 text-[11px] font-extrabold text-[#16734f]">
-            FORMULIR PENDATAAN
-          </span>
-          <h2 className="text-lg font-bold text-[#172b24]">
-            {editingItem ? "Edit Data Fasilitas" : "Data Fasilitas"}
-          </h2>
-          <p className="mt-1 text-sm text-[#64748b]">
-            Isi data fasilitas masjid. Data yang sudah diinput akan ditampilkan pada daftar di
-            bagian bawah.
-          </p>
-        </div>
+      <FacilityFormCard
+        formRef={formRef}
+        isEditing={Boolean(editingItem)}
+        isBusy={isBusy}
+        category={category}
+        name={name}
+        unit={unit}
+        qty={qty}
+        categories={FACILITY_CATEGORIES}
+        unitOptions={UNIT_OPTIONS}
+        onCategoryChange={setCategory}
+        onNameChange={setName}
+        onUnitChange={setUnit}
+        onQtyChange={setQty}
+        onCancelEdit={resetForm}
+        onSubmit={handleSaveFacility}
+      />
 
-        <div className="rounded-xl border border-[#e2e8f0] p-4 sm:p-5">
-          <h3 className="mb-4 text-[15px] font-bold text-[#244c39]">A. Identitas Fasilitas</h3>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <SelectField
-              label="Kategori Fasilitas"
-              required
-              placeholder="Pilih kategori"
-              value={category}
-              onChange={(e) => setCategory(e.target.value)}
-              options={FACILITY_CATEGORIES.map((c) => ({ value: c, label: c }))}
-            />
-            <TextField
-              label="Nama Fasilitas"
-              required
-              placeholder="Contoh: Lemari penyimpanan"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-            />
-          </div>
-          <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <SelectField
-              label="Satuan"
-              required
-              placeholder="Pilih satuan"
-              value={unit}
-              onChange={(e) => setUnit(e.target.value)}
-              options={UNIT_OPTIONS}
-            />
-            <TextField
-              label="Jumlah"
-              type="number"
-              required
-              min={0}
-              step={1}
-              value={qty}
-              onChange={(e) => setQty(e.target.value)}
-              helperText="Isi 0 apabila fasilitas belum tersedia."
-            />
-          </div>
-        </div>
+      <FacilityListCard
+        totalItemsCount={items.length}
+        filteredItems={filteredItems}
+        categories={FACILITY_CATEGORIES}
+        unitOptions={UNIT_OPTIONS}
+        selectedCategory={selectedCategory}
+        selectedUnit={selectedUnit}
+        search={search}
+        onSelectCategory={setSelectedCategory}
+        onSelectUnit={setSelectedUnit}
+        onSearchChange={setSearch}
+        onEdit={handleEditItem}
+        onDelete={setDeletingItem}
+      />
 
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#e2e8f0] pt-4">
-          <span className="text-xs text-[#64748b]">Kolom bertanda * wajib diisi.</span>
-          <div className="flex flex-wrap gap-2">
-            {editingItem ? (
-              <Button type="button" variant="label" color="secondary" onClick={resetForm}>
-                Batal
-              </Button>
-            ) : null}
-            <Button type="submit" loading={isBusy}>
-              {editingItem ? "Simpan Perubahan" : "Simpan Data Fasilitas"}
-            </Button>
-          </div>
-        </div>
-      </form>
-
-      {/* Daftar Fasilitas Masjid */}
-      <div className="mt-4">
-        <div className="mb-3">
-          <h2 className="text-lg font-bold text-[#172b24]">Daftar Fasilitas Masjid</h2>
-          <p className="text-sm text-[#64748b]">Daftar fasilitas terdaftar pada masjid ini.</p>
-        </div>
-
-        {/* Tab Kategori Scrollable */}
-        <div className="mb-3 flex gap-2 overflow-x-auto pb-2">
-          <Button
-            type="button"
-            size="sm"
-            variant={selectedCategory === "" ? "label" : "outline"}
-            color={selectedCategory === "" ? "primary" : "secondary"}
-            onClick={() => setSelectedCategory("")}
-            className="shrink-0 rounded-full"
-          >
-            Semua Fasilitas
-          </Button>
-          {FACILITY_CATEGORIES.map((cat) => (
-            <Button
-              key={cat}
-              type="button"
-              size="sm"
-              variant={selectedCategory === cat ? "label" : "outline"}
-              color={selectedCategory === cat ? "primary" : "secondary"}
-              onClick={() => setSelectedCategory(cat)}
-              className="shrink-0 rounded-full"
-            >
-              {cat}
-            </Button>
-          ))}
-        </div>
-
-        {/* Toolbar Pencarian & Filter Satuan */}
-        <div className="mb-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <div className="sm:col-span-2">
-            <TextField
-              label="Cari Fasilitas"
-              placeholder="Cari nama fasilitas..."
-              leftIcon={Search}
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-          </div>
-          <SelectField
-            label="Filter Satuan"
-            value={selectedUnit}
-            onChange={(e) => setSelectedUnit(e.target.value)}
-            options={[{ value: "", label: "Semua Satuan" }, ...UNIT_OPTIONS]}
-          />
-        </div>
-
-        {/* List Bordered */}
-        <div className="overflow-hidden rounded-xl border border-[#e2e8f0]">
-          {filteredItems.length === 0 ? (
-            <p className="p-6 text-center text-sm text-[#64748b]">
-              {items.length === 0
-                ? 'Belum ada data fasilitas. Klik "Inisialisasi 56 Fasilitas Bawaan" atau isi formulir di atas.'
-                : "Belum ada fasilitas pada kategori atau filter ini."}
-            </p>
-          ) : (
-            <div className="divide-y divide-[#e2e8f0]">
-              {filteredItems.map((item) => (
-                <div
-                  key={item.id}
-                  className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:flex-nowrap"
-                >
-                  <div className="min-w-0 flex-1">
-                    <div className="font-bold text-[#172b24]">{item.name}</div>
-                    <div className="text-xs text-[#64748b]">
-                      {item.category} · Satuan: {item.unit}
-                    </div>
-                  </div>
-                  <div className="tabular-nums min-w-[90px] text-right text-sm font-bold text-[#145b40]">
-                    {item.qty} {item.unit}
-                  </div>
-                  <div className="flex w-full shrink-0 justify-end gap-2 sm:w-auto">
-                    <Button
-                      type="button"
-                      variant="label"
-                      color="secondary"
-                      onClick={() => handleEditItem(item)}
-                      leftIcon={Pencil}
-                    >
-                      Edit
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="filled"
-                      color="error"
-                      onClick={() => setDeletingItem(item)}
-                      leftIcon={Trash2}
-                    >
-                      Hapus
-                    </Button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* Modal Konfirmasi Hapus */}
       <Modal
         open={Boolean(deletingItem)}
-        title="Konfirmasi Hapus Fasilitas"
         onClose={() => setDeletingItem(null)}
-        onSubmit={handleConfirmDelete}
-        submitText="Ya, Hapus Fasilitas"
+        title="Hapus Data Fasilitas"
+        size="sm"
+        onSubmit={() => void handleConfirmDelete()}
+        submitText="Hapus"
         submitColor="error"
         submitLoading={isBusy}
         cancelText="Batal"
       >
-        <p>
-          Apakah Anda yakin ingin menghapus fasilitas <strong>{deletingItem?.name}</strong>?
+        <p className="text-sm text-[#475569]">
+          Yakin ingin menghapus fasilitas{" "}
+          <strong className="text-[#172b24]">{deletingItem?.name}</strong>? Tindakan ini tidak
+          dapat dibatalkan.
         </p>
       </Modal>
     </div>

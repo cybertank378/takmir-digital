@@ -22,24 +22,24 @@ interface RecursiveSidebarItemProps {
 function getBadgeToneClasses(tone: SidebarBadgeTone = "primary"): string {
   switch (tone) {
     case "primary":
-      return "rounded-full border border-[#16734f]/30 bg-[#eaf5ef] px-2.5 py-0.5 text-[11px] font-bold text-[#16734f]";
+      return "rounded-full border border-white/25 bg-white/15 px-2.5 py-0.5 text-[11px] font-bold text-white";
     case "emerald":
-      return "rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700";
+      return "rounded-full border border-emerald-300/35 bg-emerald-400/20 px-2.5 py-0.5 text-[11px] font-bold text-emerald-100";
     case "warning":
-      return "rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-bold text-amber-700";
+      return "rounded-full border border-amber-300/35 bg-amber-400/20 px-2.5 py-0.5 text-[11px] font-bold text-amber-100";
     case "neutral":
-      return "px-1.5 text-xs font-semibold text-slate-400 group-hover:text-[#16734f]";
+      return "px-1.5 text-xs font-semibold text-emerald-200/80 group-hover:text-white";
   }
 }
 
 function getCollapsedDotColor(tone: SidebarBadgeTone = "primary"): string {
   switch (tone) {
     case "emerald":
-      return "bg-emerald-500";
+      return "bg-emerald-300";
     case "warning":
-      return "bg-amber-500";
+      return "bg-amber-300";
     default:
-      return "bg-[#16734f]";
+      return "bg-white";
   }
 }
 
@@ -87,17 +87,15 @@ export function RecursiveSidebarItem({
   const Icon = item.icon;
   const paddingLeft = collapsed ? 0 : 12 + depth * 16;
 
-  const expandedItemClass = `group flex h-11 w-full items-center justify-between rounded-xl pr-3 transition-all duration-150 ${
-    isActive
-      ? "bg-[#16734f] font-semibold text-white shadow-sm"
-      : "border border-transparent font-medium text-slate-600 hover:border-[#16734f]/30 hover:bg-[#eaf5ef] hover:text-[#16734f]"
-  }`;
+  const expandedItemClass = `group flex h-11 w-full items-center justify-between rounded-xl pr-3 transition-all duration-150 ${isActive
+      ? "bg-white font-semibold text-[#16734f] shadow-sm"
+      : "border border-transparent font-medium text-emerald-50/90 hover:border-white/15 hover:bg-white/10 hover:text-white"
+    }`;
 
-  const collapsedItemClass = `group relative mx-auto flex h-11 w-11 items-center justify-center rounded-xl transition-all duration-150 ${
-    isActive
-      ? "bg-[#16734f] text-white shadow-sm"
-      : "border border-transparent text-slate-500 hover:border-[#16734f]/30 hover:bg-[#eaf5ef] hover:text-[#16734f]"
-  }`;
+  const collapsedItemClass = `group relative mx-auto flex h-11 w-11 items-center justify-center rounded-xl transition-all duration-150 ${isActive
+      ? "bg-white text-[#16734f] shadow-sm"
+      : "border border-transparent text-emerald-100/85 hover:border-white/15 hover:bg-white/10 hover:text-white"
+    }`;
 
   const handleToggle = () => {
     setOpenKey((prev) => (prev === itemKey ? null : itemKey));
@@ -116,15 +114,14 @@ export function RecursiveSidebarItem({
           {Icon ? (
             <Icon
               size={19}
-              className={`shrink-0 transition-colors ${
-                isActive ? "text-white" : "text-slate-500 group-hover:text-[#16734f]"
-              }`}
+              className={`shrink-0 transition-colors ${isActive ? "text-[#16734f]" : "text-emerald-100/85 group-hover:text-white"
+                }`}
             />
           ) : null}
 
           {!isActive && item.badge ? (
             <span
-              className={`absolute top-1.5 right-1.5 h-2 w-2 rounded-full ring-2 ring-white ${getCollapsedDotColor(
+              className={`absolute top-1.5 right-1.5 h-2 w-2 rounded-full ring-2 ring-[#16734f] ${getCollapsedDotColor(
                 item.badge.tone,
               )}`}
             />
@@ -135,7 +132,7 @@ export function RecursiveSidebarItem({
   }
 
   const rightBadgeElement = isActive ? (
-    <span className="rounded-lg bg-white/20 px-2.5 py-0.5 text-[11px] font-bold text-white">
+    <span className="rounded-lg bg-[#16734f]/10 px-2.5 py-0.5 text-[11px] font-bold text-[#16734f]">
       Aktif
     </span>
   ) : item.badge ? (
@@ -143,7 +140,7 @@ export function RecursiveSidebarItem({
   ) : item.external ? (
     <ExternalLink
       size={14}
-      className="shrink-0 text-slate-400 transition-colors group-hover:text-[#16734f]"
+      className="shrink-0 text-emerald-200/75 transition-colors group-hover:text-white"
     />
   ) : null;
 
@@ -160,9 +157,8 @@ export function RecursiveSidebarItem({
             {Icon ? (
               <Icon
                 size={18}
-                className={`shrink-0 transition-colors ${
-                  isActive ? "text-white" : "text-slate-400 group-hover:text-[#16734f]"
-                }`}
+                className={`shrink-0 transition-colors ${isActive ? "text-[#16734f]" : "text-emerald-200/80 group-hover:text-white"
+                  }`}
               />
             ) : null}
             <span className="truncate text-[13px]">{item.label}</span>
@@ -170,7 +166,8 @@ export function RecursiveSidebarItem({
 
           <ChevronDown
             size={15}
-            className={`shrink-0 transition-transform duration-200 ${open ? "rotate-180" : ""}`}
+            className={`shrink-0 transition-transform duration-200 ${isActive ? "text-[#16734f]" : "text-emerald-200/80 group-hover:text-white"
+              } ${open ? "rotate-180" : ""}`}
           />
         </button>
       ) : (
@@ -184,9 +181,8 @@ export function RecursiveSidebarItem({
             {Icon ? (
               <Icon
                 size={18}
-                className={`shrink-0 transition-colors ${
-                  isActive ? "text-white" : "text-slate-400 group-hover:text-[#16734f]"
-                }`}
+                className={`shrink-0 transition-colors ${isActive ? "text-[#16734f]" : "text-emerald-200/80 group-hover:text-white"
+                  }`}
               />
             ) : null}
             <span className="truncate text-[13px]">{item.label}</span>

@@ -28,6 +28,7 @@ describe("LoginUseCase & LogoutUseCase", () => {
       updatedAt: now,
     });
 
+    let currentSessionVersion = 2;
     let cookieToken: string | null = null;
     const auditLogs: AuditLogEntry[] = [];
 
@@ -61,7 +62,16 @@ describe("LoginUseCase & LogoutUseCase", () => {
       async update() {
         return user;
       },
+      async delete() {},
       async updateLastLogin() {},
+      async rotateSessionOnLogin() {
+        currentSessionVersion += 1;
+        return currentSessionVersion;
+      },
+      async incrementSessionVersion() {
+        currentSessionVersion += 1;
+        return currentSessionVersion;
+      },
       async mosqueExists() {
         return true;
       },
@@ -99,15 +109,16 @@ describe("LoginUseCase & LogoutUseCase", () => {
 
     return {
       getCookieToken: () => cookieToken,
+      getSessionVersion: () => currentSessionVersion,
       auditLogs,
       loginUseCase: new LoginUseCase(userRepo, hasher, sessionManager, auditLogger),
-      logoutUseCase: new LogoutUseCase(sessionManager, auditLogger),
+      logoutUseCase: new LogoutUseCase(userRepo, sessionManager, auditLogger),
     };
   };
 
-  it("logs in with username/email and sets session cookie", async () => {
+  it("logs in with username/email, rotates sessionVersion, and sets session cookie", async () => {
     // Arrange
-    const { loginUseCase, getCookieToken, auditLogs } = createDeps("AKTIF");
+    const { loginUseCase, getCookieToken, getSessionVersion, auditLogs } = createDeps("AKTIF");
 
     // Act
     const res = await loginUseCase.execute(
@@ -117,8 +128,32 @@ describe("LoginUseCase & LogoutUseCase", () => {
 
     // Assert
     expect(res.ok).toBe(true);
-    expect(getCookieToken()).toBe("jwt:u-1:v2");
+    expect(getSessionVersion()).toBe(3);
+    expect(getCookieToken()).toBe("jwt:u-1:v3");
     expect(auditLogs[0]?.action).toBe("AUTH_LOGIN_SUCCESS");
+  });
+
+  it("invalidates previous device session when the same user logs in from another device", async () => {
+    // Arrange
+    const { loginUseCase, getCookieToken, getSessionVersion } = createDeps("AKTIF");
+
+    // Act: Device A logs in, then Device B logs in
+    await loginUseCase.execute(
+      { identifier: "ahmad", password: "ValidPassword123" },
+      { ipAddress: "10.0.0.1", userAgent: "Device-A" },
+    );
+    const deviceAToken = getCookieToken();
+
+    await loginUseCase.execute(
+      { identifier: "ahmad", password: "ValidPassword123" },
+      { ipAddress: "10.0.0.2", userAgent: "Device-B" },
+    );
+    const deviceBToken = getCookieToken();
+
+    // Assert: Device B receives a higher sessionVersion, superseding Device A
+    expect(deviceAToken).toBe("jwt:u-1:v3");
+    expect(deviceBToken).toBe("jwt:u-1:v4");
+    expect(getSessionVersion()).toBe(4);
   });
 
   it("rejects wrong password with UnauthorizedError and records audit log", async () => {
@@ -173,13 +208,14 @@ describe("LoginUseCase & LogoutUseCase", () => {
     if (!inactiveRes.ok) expect(inactiveRes.error).toBeInstanceOf(ForbiddenError);
   });
 
-  it("clears session cookie on logout", async () => {
+  it("clears session cookie and increments sessionVersion on logout to invalidate all sessions", async () => {
     // Arrange
-    const { loginUseCase, logoutUseCase, getCookieToken } = createDeps("AKTIF");
+    const { loginUseCase, logoutUseCase, getCookieToken, getSessionVersion } = createDeps("AKTIF");
     await loginUseCase.execute(
       { identifier: "ahmad", password: "ValidPassword123" },
       { ipAddress: "127.0.0.1", userAgent: "Vitest" },
     );
+    expect(getSessionVersion()).toBe(3);
 
     // Act
     const res = await logoutUseCase.execute(
@@ -187,7 +223,7 @@ describe("LoginUseCase & LogoutUseCase", () => {
         userId: "u-1",
         role: "PENGURUS_MASJID",
         mosqueId: "mosque-1",
-        sessionVersion: 2,
+        sessionVersion: 3,
         name: "Ahmad",
         email: "ahmad@masjid.or.id",
       },
@@ -197,5 +233,6 @@ describe("LoginUseCase & LogoutUseCase", () => {
     // Assert
     expect(res.ok).toBe(true);
     expect(getCookieToken()).toBeNull();
+    expect(getSessionVersion()).toBe(4);
   });
 });

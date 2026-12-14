@@ -1,12 +1,17 @@
 import { err, ok, type Result } from "@/core/base/Result";
 import { type DomainError, NotFoundError } from "@/core/errors/DomainError";
-import { UserRole } from "@/libs/enums";
+import {
+  NotificationCategory,
+  UserRole,
+  VerificationStatus,
+} from "@/libs/enums";
 import type { RequestMetadata } from "@/modules/auth/application/usecases/RegisterPengurusUseCase";
 import type { MosqueVerificationRepositoryPort } from "@/modules/mosques/domain/interfaces/MosqueVerificationRepositoryPort";
 import {
   type AdminRecommendationDecision,
   canSubmitAdminRecommendation,
 } from "@/modules/mosques/domain/policies/VerificationStateMachine";
+import type { WorkflowNotificationPort } from "@/modules/notifications/application/dispatchers/AutonomousWorkflowNotifier";
 import { getAuditIpSalt } from "@/security/auditIpSalt";
 import { hashIpAddress } from "@/security/auditLogger";
 import { type AuthenticatedActor, assertRole } from "@/security/Permissions";
@@ -15,7 +20,8 @@ export class SubmitAdminRecommendationUseCase {
   constructor(
     private readonly repo: MosqueVerificationRepositoryPort,
     private readonly ipSalt = getAuditIpSalt(),
-  ) {}
+    private readonly workflowNotifier?: WorkflowNotificationPort,
+  ) { }
 
   async execute(
     actor: AuthenticatedActor | null,
@@ -41,14 +47,16 @@ export class SubmitAdminRecommendationUseCase {
     );
     if (!transition.ok) return err(transition.error);
 
+    const trimmedNotes = input.notes.trim();
     const trimmedIp = meta.ipAddress?.trim() ?? "";
+
     await this.repo.transitionVerificationAtomic({
       mosqueId: mosque.id,
       fromStatus: mosque.verificationStatus,
       toStatus: transition.value,
       adminId: roleCheck.value.userId,
       superAdminId: null,
-      notes: input.notes.trim(),
+      notes: trimmedNotes,
       auditAction: `MOSQUE_ADMIN_${transition.value}`,
       audit: {
         userId: roleCheck.value.userId,
@@ -56,6 +64,47 @@ export class SubmitAdminRecommendationUseCase {
         userAgent: meta.userAgent,
       },
     });
+
+    if (this.workflowNotifier) {
+      if (transition.value === "DIREKOMENDASIKAN") {
+        const payload = {
+          actor: {
+            userId: roleCheck.value.userId,
+            role: roleCheck.value.role,
+          },
+          category: NotificationCategory.VERIFICATION,
+          mosqueId: mosque.id,
+          referenceId: mosque.id,
+          mosqueName: mosque.name,
+          ltmnuCode: mosque.ltmnuCode,
+          serviceLabel: "Verifikasi Masjid",
+          verificationStatus: VerificationStatus.DIREKOMENDASIKAN,
+          escalatedByAdminId: roleCheck.value.userId,
+          targetRoles: [UserRole.SUPER_ADMIN],
+          notes: trimmedNotes || undefined,
+        };
+        if (this.workflowNotifier.notifyPhase2Escalation) {
+          await this.workflowNotifier.notifyPhase2Escalation(payload);
+        } else {
+          await this.workflowNotifier.notifySubmission(payload);
+        }
+      } else {
+        await this.workflowNotifier.notifyRejection({
+          actor: {
+            userId: roleCheck.value.userId,
+            role: roleCheck.value.role,
+          },
+          category: NotificationCategory.VERIFICATION,
+          mosqueId: mosque.id,
+          referenceId: mosque.id,
+          mosqueName: mosque.name,
+          ltmnuCode: mosque.ltmnuCode,
+          serviceLabel: "Verifikasi Masjid",
+          verificationStatus: VerificationStatus.PERLU_REVISI,
+          notes: trimmedNotes || undefined,
+        });
+      }
+    }
 
     return ok({ status: transition.value });
   }

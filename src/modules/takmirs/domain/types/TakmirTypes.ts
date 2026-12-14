@@ -13,10 +13,17 @@ export const NU_ORG_CATALOG: Readonly<
     orgNames: [
       "PBNU (Pengurus Besar NU)",
       "PWNU Banten",
+      "PCNU Kota Tangerang",
       "MWCNU Kecamatan",
       "PRNU (Pengurus Ranting NU)",
     ],
-    levels: ["Pusat", "Wilayah", "Cabang", "Majelis Wakil Cabang", "Ranting"],
+    levels: [
+      "Pusat",
+      "Wilayah (Provinsi)",
+      "Cabang (Kota)",
+      "Wakil Cabang (Kecamatan)",
+      "Ranting (Kelurahan)",
+    ],
   },
   BANOM: {
     orgNames: [
@@ -29,8 +36,15 @@ export const NU_ORG_CATALOG: Readonly<
       "PMII",
       "Pagar Nusa",
       "JATMAN",
+      "Lainnya",
     ],
-    levels: ["Pusat", "Wilayah", "Cabang", "Anak Cabang / Kecamatan"],
+    levels: [
+      "Pusat",
+      "Wilayah (Provinsi)",
+      "Cabang (Kota)",
+      "Wakil Cabang (Kecamatan)",
+      "Ranting (Kelurahan)",
+    ],
   },
   LEMBAGA: {
     orgNames: [
@@ -42,7 +56,13 @@ export const NU_ORG_CATALOG: Readonly<
       "LWPNU",
       "LBMNU",
     ],
-    levels: ["Pusat", "Wilayah", "Cabang", "Kecamatan"],
+    levels: [
+      "Pusat",
+      "Wilayah (Provinsi)",
+      "Cabang (Kota)",
+      "Wakil Cabang (Kecamatan)",
+      "Ranting (Kelurahan)",
+    ],
   },
 };
 

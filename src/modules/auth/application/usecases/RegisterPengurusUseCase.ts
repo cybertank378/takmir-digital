@@ -2,6 +2,7 @@ import type { PasswordHasherPort } from "@/core/application/ports/PasswordHasher
 import { err, ok, type Result } from "@/core/base/Result";
 import { ConflictError, type DomainError } from "@/core/errors/DomainError";
 import { ValidationError } from "@/core/errors/ValidationError";
+import { AccountStatus, NotificationCategory, UserRole } from "@/libs/enums";
 import { OTP_EXPIRY_MINUTES } from "@/modules/auth/domain/entities/AuthTokenEntity";
 import type {
   EmailSenderPort,
@@ -10,6 +11,7 @@ import type {
   RegistrationTransactionPort,
 } from "@/modules/auth/domain/interfaces/AuthPorts";
 import type { DomainWorshipPlaceType } from "@/modules/auth/domain/types/AuthTypes";
+import type { WorkflowNotificationPort } from "@/modules/notifications/application/dispatchers/AutonomousWorkflowNotifier";
 import type { UserRepositoryPort } from "@/modules/users/domain/interfaces/UserRepositoryPort";
 import { Email } from "@/modules/users/domain/value-objects/Email";
 import { PhoneNumber } from "@/modules/users/domain/value-objects/PhoneNumber";
@@ -52,7 +54,8 @@ export class RegisterPengurusUseCase {
     private readonly registrationTx: RegistrationTransactionPort,
     private readonly emailSender: EmailSenderPort,
     private readonly auditLogger: AuditLoggerPort,
-  ) {}
+    private readonly workflowNotifier?: WorkflowNotificationPort,
+  ) { }
 
   async execute(
     input: RegisterPengurusInput,
@@ -77,7 +80,9 @@ export class RegisterPengurusUseCase {
     if (!validRegion) {
       return err(
         new ValidationError("Wilayah kecamatan/kelurahan tidak valid", {
-          subDistrictCode: ["Kecamatan dan kelurahan Kota Tangerang yang dipilih tidak sesuai"],
+          subDistrictCode: [
+            "Kecamatan dan kelurahan Kota Tangerang yang dipilih tidak sesuai",
+          ],
         }),
       );
     }
@@ -87,7 +92,9 @@ export class RegisterPengurusUseCase {
       return err(new ConflictError("Email sudah terdaftar"));
     }
 
-    const existingUsername = await this.userRepo.findByUsername(usernameVo.value.value);
+    const existingUsername = await this.userRepo.findByUsername(
+      usernameVo.value.value,
+    );
     if (existingUsername) {
       return err(new ConflictError("Username sudah digunakan"));
     }
@@ -96,17 +103,19 @@ export class RegisterPengurusUseCase {
     const otpCode = this.otpGenerator.generateSixDigitOtp();
     const tokenHash = this.otpGenerator.hashOtp(otpCode);
     const expiresAt = new Date(Date.now() + OTP_EXPIRY_MINUTES * 60 * 1000);
+    const trimmedMosqueName = input.mosqueName.trim();
+    const trimmedManagerName = input.managerName.trim();
 
     const txResult = await this.registrationTx.execute({
       mosque: {
-        name: input.mosqueName.trim(),
+        name: trimmedMosqueName,
         type: input.worshipPlaceType,
         districtCode: input.districtCode,
         subDistrictCode: input.subDistrictCode,
         fullAddress: input.fullAddress.trim(),
       },
       user: {
-        name: input.managerName.trim(),
+        name: trimmedManagerName,
         email: emailVo.value.value,
         username: usernameVo.value.value,
         phone: phoneVo.value.value,
@@ -136,12 +145,28 @@ export class RegisterPengurusUseCase {
       metadata: { ltmnuCode: txResult.ltmnuCode },
     });
 
+    if (this.workflowNotifier) {
+      await this.workflowNotifier.notifySubmission({
+        actor: {
+          userId: txResult.user.id,
+          role: UserRole.PENGURUS_MASJID,
+        },
+        category: NotificationCategory.ACCOUNT,
+        mosqueId: txResult.mosqueId,
+        mosqueName: trimmedMosqueName,
+        ltmnuCode: txResult.ltmnuCode,
+        accountStatus: AccountStatus.MENUNGGU_VERIFIKASI_EMAIL,
+        notes: `Pendaftaran pengurus baru (${trimmedManagerName}) untuk ${trimmedMosqueName}.`,
+      });
+    }
+
     return ok({
       userId: txResult.user.id,
       mosqueId: txResult.mosqueId,
       ltmnuCode: txResult.ltmnuCode,
       email: txResult.user.email,
-      message: "Pendaftaran berhasil. Silakan periksa email Anda untuk kode OTP 6 digit.",
+      message:
+        "Pendaftaran berhasil. Silakan periksa email Anda untuk kode OTP 6 digit.",
     });
   }
 }

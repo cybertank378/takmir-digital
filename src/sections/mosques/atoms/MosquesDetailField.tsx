@@ -1,7 +1,13 @@
-import { Building2, ExternalLink } from "lucide-react";
-import Link from "next/link";
+"use client";
+
+import { ExternalLink } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { APP_ROUTES } from "@/libs/Constants";
 import type { AdminMosqueSummaryDTO } from "@/modules/mosques/domain/interfaces/MosqueVerificationRepositoryPort";
 import { Badge } from "@/shared-ui/components/Badge";
+import { Button } from "@/shared-ui/components/Button";
+import { MasjidIcon } from "@/shared-ui/components/Icons";
+import { TableCell, TableRow } from "@/shared-ui/components/Table";
 
 interface MosquesDetailFieldProps {
   readonly mosque: AdminMosqueSummaryDTO;
@@ -46,15 +52,20 @@ function getPublicationBadge(status: string): {
 }
 
 export function MosquesDetailField({ mosque }: MosquesDetailFieldProps) {
+  const router = useRouter();
   const verBadge = getVerificationBadge(mosque.verificationStatus);
   const pubBadge = getPublicationBadge(mosque.publicationStatus);
 
+  const handleNavigateDetail = () => {
+    router.push(APP_ROUTES.dashboardMosqueDetail(mosque.id));
+  };
+
   return (
-    <tr className="hover:bg-[#f4f7f5]">
-      <td className="px-3 py-3.5">
+    <TableRow className="hover:bg-[#f4f7f5]">
+      <TableCell className="px-3 py-3.5">
         <div className="flex items-start gap-2.5">
           <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#eaf5ef] text-[#064d36]">
-            <Building2 className="h-4 w-4" strokeWidth={1.75} />
+            <MasjidIcon className="h-4 w-4" strokeWidth={1.75} />
           </div>
           <div>
             <p className="font-semibold text-[#172b24]">{mosque.name}</p>
@@ -63,12 +74,12 @@ export function MosquesDetailField({ mosque }: MosquesDetailFieldProps) {
             </p>
           </div>
         </div>
-      </td>
-      <td className="px-3 py-3.5 text-[#172b24]">
+      </TableCell>
+      <TableCell className="px-3 py-3.5 text-[#172b24]">
         <p className="font-medium">{mosque.districtName}</p>
         <p className="text-xs text-[#64748b]">{mosque.subDistrictName}</p>
-      </td>
-      <td className="px-3 py-3.5 tabular-nums">
+      </TableCell>
+      <TableCell className="px-3 py-3.5 tabular-nums">
         <div className="flex items-center gap-2">
           <div className="h-2 w-20 overflow-hidden rounded-full bg-[#e2e8f0]">
             <div
@@ -80,22 +91,26 @@ export function MosquesDetailField({ mosque }: MosquesDetailFieldProps) {
           </div>
           <span className="text-xs font-medium text-[#172b24]">{mosque.completionPercentage}%</span>
         </div>
-      </td>
-      <td className="px-3 py-3.5">
+      </TableCell>
+      <TableCell className="px-3 py-3.5">
         <Badge variant={verBadge.variant}>{verBadge.label}</Badge>
-      </td>
-      <td className="px-3 py-3.5">
+      </TableCell>
+      <TableCell className="px-3 py-3.5">
         <Badge variant={pubBadge.variant}>{pubBadge.label}</Badge>
-      </td>
-      <td className="px-3 py-3.5 text-right">
-        <Link
-          href={`/dashboard/mosques/${mosque.id}`}
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[#e2e8f0] bg-white px-3 py-2 text-xs font-medium text-[#064d36] transition-colors hover:bg-[#eaf5ef]"
+      </TableCell>
+      <TableCell className="px-3 py-3.5 text-right">
+        <Button
+          type="button"
+          variant="outline"
+          color="primary"
+          size="sm"
+          rightIcon={ExternalLink}
+          onClick={handleNavigateDetail}
+          className="min-h-11 border-[#e2e8f0] bg-white text-xs font-medium text-[#064d36] hover:bg-[#eaf5ef]"
         >
-          <span>Detail &amp; Riwayat</span>
-          <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.75} />
-        </Link>
-      </td>
-    </tr>
+          Detail &amp; Riwayat
+        </Button>
+      </TableCell>
+    </TableRow>
   );
 }

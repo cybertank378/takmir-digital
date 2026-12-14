@@ -35,18 +35,35 @@ describe("Users Domain Value Objects", () => {
     expect(badChars.ok).toBe(false);
   });
 
-  it("enforces 8 to 128 characters on PlainPassword", () => {
+  it("enforces 6 to 128 characters with uppercase, digit, and special character on PlainPassword", () => {
     // Act
-    const valid = PlainPassword.create("AmanahMasjid#2026");
-    const tooShort = PlainPassword.create("1234567");
-    const tooLong = PlainPassword.create("A".repeat(129));
+    const valid = PlainPassword.create("Abcd1!");
+    const validLong = PlainPassword.create("AmanahMasjid#2026");
+    const tooShort = PlainPassword.create("Ab1!x");
+    const noUppercase = PlainPassword.create("abcd1!");
+    const noDigit = PlainPassword.create("Abcde!");
+    const noSpecial = PlainPassword.create("Abcde1");
+    const tooLong = PlainPassword.create(`A1!${"a".repeat(126)}`);
 
     // Assert
     expect(valid.ok).toBe(true);
+    expect(validLong.ok).toBe(true);
     expect(tooShort.ok).toBe(false);
+    expect(noUppercase.ok).toBe(false);
+    expect(noDigit.ok).toBe(false);
+    expect(noSpecial.ok).toBe(false);
     expect(tooLong.ok).toBe(false);
     if (!tooShort.ok) {
-      expect(tooShort.error.fieldErrors.password?.[0]).toContain("8 karakter");
+      expect(tooShort.error.fieldErrors.password?.[0]).toContain("6 karakter");
+    }
+    if (!noUppercase.ok) {
+      expect(noUppercase.error.fieldErrors.password?.[0]).toContain("huruf besar");
+    }
+    if (!noDigit.ok) {
+      expect(noDigit.error.fieldErrors.password?.[0]).toContain("angka");
+    }
+    if (!noSpecial.ok) {
+      expect(noSpecial.error.fieldErrors.password?.[0]).toContain("karakter spesial");
     }
   });
 

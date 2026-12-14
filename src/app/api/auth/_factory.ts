@@ -1,3 +1,4 @@
+import { createAutonomousWorkflowNotifier } from "@/app/api/notifications/_factory";
 import { ChangePasswordUseCase } from "@/modules/auth/application/usecases/ChangePasswordUseCase";
 import { DevQuickLoginUseCase } from "@/modules/auth/application/usecases/DevQuickLoginUseCase";
 import { LoginUseCase } from "@/modules/auth/application/usecases/LoginUseCase";
@@ -29,6 +30,7 @@ export function createAuthController(): AuthController {
   const emailSender = new NodemailerEmailAdapter();
   const sessionManager = new JoseSessionManager();
   const auditLogger = new PrismaAuditLogger(new PrismaAuditLogRepository(), getAuditIpSalt());
+  const workflowNotifier = createAutonomousWorkflowNotifier();
 
   return new AuthController(
     new RegisterPengurusUseCase(
@@ -39,10 +41,11 @@ export function createAuthController(): AuthController {
       registrationTx,
       emailSender,
       auditLogger,
+      workflowNotifier,
     ),
     new VerifyEmailOtpUseCase(userRepo, tokenRepo, otpGenerator, auditLogger),
     new LoginUseCase(userRepo, passwordHasher, sessionManager, auditLogger),
-    new LogoutUseCase(sessionManager, auditLogger),
+    new LogoutUseCase(userRepo, sessionManager, auditLogger),
     new RequestPasswordResetUseCase(userRepo, tokenRepo, otpGenerator, emailSender, auditLogger),
     new ResetPasswordUseCase(userRepo, tokenRepo, otpGenerator, passwordHasher),
     new ChangePasswordUseCase(userRepo, passwordHasher, sessionManager),

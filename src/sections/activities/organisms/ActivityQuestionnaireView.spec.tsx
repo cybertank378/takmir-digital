@@ -49,10 +49,10 @@ describe("ActivityQuestionnaireView", () => {
       />,
     );
 
-    const yaRadios = screen.getAllByRole("radio", { name: "Ya" });
-    expect(yaRadios.length).toBeGreaterThan(0);
-    if (yaRadios[0]) {
-      fireEvent.click(yaRadios[0]);
+    const yaCheckboxes = screen.getAllByRole("checkbox", { name: "Ya" });
+    expect(yaCheckboxes.length).toBeGreaterThan(0);
+    if (yaCheckboxes[0]) {
+      fireEvent.click(yaCheckboxes[0]);
     }
 
     fireEvent.click(screen.getByRole("button", { name: /Simpan Bidang A/i }));
@@ -61,7 +61,7 @@ describe("ActivityQuestionnaireView", () => {
       expect(saveSectionMock).toHaveBeenCalledTimes(1);
     });
 
-    fireEvent.click(screen.getByRole("button", { name: /Bidang B/i }));
+    fireEvent.click(screen.getByRole("tab", { name: /Bidang B/i }));
     expect(screen.getByRole("button", { name: /Simpan Bidang B/i })).toBeTruthy();
   });
 });

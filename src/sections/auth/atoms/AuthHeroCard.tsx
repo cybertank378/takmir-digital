@@ -1,5 +1,10 @@
-import { ArrowLeft, Building2, CheckCircle2, MapPin, Users } from "lucide-react";
-import Link from "next/link";
+"use client";
+
+import { ArrowLeft, CheckCircle2, MapPin } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { APP_ROUTES } from "@/libs/Constants";
+import { Button } from "@/shared-ui/components/Button";
+import { LtmnuLogo, MasjidIcon, PengurusIcon } from "@/shared-ui/components/Icons";
 
 interface AuthHeroCardProps {
   readonly title: string;
@@ -8,14 +13,14 @@ interface AuthHeroCardProps {
 
 const HIGHLIGHTS = [
   {
-    icon: Building2,
+    icon: MasjidIcon,
     title: "Profil Masjid 5 Tahap",
     description:
-      "Pendataan identitas, Ke-NU-an, legalitas tanah wakaf, dan dokumentasi terstruktur.",
+      "Pendataan identitas, Tradisi Aswaja, legalitas tanah wakaf, dan dokumentasi terstruktur.",
   },
   {
-    icon: Users,
-    title: "Manajemen Takmir & Amanah NU",
+    icon: PengurusIcon,
+    title: "Manajemen Takmir/DKM",
     description: "Pencatatan kepengurusan takmir, bidang khidmah, serta rekap amanah organisasi.",
   },
   {
@@ -27,6 +32,12 @@ const HIGHLIGHTS = [
 ] as const;
 
 export function AuthHeroCard({ title, subtitle }: AuthHeroCardProps) {
+  const router = useRouter();
+
+  const handleNavigateHome = () => {
+    router.push(APP_ROUTES.HOME);
+  };
+
   return (
     <aside className="relative flex flex-col justify-between overflow-hidden bg-[#064d36] px-6 py-7 text-white sm:px-10 lg:min-h-screen lg:px-12 lg:py-10">
       {/* Subtle geometric masjid-arch motif (identity accent, no generic grid) */}
@@ -51,19 +62,21 @@ export function AuthHeroCard({ title, subtitle }: AuthHeroCardProps) {
 
       <div className="relative z-10 flex flex-col gap-8">
         <div className="flex items-center justify-between gap-4">
-          <Link
-            href="/"
-            className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-white/20 bg-white/10 px-3.5 py-2 text-xs font-medium text-[#eaf5ef] transition-colors hover:bg-white/20"
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            leftIcon={ArrowLeft}
+            onClick={handleNavigateHome}
+            className="min-h-11 rounded-lg border border-white/20 bg-white/10 px-3.5 py-2 text-xs font-medium text-[#eaf5ef] hover:bg-white/20 hover:text-white"
           >
-            <ArrowLeft className="h-4 w-4" strokeWidth={1.75} />
-            <span>Portal Publik</span>
-          </Link>
-          <span className="text-xs font-medium text-[#eaf5ef]/85">Masa Khidmat 2026-2031</span>
+            Portal Publik
+          </Button>
         </div>
 
         <div className="flex items-center gap-3.5">
           <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#16734f] shadow-sm">
-            <Building2 className="h-6 w-6 text-white" strokeWidth={1.75} aria-hidden="true" />
+            <LtmnuLogo className="object-contain" />
           </div>
           <div>
             <p className="font-display text-lg font-bold tracking-tight text-white">{title}</p>
@@ -73,13 +86,13 @@ export function AuthHeroCard({ title, subtitle }: AuthHeroCardProps) {
 
         <div className="hidden space-y-6 pt-4 lg:block">
           <h2 className="font-display text-2xl font-bold leading-snug tracking-tight text-white">
-            Sistem Pendataan &amp; Manajemen Takmir Masjid Kota Tangerang
+            Sistem Pendataan &amp; Manajemen Takmir Masjid serta Musholla Berhaluan/Berkarakter ASWAJA di Kota Tangerang
           </h2>
-          <ul className="space-y-4">
+          <div className="space-y-4">
             {HIGHLIGHTS.map((item) => {
               const Icon = item.icon;
               return (
-                <li
+                <div
                   key={item.title}
                   className="flex items-start gap-3.5 rounded-xl border border-white/15 bg-white/5 p-4 transition-colors hover:bg-white/10"
                 >
@@ -92,10 +105,10 @@ export function AuthHeroCard({ title, subtitle }: AuthHeroCardProps) {
                       {item.description}
                     </p>
                   </div>
-                </li>
+                </div>
               );
             })}
-          </ul>
+          </div>
         </div>
       </div>
 

@@ -20,6 +20,7 @@ import type {
   PublicStatusDistributionDTO,
 } from "@/modules/portal/domain/types/PortalTypes";
 import { PortalTableView } from "@/sections/portal/molecules/PortalTableView";
+import { Button } from "@/shared-ui/components/Button";
 import { Card } from "@/shared-ui/components/Card";
 
 interface PortalChartsViewProps {
@@ -27,10 +28,22 @@ interface PortalChartsViewProps {
   readonly statusDistribution: readonly PublicStatusDistributionDTO[];
 }
 
-const STATUS_COLORS = ["#064d36", "#16734f", "#0b8c87", "#d97706", "#b91c1c", "#64748b"] as const;
+const STATUS_COLORS = [
+  "#064d36",
+  "#16734f",
+  "#0b8c87",
+  "#d97706",
+  "#b91c1c",
+  "#64748b",
+] as const;
 
-export function PortalChartsView({ districtRecaps, statusDistribution }: PortalChartsViewProps) {
-  const [districtViewMode, setDistrictViewMode] = useState<"chart" | "table">("chart");
+export function PortalChartsView({
+  districtRecaps,
+  statusDistribution,
+}: PortalChartsViewProps) {
+  const [districtViewMode, setDistrictViewMode] = useState<"chart" | "table">(
+    "chart",
+  );
   const [isMounted, setIsMounted] = useState(false);
 
   useEffect(() => {
@@ -43,7 +56,6 @@ export function PortalChartsView({ districtRecaps, statusDistribution }: PortalC
         name: d.districtName,
         Masjid: d.totalMosques,
         Musholla: d.totalMushollas,
-        Publik: d.publishedCount,
       })),
     [districtRecaps],
   );
@@ -69,65 +81,94 @@ export function PortalChartsView({ districtRecaps, statusDistribution }: PortalC
       <div className="lg:col-span-8">
         <Card
           title="Sebaran Masjid & Musholla per Kecamatan"
-          subtitle="Visualisasi 13 kecamatan Kota Tangerang (Masjid, Musholla, dan Terpublikasi)"
+          subtitle="Visualisasi 13 kecamatan Kota Tangerang (Masjid dan Musholla)"
           headerAction={
             <div className="inline-flex rounded-xl border border-[#e2e8f0] bg-[#f4f7f5] p-1">
-              <button
+              <Button
                 type="button"
+                variant="ghost"
+                size="sm"
+                leftIcon={BarChart3}
                 onClick={() => setDistrictViewMode("chart")}
-                className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
-                  districtViewMode === "chart"
-                    ? "bg-white font-semibold text-[#064d36] shadow-xs"
-                    : "text-[#64748b] hover:text-[#172b24]"
-                }`}
+                className={`min-h-11 rounded-lg px-3 py-1.5 text-xs ${districtViewMode === "chart"
+                    ? "bg-white font-semibold text-[#064d36] shadow-xs hover:bg-white"
+                    : "font-medium text-[#64748b] hover:bg-white/60 hover:text-[#172b24]"
+                  }`}
               >
-                <BarChart3 className="h-4 w-4" strokeWidth={1.75} />
-                <span>Grafik</span>
-              </button>
-              <button
+                Grafik
+              </Button>
+              <Button
                 type="button"
+                variant="ghost"
+                size="sm"
+                leftIcon={Table2}
                 onClick={() => setDistrictViewMode("table")}
-                className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
-                  districtViewMode === "table"
-                    ? "bg-white font-semibold text-[#064d36] shadow-xs"
-                    : "text-[#64748b] hover:text-[#172b24]"
-                }`}
+                className={`min-h-11 rounded-lg px-3 py-1.5 text-xs ${districtViewMode === "table"
+                    ? "bg-white font-semibold text-[#064d36] shadow-xs hover:bg-white"
+                    : "font-medium text-[#64748b] hover:bg-white/60 hover:text-[#172b24]"
+                  }`}
               >
-                <Table2 className="h-4 w-4" strokeWidth={1.75} />
-                <span>Tabel</span>
-              </button>
+                Tabel
+              </Button>
             </div>
           }
         >
           {districtViewMode === "chart" ? (
-            <div className="h-[340px] w-full min-w-0">
-              {isMounted ? (
-                <ResponsiveContainer width="100%" height={340} minWidth={0} minHeight={340}>
-                  <BarChart data={barData} margin={{ top: 10, right: 12, left: -12, bottom: 48 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                    <XAxis
-                      dataKey="name"
-                      tick={{ fontSize: 11, fill: "#64748b" }}
-                      angle={-35}
-                      textAnchor="end"
-                      interval={0}
-                      height={64}
-                    />
-                    <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: "#64748b" }} />
-                    <Tooltip
-                      contentStyle={{
-                        borderRadius: "10px",
-                        borderColor: "#e2e8f0",
-                        fontSize: "12px",
-                      }}
-                    />
-                    <Legend wrapperStyle={{ fontSize: "12px", paddingTop: "8px" }} />
-                    <Bar dataKey="Masjid" fill="#064d36" radius={[4, 4, 0, 0]} maxBarSize={22} />
-                    <Bar dataKey="Musholla" fill="#0b8c87" radius={[4, 4, 0, 0]} maxBarSize={22} />
-                    <Bar dataKey="Publik" fill="#078447" radius={[4, 4, 0, 0]} maxBarSize={22} />
-                  </BarChart>
-                </ResponsiveContainer>
-              ) : null}
+            <div className="w-full overflow-x-auto pb-1 md:overflow-x-visible md:pb-0">
+              <div className="h-[340px] min-w-[560px] md:min-w-0">
+                {isMounted ? (
+                  <ResponsiveContainer
+                    width="100%"
+                    height={340}
+                    minWidth={0}
+                    minHeight={340}
+                  >
+                    <BarChart
+                      data={barData}
+                      margin={{ top: 10, right: 12, left: -12, bottom: 48 }}
+                    >
+                      <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                      <XAxis
+                        dataKey="name"
+                        tick={{ fontSize: 11, fill: "#64748b" }}
+                        angle={-35}
+                        textAnchor="end"
+                        interval={0}
+                        height={64}
+                      />
+                      <YAxis
+                        allowDecimals={false}
+                        tick={{ fontSize: 11, fill: "#64748b" }}
+                      />
+                      <Tooltip
+                        contentStyle={{
+                          borderRadius: "10px",
+                          borderColor: "#e2e8f0",
+                          fontSize: "12px",
+                        }}
+                      />
+                      <Legend
+                        wrapperStyle={{ fontSize: "12px", paddingTop: "8px" }}
+                      />
+                      <Bar
+                        dataKey="Masjid"
+                        fill="#064d36"
+                        radius={[4, 4, 0, 0]}
+                        maxBarSize={22}
+                      />
+                      <Bar
+                        dataKey="Musholla"
+                        fill="#0b8c87"
+                        radius={[4, 4, 0, 0]}
+                        maxBarSize={22}
+                      />
+                    </BarChart>
+                  </ResponsiveContainer>
+                ) : null}
+              </div>
+              <p className="mt-1 text-center text-[11px] text-[#64748b] md:hidden">
+                Geser grafik ke samping untuk melihat seluruh kecamatan
+              </p>
             </div>
           ) : (
             <PortalTableView districtRecaps={districtRecaps} embedded />
@@ -142,7 +183,12 @@ export function PortalChartsView({ districtRecaps, statusDistribution }: PortalC
         >
           <div className="relative h-[220px] w-full min-w-0">
             {isMounted ? (
-              <ResponsiveContainer width="100%" height={220} minWidth={0} minHeight={220}>
+              <ResponsiveContainer
+                width="100%"
+                height={220}
+                minWidth={0}
+                minHeight={220}
+              >
                 <PieChart>
                   <Pie
                     data={pieData}
@@ -186,10 +232,14 @@ export function PortalChartsView({ districtRecaps, statusDistribution }: PortalC
           ) : (
             <div className="mt-3 space-y-2 border-t border-[#e2e8f0] pt-3">
               {statusDistribution.map((item, idx) => {
-                const color = STATUS_COLORS[idx % STATUS_COLORS.length] ?? "#64748b";
+                const color =
+                  STATUS_COLORS[idx % STATUS_COLORS.length] ?? "#64748b";
                 const pct = Math.round((item.count / totalStatusCount) * 100);
                 return (
-                  <div key={item.status} className="flex items-center justify-between text-xs">
+                  <div
+                    key={item.status}
+                    className="flex items-center justify-between text-xs"
+                  >
                     <div className="flex items-center gap-2">
                       <span
                         className="h-2.5 w-2.5 shrink-0 rounded-full"

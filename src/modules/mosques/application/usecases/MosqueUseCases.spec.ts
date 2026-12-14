@@ -2,6 +2,11 @@ import { describe, expect, it } from "vitest";
 import { ConflictError, ForbiddenError } from "@/core/errors/DomainError";
 import { ValidationError } from "@/core/errors/ValidationError";
 import type { FileStorageInterface } from "@/core/utils/FileStorageInterface";
+import {
+  NotificationCategory,
+  PublicationStatus,
+  VerificationStatus,
+} from "@/libs/enums";
 import { DownloadMosqueDocumentUseCase } from "@/modules/mosques/application/usecases/DownloadMosqueDocumentUseCase";
 import { GetMosqueProfileUseCase } from "@/modules/mosques/application/usecases/GetMosqueProfileUseCase";
 import { GetPengurusDashboardUseCase } from "@/modules/mosques/application/usecases/GetPengurusDashboardUseCase";
@@ -9,12 +14,19 @@ import { RequestMosquePublicationUseCase } from "@/modules/mosques/application/u
 import { SaveMosqueProfileStepUseCase } from "@/modules/mosques/application/usecases/SaveMosqueProfileStepUseCase";
 import { SubmitMosqueForVerificationUseCase } from "@/modules/mosques/application/usecases/SubmitMosqueForVerificationUseCase";
 import { UploadMosqueDocumentUseCase } from "@/modules/mosques/application/usecases/UploadMosqueDocumentUseCase";
-import { MosqueEntity, type MosqueProps } from "@/modules/mosques/domain/entities/MosqueEntity";
+import {
+  MosqueEntity,
+  type MosqueProps,
+} from "@/modules/mosques/domain/entities/MosqueEntity";
 import type {
   MosqueDocumentStorageRecord,
   MosqueRepositoryPort,
   SaveProfileVersionInput,
 } from "@/modules/mosques/domain/interfaces/MosqueRepositoryPort";
+import type {
+  WorkflowNotificationPort,
+  WorkflowTransitionPayload,
+} from "@/modules/notifications/application/dispatchers/AutonomousWorkflowNotifier";
 import type { AuditLogEntry, AuditLoggerPort } from "@/security/auditLogger";
 import type { AuthenticatedActor } from "@/security/Permissions";
 
@@ -71,11 +83,18 @@ function createMosqueProps(overrides: Partial<MosqueProps> = {}): MosqueProps {
 
 describe("Mosques Application Use Cases", () => {
   const setup = (initialOverrides: Partial<MosqueProps> = {}) => {
-    let mosque = MosqueEntity.reconstitute("mosque-a", createMosqueProps(initialOverrides));
+    let mosque = MosqueEntity.reconstitute(
+      "mosque-a",
+      createMosqueProps(initialOverrides),
+    );
     const versionHistories: SaveProfileVersionInput[] = [];
     const docs = new Map<string, MosqueDocumentStorageRecord>();
     const auditLogs: AuditLogEntry[] = [];
     const storedFiles = new Map<string, Uint8Array>();
+    const notifications: Array<{
+      readonly type: "SUBMISSION" | "APPROVAL" | "REJECTION";
+      readonly payload: WorkflowTransitionPayload;
+    }> = [];
 
     const repo: MosqueRepositoryPort = {
       async findById(id) {
@@ -166,6 +185,18 @@ describe("Mosques Application Use Cases", () => {
       },
     };
 
+    const workflowNotifier: WorkflowNotificationPort = {
+      async notifySubmission(payload) {
+        notifications.push({ type: "SUBMISSION", payload });
+      },
+      async notifyApproval(payload) {
+        notifications.push({ type: "APPROVAL", payload });
+      },
+      async notifyRejection(payload) {
+        notifications.push({ type: "REJECTION", payload });
+      },
+    };
+
     const pengurusA: AuthenticatedActor = {
       userId: "user-a",
       role: "PENGURUS_MASJID",
@@ -188,15 +219,28 @@ describe("Mosques Application Use Cases", () => {
       repo,
       versionHistories,
       auditLogs,
+      notifications,
       pengurusA,
       pengurusB,
       dashboardUseCase: new GetPengurusDashboardUseCase(repo),
       profileUseCase: new GetMosqueProfileUseCase(repo),
       saveStepUseCase: new SaveMosqueProfileStepUseCase(repo, auditLogger),
-      uploadDocUseCase: new UploadMosqueDocumentUseCase(repo, fileStorage, auditLogger),
+      uploadDocUseCase: new UploadMosqueDocumentUseCase(
+        repo,
+        fileStorage,
+        auditLogger,
+      ),
       downloadDocUseCase: new DownloadMosqueDocumentUseCase(repo, fileStorage),
-      submitUseCase: new SubmitMosqueForVerificationUseCase(repo, auditLogger),
-      requestPublicationUseCase: new RequestMosquePublicationUseCase(repo, auditLogger),
+      submitUseCase: new SubmitMosqueForVerificationUseCase(
+        repo,
+        auditLogger,
+        workflowNotifier,
+      ),
+      requestPublicationUseCase: new RequestMosquePublicationUseCase(
+        repo,
+        auditLogger,
+        workflowNotifier,
+      ),
     };
   };
 
@@ -223,8 +267,13 @@ describe("Mosques Application Use Cases", () => {
 
   it("creates MosqueVersionHistory with incremented version when saving Step 1–5", async () => {
     // Arrange
-    const { saveStepUseCase, dashboardUseCase, profileUseCase, pengurusA, versionHistories } =
-      setup();
+    const {
+      saveStepUseCase,
+      dashboardUseCase,
+      profileUseCase,
+      pengurusA,
+      versionHistories,
+    } = setup();
 
     // Act
     const step1 = await saveStepUseCase.execute(
@@ -255,7 +304,9 @@ describe("Mosques Application Use Cases", () => {
     }
     expect(versionHistories).toHaveLength(1);
     expect(versionHistories[0]?.oldData.name).toBe("Masjid Al-Ittihad");
-    expect(versionHistories[0]?.newData.name).toBe("Masjid Agung Al-Ittihad Tangerang");
+    expect(versionHistories[0]?.newData.name).toBe(
+      "Masjid Agung Al-Ittihad Tangerang",
+    );
     expect(dash.ok).toBe(true);
     expect(prof.ok).toBe(true);
   });
@@ -290,12 +341,16 @@ describe("Mosques Application Use Cases", () => {
   it("rejects oversized or spoofed magic-byte uploads and accepts valid PNG", async () => {
     // Arrange
     const { uploadDocUseCase, pengurusA } = setup();
-    const spoofed = new TextEncoder().encode("<html><script>alert(1)</script></html>");
+    const spoofed = new TextEncoder().encode(
+      "<html><script>alert(1)</script></html>",
+    );
     const oversized = new Uint8Array(5 * 1024 * 1024 + 10);
     oversized[0] = 0xff;
     oversized[1] = 0xd8;
     oversized[2] = 0xff;
-    const validPng = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    const validPng = new Uint8Array([
+      0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
+    ]);
 
     // Act
     const spoofedRes = await uploadDocUseCase.execute(
@@ -338,7 +393,7 @@ describe("Mosques Application Use Cases", () => {
     }
   });
 
-  it("blocks verification submission when status is TERVERIFIKASI or DALAM_PEMERIKSAAN and allows DRAFT", async () => {
+  it("blocks verification submission when status is TERVERIFIKASI or DALAM_PEMERIKSAAN and allows DRAFT with autonomous notification", async () => {
     // Arrange
     const verifiedSetup = setup({ verificationStatus: "TERVERIFIKASI" });
     const reviewingSetup = setup({ verificationStatus: "DALAM_PEMERIKSAAN" });
@@ -355,21 +410,36 @@ describe("Mosques Application Use Cases", () => {
       "mosque-a",
       { ipAddress: "127.0.0.1", userAgent: "Vitest" },
     );
-    const resDraft = await draftSetup.submitUseCase.execute(draftSetup.pengurusA, "mosque-a", {
-      ipAddress: "127.0.0.1",
-      userAgent: "Vitest",
-    });
+    const resDraft = await draftSetup.submitUseCase.execute(
+      draftSetup.pengurusA,
+      "mosque-a",
+      {
+        ipAddress: "127.0.0.1",
+        userAgent: "Vitest",
+      },
+    );
 
     // Assert
     expect(resVerified.ok).toBe(false);
+    expect(verifiedSetup.notifications).toHaveLength(0);
     expect(resReviewing.ok).toBe(false);
+    expect(reviewingSetup.notifications).toHaveLength(0);
     expect(resDraft.ok).toBe(true);
     if (resDraft.ok) {
       expect(resDraft.value.status).toBe("DIAJUKAN");
     }
+    expect(draftSetup.notifications).toHaveLength(1);
+    expect(draftSetup.notifications[0]).toEqual({
+      type: "SUBMISSION",
+      payload: expect.objectContaining({
+        category: NotificationCategory.VERIFICATION,
+        mosqueId: "mosque-a",
+        verificationStatus: VerificationStatus.DIAJUKAN,
+      }),
+    });
   });
 
-  it("handles Step 2/3 saves, PDF rules, and unauthenticated/missing mosque guards", async () => {
+  it("handles Step 2/3 saves, rejects PDF uploads, and enforces unauthenticated/missing mosque guards", async () => {
     // Arrange
     const {
       saveStepUseCase,
@@ -381,6 +451,9 @@ describe("Mosques Application Use Cases", () => {
       pengurusB,
     } = setup();
     const pdfBytes = new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d]);
+    const validPng = new Uint8Array([
+      0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
+    ]);
 
     // Act & Assert — Step 2 & 3
     const step2 = await saveStepUseCase.execute(
@@ -410,29 +483,40 @@ describe("Mosques Application Use Cases", () => {
     expect(step2.ok).toBe(true);
     expect(step3.ok).toBe(true);
 
-    // PDF rejected for FOTO_UTAMA, allowed for SK_PENGURUS
+    // PDF rejected for all image-only document slots, valid image accepted for FOTO_PENGURUS_TAKMIR
     const pdfPhoto = await uploadDocUseCase.execute(
       pengurusA,
       {
         mosqueId: "mosque-a",
         category: "FOTO_UTAMA",
-        fileName: "sk.pdf",
+        fileName: "dokumen.pdf",
         bytes: pdfBytes,
       },
       { ipAddress: null, userAgent: null },
     );
-    const pdfSk = await uploadDocUseCase.execute(
+    const pdfPengurus = await uploadDocUseCase.execute(
       pengurusA,
       {
         mosqueId: "mosque-a",
-        category: "SK_PENGURUS",
-        fileName: "sk.pdf",
+        category: "FOTO_PENGURUS_TAKMIR",
+        fileName: "pengurus.pdf",
         bytes: pdfBytes,
+      },
+      { ipAddress: null, userAgent: null },
+    );
+    const validPengurus = await uploadDocUseCase.execute(
+      pengurusA,
+      {
+        mosqueId: "mosque-a",
+        category: "FOTO_PENGURUS_TAKMIR",
+        fileName: "pengurus.png",
+        bytes: validPng,
       },
       { ipAddress: null, userAgent: null },
     );
     expect(pdfPhoto.ok).toBe(false);
-    expect(pdfSk.ok).toBe(true);
+    expect(pdfPengurus.ok).toBe(false);
+    expect(validPengurus.ok).toBe(true);
 
     // Unauthenticated & IDOR guards
     expect((await dashboardUseCase.execute(null)).ok).toBe(false);
@@ -465,16 +549,32 @@ describe("Mosques Application Use Cases", () => {
       ).ok,
     ).toBe(false);
     expect(
-      (await submitUseCase.execute(null, "mosque-a", { ipAddress: null, userAgent: null })).ok,
+      (
+        await submitUseCase.execute(null, "mosque-a", {
+          ipAddress: null,
+          userAgent: null,
+        })
+      ).ok,
     ).toBe(false);
     expect(
-      (await submitUseCase.execute(pengurusB, "mosque-a", { ipAddress: null, userAgent: null })).ok,
+      (
+        await submitUseCase.execute(pengurusB, "mosque-a", {
+          ipAddress: null,
+          userAgent: null,
+        })
+      ).ok,
     ).toBe(false);
   });
 
   it("blocks PENGURUS_MASJID edits during active review and resets TERVERIFIKASI to DRAFT on revision", async () => {
-    for (const status of ["DIAJUKAN", "DALAM_PEMERIKSAAN", "DIREKOMENDASIKAN"] as const) {
-      const { saveStepUseCase, pengurusA } = setup({ verificationStatus: status });
+    for (const status of [
+      "DIAJUKAN",
+      "DALAM_PEMERIKSAAN",
+      "DIREKOMENDASIKAN",
+    ] as const) {
+      const { saveStepUseCase, pengurusA } = setup({
+        verificationStatus: status,
+      });
       const res = await saveStepUseCase.execute(
         pengurusA,
         "mosque-a",
@@ -491,7 +591,10 @@ describe("Mosques Application Use Cases", () => {
       }
     }
 
-    const verifiedSetup = setup({ verificationStatus: "TERVERIFIKASI", version: 2 });
+    const verifiedSetup = setup({
+      verificationStatus: "TERVERIFIKASI",
+      version: 2,
+    });
     const revisionRes = await verifiedSetup.saveStepUseCase.execute(
       verifiedSetup.pengurusA,
       "mosque-a",
@@ -508,12 +611,17 @@ describe("Mosques Application Use Cases", () => {
       expect(revisionRes.value.version).toBe(3);
     }
     expect(verifiedSetup.versionHistories).toHaveLength(1);
-    expect(verifiedSetup.versionHistories[0]?.reason).toContain("pasca-verifikasi");
+    expect(verifiedSetup.versionHistories[0]?.reason).toContain(
+      "pasca-verifikasi",
+    );
   });
 
   it("enforces auth before lookup and Anti-IDOR on DownloadMosqueDocumentUseCase", async () => {
-    const { uploadDocUseCase, downloadDocUseCase, pengurusA, pengurusB } = setup();
-    const validPng = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    const { uploadDocUseCase, downloadDocUseCase, pengurusA, pengurusB } =
+      setup();
+    const validPng = new Uint8Array([
+      0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
+    ]);
     const uploaded = await uploadDocUseCase.execute(
       pengurusA,
       {
@@ -535,7 +643,10 @@ describe("Mosques Application Use Cases", () => {
     expect(idor.ok).toBe(false);
     if (!idor.ok) expect(idor.error).toBeInstanceOf(ForbiddenError);
 
-    const okRes = await downloadDocUseCase.execute(pengurusA, uploaded.value.id);
+    const okRes = await downloadDocUseCase.execute(
+      pengurusA,
+      uploaded.value.id,
+    );
     expect(okRes.ok).toBe(true);
     if (okRes.ok) {
       expect(okRes.value.safeFileName).toBe("foto_masjid.png");
@@ -543,14 +654,18 @@ describe("Mosques Application Use Cases", () => {
     }
   });
 
-  it("allows PENGURUS_MASJID to request publication only after TERVERIFIKASI", async () => {
-    const draftSetup = setup({ verificationStatus: "DRAFT", publicationStatus: "BELUM_DIAJUKAN" });
+  it("allows PENGURUS_MASJID to request publication only after TERVERIFIKASI and dispatches autonomous notification", async () => {
+    const draftSetup = setup({
+      verificationStatus: "DRAFT",
+      publicationStatus: "BELUM_DIAJUKAN",
+    });
     const draftRes = await draftSetup.requestPublicationUseCase.execute(
       draftSetup.pengurusA,
       "mosque-a",
       { ipAddress: "127.0.0.1", userAgent: "Vitest" },
     );
     expect(draftRes.ok).toBe(false);
+    expect(draftSetup.notifications).toHaveLength(0);
 
     const verifiedSetup = setup({
       verificationStatus: "TERVERIFIKASI",
@@ -565,5 +680,15 @@ describe("Mosques Application Use Cases", () => {
     if (okRes.ok) {
       expect(okRes.value.publicationStatus).toBe("MENUNGGU_PERSETUJUAN");
     }
+    expect(verifiedSetup.notifications).toHaveLength(1);
+    expect(verifiedSetup.notifications[0]).toEqual({
+      type: "SUBMISSION",
+      payload: expect.objectContaining({
+        category: NotificationCategory.PUBLICATION,
+        mosqueId: "mosque-a",
+        ltmnuCode: "LTMNU-367101-A1B2",
+        publicationStatus: PublicationStatus.MENUNGGU_PERSETUJUAN,
+      }),
+    });
   });
 });

@@ -1,8 +1,11 @@
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@prisma/client";
 
+const PRISMA_CLIENT_SCHEMA_REV = "2026-12-13-branding-publikasi-portal";
+
 const globalForPrisma = globalThis as unknown as {
   prismaClient?: PrismaClient;
+  prismaClientRev?: string;
 };
 
 function createPrismaClient(): PrismaClient {
@@ -16,8 +19,12 @@ function createPrismaClient(): PrismaClient {
   });
 }
 
-export const prisma = globalForPrisma.prismaClient ?? createPrismaClient();
+export const prisma =
+  globalForPrisma.prismaClient && globalForPrisma.prismaClientRev === PRISMA_CLIENT_SCHEMA_REV
+    ? globalForPrisma.prismaClient
+    : createPrismaClient();
 
 if (process.env.NODE_ENV !== "production") {
   globalForPrisma.prismaClient = prisma;
+  globalForPrisma.prismaClientRev = PRISMA_CLIENT_SCHEMA_REV;
 }

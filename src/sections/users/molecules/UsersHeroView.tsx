@@ -1,6 +1,7 @@
-import { Shield, Users } from "lucide-react";
+import { Shield } from "lucide-react";
 import type { AccountDashboardStats } from "@/modules/users/domain/types/UserTypes";
 import { UsersHeroCard } from "@/sections/users/atoms/UsersHeroCard";
+import { PengurusIcon } from "@/shared-ui/components/Icons";
 
 interface UsersHeroViewProps {
   readonly stats: AccountDashboardStats;
@@ -12,7 +13,7 @@ export function UsersHeroView({ stats }: UsersHeroViewProps) {
       <UsersHeroCard
         label="Total Akun"
         value={stats.totalAccounts}
-        icon={<Users className="h-5 w-5 text-[#16734f]" strokeWidth={1.75} />}
+        icon={<PengurusIcon className="h-5 w-5 text-[#16734f]" strokeWidth={1.75} />}
       />
       <UsersHeroCard
         label="Super Admin"
@@ -27,7 +28,7 @@ export function UsersHeroView({ stats }: UsersHeroViewProps) {
       <UsersHeroCard
         label="Pengurus Masjid"
         value={stats.pengurusMasjidCount}
-        icon={<Users className="h-5 w-5 text-[#078447]" strokeWidth={1.75} />}
+        icon={<PengurusIcon className="h-5 w-5 text-[#078447]" strokeWidth={1.75} />}
       />
     </div>
   );

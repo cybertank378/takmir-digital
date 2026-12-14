@@ -10,7 +10,7 @@ interface ProtectedLayoutProps {
 export default async function ProtectedLayout({ children }: ProtectedLayoutProps) {
   const actor = await getAuthenticatedActor();
   if (!actor) {
-    redirect("/login");
+    redirect("/login?reason=session_expired");
   }
 
   return (
@@ -22,6 +22,7 @@ export default async function ProtectedLayout({ children }: ProtectedLayoutProps
         name: actor.name,
         email: actor.email,
         role: actor.role,
+        avatar: actor.avatar ?? null,
       }}
     >
       {children}

@@ -1,5 +1,12 @@
 import type { AdminMosqueSummaryDTO } from "@/modules/mosques/domain/interfaces/MosqueVerificationRepositoryPort";
 import { MosquesDetailField } from "@/sections/mosques/atoms/MosquesDetailField";
+import {
+  Table,
+  TableBody,
+  TableHead,
+  TableHeaderCell,
+  TableRow,
+} from "@/shared-ui/components/Table";
 
 interface MosquesTableViewProps {
   readonly mosques: readonly AdminMosqueSummaryDTO[];
@@ -15,24 +22,22 @@ export function MosquesTableView({ mosques }: MosquesTableViewProps) {
   }
 
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full border-collapse text-left text-sm">
-        <thead>
-          <tr className="border-b border-[#e2e8f0] text-xs font-semibold text-[#64748b]">
-            <th className="px-3 py-3">Masjid / Kode</th>
-            <th className="px-3 py-3">Wilayah</th>
-            <th className="px-3 py-3">Kelengkapan</th>
-            <th className="px-3 py-3">Verifikasi</th>
-            <th className="px-3 py-3">Publikasi</th>
-            <th className="px-3 py-3 text-right">Aksi</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-[#e2e8f0]">
-          {mosques.map((mosque) => (
-            <MosquesDetailField key={mosque.id} mosque={mosque} />
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <Table variant="plain">
+      <TableHead>
+        <TableRow className="border-b border-[#e2e8f0] text-xs font-semibold text-[#64748b]">
+          <TableHeaderCell className="px-3 py-3">Masjid / Kode</TableHeaderCell>
+          <TableHeaderCell className="px-3 py-3">Wilayah</TableHeaderCell>
+          <TableHeaderCell className="px-3 py-3">Kelengkapan</TableHeaderCell>
+          <TableHeaderCell className="px-3 py-3">Verifikasi</TableHeaderCell>
+          <TableHeaderCell className="px-3 py-3">Publikasi</TableHeaderCell>
+          <TableHeaderCell className="px-3 py-3 text-right">Aksi</TableHeaderCell>
+        </TableRow>
+      </TableHead>
+      <TableBody className="divide-y divide-[#e2e8f0]">
+        {mosques.map((mosque) => (
+          <MosquesDetailField key={mosque.id} mosque={mosque} />
+        ))}
+      </TableBody>
+    </Table>
   );
 }

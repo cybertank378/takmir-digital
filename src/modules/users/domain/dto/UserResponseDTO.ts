@@ -1,3 +1,4 @@
+// src/modules/users/domain/dto/UserResponseDTO.ts
 export type {
   AccountDashboardStats,
   PublicUserDTO,

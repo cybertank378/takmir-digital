@@ -15,6 +15,8 @@ interface FacilitiesWorkspaceViewProps {
   readonly mosqueName: string;
   readonly ltmnuCode: string;
   readonly canPrintQr?: boolean;
+  readonly verificationStatus?: string;
+  readonly publicationStatus?: string;
   readonly initialSummary: FacilitySummaryDTO;
   readonly initialFacilities: readonly FacilityDTO[];
   readonly initialRequests: readonly BrandingRequestDTO[];
@@ -25,6 +27,8 @@ export function FacilitiesWorkspaceView({
   mosqueName,
   ltmnuCode,
   canPrintQr = false,
+  verificationStatus,
+  publicationStatus,
   initialSummary,
   initialFacilities,
   initialRequests,
@@ -79,7 +83,7 @@ export function FacilitiesWorkspaceView({
           >
             2
           </span>
-          <span className="truncate">Pengajuan QR LTMNU &amp; Plang</span>
+          <span className="truncate">Publikasi, QR &amp; Plang</span>
         </Button>
       </nav>
 
@@ -97,6 +101,8 @@ export function FacilitiesWorkspaceView({
           mosqueName={mosqueName}
           ltmnuCode={ltmnuCode}
           canPrintQr={canPrintQr}
+          verificationStatus={verificationStatus}
+          publicationStatus={publicationStatus}
           initialRequests={initialRequests}
         />
       )}

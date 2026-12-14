@@ -22,13 +22,7 @@ export type DomainPublicationStatus =
 export type DomainDocumentCategory =
   | "FOTO_UTAMA"
   | "LOGO_MASJID"
-  | "FOTO_RUANG_UTAMA"
-  | "FOTO_WUDU"
-  | "FOTO_RUANG_PEREMPUAN"
-  | "FOTO_FASILITAS_LAIN"
-  | "SK_PENGURUS"
-  | "LEGALITAS"
-  | "LAINNYA";
+  | "FOTO_PENGURUS_TAKMIR";
 
 export interface MosqueDocumentDTO {
   readonly id: string;
@@ -97,6 +91,7 @@ export interface MosqueProfileDTO {
 export interface PengurusDashboardDTO {
   readonly mosqueId: string;
   readonly mosqueName: string;
+  readonly avatarUrl?: string | null;
   readonly ltmnuCode: string;
   readonly simasNumber: string | null;
   readonly districtName: string;

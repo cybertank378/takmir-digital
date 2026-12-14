@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { PublicationStatus, UserRole, VerificationStatus } from "@/libs/enums";
+import { UserRole, VerificationStatus } from "@/libs/enums";
 import { GetMosqueProfileUseCase } from "@/modules/mosques/application/usecases/GetMosqueProfileUseCase";
 import { PrismaMosqueRepository } from "@/modules/mosques/infrastructure/repo/PrismaMosqueRepository";
 import { MosqueQrCardView } from "@/sections/mosques/organisms/MosqueQrCardView";
@@ -46,23 +46,20 @@ export default async function DashboardQrCardPage({ searchParams }: QrCardPagePr
       : `/dashboard/mosques/${targetMosqueId}`;
 
   const isEligibleForQr =
-    result.value.verificationStatus === VerificationStatus.TERVERIFIKASI &&
-    result.value.publicationStatus === PublicationStatus.DISETUJUI;
+    result.value.verificationStatus === VerificationStatus.TERVERIFIKASI;
 
   if (!isEligibleForQr) {
     return (
       <div className="mx-auto max-w-2xl rounded-2xl border border-[#fde68a] bg-[#fffbeb] p-6 text-sm text-[#92400e]">
         <h1 className="font-display text-lg font-bold text-[#78350f]">
-          Kartu QR &amp; Sticker Registrasi Belum Diterbitkan
+          Kartu QR & Sticker Registrasi Belum Diterbitkan
         </h1>
         <p className="mt-2 leading-relaxed">
-          Sesuai alur TakmirDigital, Kartu QR Code dan Sticker Registrasi hanya diterbitkan otomatis
-          setelah data masjid berstatus <strong>TERVERIFIKASI</strong> dan izin publikasi mendapat
-          persetujuan final Super Admin (<strong>DISETUJUI</strong>).
+          Sesuai aturan TakmirDigital, Kartu QR Code dan Sticker Registrasi diterbitkan setelah data
+          masjid berstatus <strong>TERVERIFIKASI</strong>.
         </p>
         <p className="mt-2 text-xs">
-          Status saat ini: Verifikasi <strong>{result.value.verificationStatus}</strong> · Publikasi{" "}
-          <strong>{result.value.publicationStatus}</strong>
+          Status verifikasi saat ini: <strong>{result.value.verificationStatus}</strong>
         </p>
         <Link
           href={backHref}
