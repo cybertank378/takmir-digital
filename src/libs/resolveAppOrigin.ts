@@ -20,11 +20,9 @@ export function resolvePublicAppOrigin(
 ): string {
   const envOrigin = configuredUrl ? normalizeOrigin(configuredUrl) : "";
   const currentOrigin = browserOrigin ? normalizeOrigin(browserOrigin) : "";
-
   const isEnvLocal = envOrigin ? LOCALHOST_ORIGIN_REGEX.test(envOrigin) : false;
-  const isBrowserLocal = currentOrigin ? LOCALHOST_ORIGIN_REGEX.test(currentOrigin) : true;
 
-  if (envOrigin && (!isEnvLocal || isBrowserLocal)) {
+  if (envOrigin && !isEnvLocal) {
     return envOrigin;
   }
 
