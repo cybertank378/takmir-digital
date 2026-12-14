@@ -14,8 +14,8 @@ describe("resolvePublicAppOrigin", () => {
     );
   });
 
-  it("keeps localhost env when actually running on localhost", () => {
-    expect(resolvePublicAppOrigin("http://localhost:3006", "http://localhost:3006")).toBe(
+  it("prefers actual browser localhost port over mismatched localhost env port", () => {
+    expect(resolvePublicAppOrigin("http://localhost:3001", "http://localhost:3006")).toBe(
       "http://localhost:3006",
     );
   });
