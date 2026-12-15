@@ -24,7 +24,10 @@ export class LoginUseCase {
     input: LoginInput,
     meta: RequestMetadata,
   ): Promise<Result<PublicUserDTO, DomainError>> {
-    const identifier = input.identifier.trim().toLowerCase();
+    const identifier = input.identifier
+      .replace(/[\u200B-\u200D\uFEFF]/g, "")
+      .trim()
+      .toLowerCase();
     const user = await this.userRepo.findByEmailOrUsername(identifier);
 
     if (!user) {

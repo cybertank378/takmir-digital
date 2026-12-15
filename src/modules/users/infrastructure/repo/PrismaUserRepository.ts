@@ -104,7 +104,7 @@ export class PrismaUserRepository implements UserRepositoryPort {
   }
 
   async findByEmailOrUsername(identifier: string): Promise<UserEntity | null> {
-    const normalized = identifier.trim();
+    const normalized = identifier.replace(/[\u200B-\u200D\uFEFF]/g, "").trim();
     const row = await this.db.user.findFirst({
       where: {
         OR: [
