@@ -147,9 +147,13 @@ async function collectAccountInput(
             : "Username harus 3-32 karakter (huruf, angka, titik, underscore, atau strip).",
     );
 
-    const email = await promptText("Email", defaults.email, (val) =>
-        EMAIL_REGEX.test(val) ? null : "Format email tidak valid.",
-    );
+    const email = (
+        await promptText("Email", defaults.email, (val) =>
+            EMAIL_REGEX.test(val) ? null : "Format email tidak valid.",
+        )
+    )
+        .trim()
+        .toLowerCase();
 
     const password = await promptPasswordConfirmed(role);
 
