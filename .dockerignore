@@ -1,0 +1,14 @@
+node_modules
+.next
+out
+waha_sessions
+public/uploads
+.env
+.env.*
+!.env.example
+*.log
+npm-debug.log*
+coverage
+.turbo
+.DS_Store
+Thumbs.db
