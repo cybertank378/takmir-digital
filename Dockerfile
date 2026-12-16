@@ -1,4 +1,5 @@
 ARG NODE_VERSION=26.15.0
+ARG NODE_VERSION=26
 FROM node:${NODE_VERSION}-alpine
 
 RUN apk add --no-cache libc6-compat openssl wget curl git bash tailscale python3 make g++ \
@@ -22,9 +23,9 @@ COPY entrypoint.sh /entrypoint.sh
 RUN sed -i 's/\r$//' /entrypoint.sh && chmod +x /entrypoint.sh
 
 ENV NODE_ENV=production
-ENV PORT=3006
+ENV PORT=4000
 ENV HOSTNAME="0.0.0.0"
 
-EXPOSE 3006
+EXPOSE 4000
 
 ENTRYPOINT ["/entrypoint.sh"]

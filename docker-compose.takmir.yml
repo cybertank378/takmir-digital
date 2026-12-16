@@ -1,63 +1,28 @@
 services:
-  waha:
-    image: devlikeapro/waha:latest
-    container_name: takmir-waha-gateway
-    restart: unless-stopped
-    shm_size: "512m"
-    ports:
-      - "127.0.0.1:3008:3000"
-    env_file:
-      - .env
-    environment:
-      - WAHA_API_KEY=${WA_SELF_HOSTED_API_KEY}
-      - WAHA_DASHBOARD_ENABLED=${WAHA_DASHBOARD_ENABLED:-true}
-      - WAHA_DASHBOARD_USERNAME=${WAHA_DASHBOARD_USERNAME:-admin}
-      - WAHA_DASHBOARD_PASSWORD=${WAHA_DASHBOARD_PASSWORD}
-      - WHATSAPP_SWAGGER_ENABLED=${WHATSAPP_SWAGGER_ENABLED:-false}
-      - WHATSAPP_SWAGGER_USERNAME=${WHATSAPP_SWAGGER_USERNAME:-admin}
-      - WHATSAPP_SWAGGER_PASSWORD=${WHATSAPP_SWAGGER_PASSWORD}
-      - WHATSAPP_DEFAULT_ENGINE=${WHATSAPP_DEFAULT_ENGINE:-WEBJS}
-      - WHATSAPP_START_SESSION=${WA_SELF_HOSTED_SESSION:-default}
-      - TZ=Asia/Jakarta
-    volumes:
-      - ./waha_sessions:/app/.sessions
-    networks:
-      - saas-network
-    labels:
-      - 'traefik.enable=true'
-      - 'traefik.docker.network=saas-network'
-      - 'traefik.http.routers.takmir-waha.rule=Host(`waha-takmir.ltmnukotatangerang.com`)'
-      - 'traefik.http.routers.takmir-waha.entrypoints=web'
-      - 'traefik.http.services.takmir-waha.loadbalancer.server.port=3000'
-    healthcheck:
-      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:3000/ping || exit 1"]
-      interval: 15s
-      timeout: 5s
-      retries: 3
-      start_period: 25s
-
   app:
     build:
       context: .
       dockerfile: Dockerfile
       args:
-        NODE_VERSION: "22"
+        NODE_VERSION: "26"
         NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-https://takmirdigital.ltmnukotatangerang.com}
         NEXT_PUBLIC_R2_PUBLIC_URL: ${NEXT_PUBLIC_R2_PUBLIC_URL:-}
     container_name: takmir-digital-app
     hostname: takmir-digital
     restart: unless-stopped
-    depends_on:
-      waha:
-        condition: service_healthy
+    ports:
+      - "127.0.0.1:4000:4000"
     env_file:
-      - .env
+      - path: .env
+        required: false
     environment:
       - NODE_ENV=production
-      - PORT=3006
+      - PORT=4000
       - HOSTNAME=0.0.0.0
       - TS_STATE_DIR=/var/lib/tailscale
-      - WA_SELF_HOSTED_BASE_URL=http://waha:3000
+      - NEXT_PUBLIC_APP_URL=${NEXT_PUBLIC_APP_URL:-https://takmirdigital.ltmnukotatangerang.com}
+      - NEXT_PUBLIC_R2_PUBLIC_URL=${NEXT_PUBLIC_R2_PUBLIC_URL:-}
+      - WA_SELF_HOSTED_BASE_URL=http://takmir-waha-gateway:3000
       - DATABASE_URL=${DATABASE_URL}
       - DIRECT_URL=${DIRECT_URL}
     cap_add:
@@ -76,9 +41,9 @@ services:
       - 'traefik.docker.network=saas-network'
       - 'traefik.http.routers.takmir.rule=Host(`takmirdigital.ltmnukotatangerang.com`)'
       - 'traefik.http.routers.takmir.entrypoints=web'
-      - 'traefik.http.services.takmir.loadbalancer.server.port=3006'
+      - 'traefik.http.services.takmir.loadbalancer.server.port=4000'
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3006/api/public/dashboard || exit 1"]
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:4000/api/health || exit 1"]
       interval: 15s
       timeout: 5s
       retries: 3
@@ -90,6 +55,8 @@ volumes:
 
 networks:
   saas-network:
+    name: saas-network
     external: true
   saas-db-network:
+    name: saas-db-network
     external: true
