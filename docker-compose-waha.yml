@@ -31,7 +31,7 @@ services:
       - 'traefik.http.routers.takmir-waha.entrypoints=web'
       - 'traefik.http.services.takmir-waha.loadbalancer.server.port=3000'
     healthcheck:
-      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:3000/ping || exit 1"]
+      test: ["CMD-SHELL", "node -e \"fetch('http://127.0.0.1:3000/ping',{headers:process.env.WAHA_API_KEY?{'X-Api-Key':process.env.WAHA_API_KEY}:{}}).then(r=>process.exit(r.status<500?0:1)).catch(()=>process.exit(1))\""]
       interval: 15s
       timeout: 5s
       retries: 3
