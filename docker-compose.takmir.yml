@@ -41,7 +41,9 @@ services:
       context: .
       dockerfile: Dockerfile
       args:
-        NODE_VERSION: "26.15.0"
+        NODE_VERSION: "22"
+        NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-https://takmirdigital.ltmnukotatangerang.com}
+        NEXT_PUBLIC_R2_PUBLIC_URL: ${NEXT_PUBLIC_R2_PUBLIC_URL:-}
     container_name: takmir-digital-app
     hostname: takmir-digital
     restart: unless-stopped
@@ -55,6 +57,7 @@ services:
       - PORT=3006
       - HOSTNAME=0.0.0.0
       - TS_STATE_DIR=/var/lib/tailscale
+      - WA_SELF_HOSTED_BASE_URL=http://waha:3000
       - DATABASE_URL=${DATABASE_URL}
       - DIRECT_URL=${DIRECT_URL}
     cap_add:
@@ -64,7 +67,7 @@ services:
       - /dev/net/tun:/dev/net/tun
     volumes:
       - tailscale_data:/var/lib/tailscale
-      - takmir_uploads:/app/public/uploads
+      - takmir_uploads:/app/storage/uploads
     networks:
       - saas-network
       - saas-db-network
