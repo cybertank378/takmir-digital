@@ -3,7 +3,7 @@ module.exports = {
     {
       name: "takmir-digital",
       script: "node_modules/next/dist/bin/next",
-      args: "start -p 3006",
+      args: "start -p 4000",
       cwd: __dirname,
       instances: 1,
       exec_mode: "fork",
@@ -19,11 +19,11 @@ module.exports = {
       error_file: "./logs/pm2-error.log",
       env: {
         NODE_ENV: "production",
-        PORT: 3006,
+        PORT: 4000,
       },
       env_production: {
         NODE_ENV: "production",
-        PORT: 3006,
+        PORT: 4000,
       },
     },
   ],
