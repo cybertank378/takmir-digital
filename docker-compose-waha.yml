@@ -1,0 +1,42 @@
+services:
+  waha:
+    image: devlikeapro/waha:latest
+    container_name: takmir-waha-gateway
+    restart: unless-stopped
+    shm_size: "512m"
+    ports:
+      - "127.0.0.1:3008:3000"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      - WAHA_API_KEY=${WA_SELF_HOSTED_API_KEY:-}
+      - WAHA_DASHBOARD_ENABLED=${WAHA_DASHBOARD_ENABLED:-true}
+      - WAHA_DASHBOARD_USERNAME=${WAHA_DASHBOARD_USERNAME:-admin}
+      - WAHA_DASHBOARD_PASSWORD=${WAHA_DASHBOARD_PASSWORD:-}
+      - WHATSAPP_SWAGGER_ENABLED=${WHATSAPP_SWAGGER_ENABLED:-false}
+      - WHATSAPP_SWAGGER_USERNAME=${WHATSAPP_SWAGGER_USERNAME:-admin}
+      - WHATSAPP_SWAGGER_PASSWORD=${WHATSAPP_SWAGGER_PASSWORD:-}
+      - WHATSAPP_DEFAULT_ENGINE=${WHATSAPP_DEFAULT_ENGINE:-WEBJS}
+      - WHATSAPP_START_SESSION=${WA_SELF_HOSTED_SESSION:-default}
+      - TZ=Asia/Jakarta
+    volumes:
+      - ./waha_sessions:/app/.sessions
+    networks:
+      - saas-network
+    labels:
+      - 'traefik.enable=true'
+      - 'traefik.docker.network=saas-network'
+      - 'traefik.http.routers.takmir-waha.rule=Host(`waha-takmir.ltmnukotatangerang.com`)'
+      - 'traefik.http.routers.takmir-waha.entrypoints=web'
+      - 'traefik.http.services.takmir-waha.loadbalancer.server.port=3000'
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:3000/ping || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 25s
+
+networks:
+  saas-network:
+    external: true
