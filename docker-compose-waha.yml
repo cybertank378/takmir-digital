@@ -5,11 +5,14 @@ services:
     restart: unless-stopped
     shm_size: "512m"
     ports:
-      - "127.0.0.1:4001:3000"
+      - "127.0.0.1:4008:4008"
     env_file:
       - path: .env
         required: false
     environment:
+      - PORT=4008
+      - WHATSAPP_API_PORT=4008
+      - WHATSAPP_API_HOSTNAME=0.0.0.0
       - WAHA_API_KEY=${WA_SELF_HOSTED_API_KEY:-}
       - WAHA_DASHBOARD_ENABLED=${WAHA_DASHBOARD_ENABLED:-true}
       - WAHA_DASHBOARD_USERNAME=${WAHA_DASHBOARD_USERNAME:-admin}
@@ -29,9 +32,9 @@ services:
       - 'traefik.docker.network=saas-network'
       - 'traefik.http.routers.takmir-waha.rule=Host(`waha-takmir.ltmnukotatangerang.com`)'
       - 'traefik.http.routers.takmir-waha.entrypoints=web'
-      - 'traefik.http.services.takmir-waha.loadbalancer.server.port=3000'
+      - 'traefik.http.services.takmir-waha.loadbalancer.server.port=4008'
     healthcheck:
-      test: ["CMD-SHELL", "node -e \"fetch('http://127.0.0.1:3000/ping',{headers:process.env.WAHA_API_KEY?{'X-Api-Key':process.env.WAHA_API_KEY}:{}}).then(r=>process.exit(r.status<500?0:1)).catch(()=>process.exit(1))\""]
+      test: ["CMD-SHELL", "node -e \"fetch('http://127.0.0.1:4008/ping',{headers:process.env.WAHA_API_KEY?{'X-Api-Key':process.env.WAHA_API_KEY}:{}}).then(r=>process.exit(r.status<500?0:1)).catch(()=>process.exit(1))\""]
       interval: 15s
       timeout: 5s
       retries: 3
