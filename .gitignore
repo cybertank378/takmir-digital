@@ -4,6 +4,7 @@ node_modules/
 
 # Database backups
 /backups/
+/waha_sessions/
 
 # Next.js
 .next/
