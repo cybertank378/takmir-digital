@@ -10,8 +10,6 @@ services:
     container_name: takmir-digital-app
     hostname: takmir-digital
     restart: unless-stopped
-    ports:
-      - "127.0.0.1:4000:4000"
     env_file:
       - path: .env
         required: false
@@ -35,7 +33,6 @@ services:
       - takmir_uploads:/app/storage/uploads
     networks:
       - dokploy-network
-      - saas-network
       - saas-db-network
     labels:
       - 'traefik.enable=true'
@@ -57,9 +54,6 @@ volumes:
 networks:
   dokploy-network:
     name: dokploy-network
-    external: true
-  saas-network:
-    name: saas-network
     external: true
   saas-db-network:
     name: saas-db-network
