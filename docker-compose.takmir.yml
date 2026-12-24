@@ -34,16 +34,17 @@ services:
       - tailscale_data:/var/lib/tailscale
       - takmir_uploads:/app/storage/uploads
     networks:
+      - dokploy-network
       - saas-network
       - saas-db-network
     labels:
       - 'traefik.enable=true'
-      - 'traefik.docker.network=saas-network'
+      - 'traefik.docker.network=dokploy-network'
       - 'traefik.http.routers.takmir.rule=Host(`takmirdigital.ltmnukotatangerang.com`)'
       - 'traefik.http.routers.takmir.entrypoints=web'
       - 'traefik.http.services.takmir.loadbalancer.server.port=4000'
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:4000/api/health || exit 1"]
+      test: [ "CMD-SHELL", "wget -qO- http://127.0.0.1:4000/api/health || exit 1" ]
       interval: 15s
       timeout: 5s
       retries: 3
@@ -54,6 +55,9 @@ volumes:
   takmir_uploads:
 
 networks:
+  dokploy-network:
+    name: ${DOKPLOY_NETWORK:-dokploy-network}
+    external: true
   saas-network:
     name: saas-network
     external: true

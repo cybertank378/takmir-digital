@@ -3,7 +3,7 @@ set -e
 
 mkdir -p /app/logs /app/storage/uploads /app/public/uploads /var/run/tailscale /var/lib/tailscale
 
-# Generate /app/.env otomatis setiap startup dari parameter environment Docker Compose
+# Generate /app/.env otomatis dari environment Docker Compose
 node -e '
 const fs = require("node:fs");
 const allowList = [
@@ -27,8 +27,11 @@ const allowList = [
   "TS_",
   "SEED_",
 ];
+const denyList = ["TS_AUTHKEY"];
+
 const lines = Object.keys(process.env)
   .filter((key) =>
+    !denyList.includes(key) &&
     allowList.some((rule) => (rule.endsWith("_") ? key.startsWith(rule) : key === rule)),
   )
   .sort()
@@ -38,15 +41,30 @@ fs.writeFileSync("/app/.env", `${lines.join("\n")}\n`, { mode: 0o600 });
 
 # Jalankan daemon Tailscale di background
 tailscaled --state=/var/lib/tailscale/tailscaled.state --socket=/var/run/tailscale/tailscaled.sock &
-sleep 2
+
+# Tunggu socket tailscaled siap (maks 10 detik)
+i=0
+while [ ! -S /var/run/tailscale/tailscaled.sock ] && [ "$i" -lt 10 ]; do
+  sleep 1
+  i=$((i + 1))
+done
 
 # Autentikasi dan aktifkan fitur Tailscale SSH (fail-safe agar Next.js tetap berjalan)
-if [ -n "$TS_AUTHKEY" ]; then
-  tailscale up --authkey="$TS_AUTHKEY" --hostname="${TS_HOSTNAME:-takmir-digital}" --ssh \
-    || echo "[entrypoint] Warning: tailscale up gagal, melanjutkan startup aplikasi."
+if [ -S /var/run/tailscale/tailscaled.sock ]; then
+  if [ -n "$TS_AUTHKEY" ]; then
+    tailscale --socket=/var/run/tailscale/tailscaled.sock up \
+      --authkey="$TS_AUTHKEY" \
+      --hostname="${TS_HOSTNAME:-takmir-digital}" \
+      --ssh \
+      || echo "[entrypoint] Warning: tailscale up gagal, melanjutkan startup aplikasi."
+  else
+    tailscale --socket=/var/run/tailscale/tailscaled.sock up \
+      --hostname="${TS_HOSTNAME:-takmir-digital}" \
+      --ssh \
+      || echo "[entrypoint] Info: TS_AUTHKEY tidak diset atau tailscale belum login, melanjutkan startup aplikasi."
+  fi
 else
-  tailscale up --hostname="${TS_HOSTNAME:-takmir-digital}" --ssh \
-    || echo "[entrypoint] Info: TS_AUTHKEY tidak diset atau tailscale belum login, melanjutkan startup aplikasi."
+  echo "[entrypoint] Warning: socket tailscaled tidak siap, melanjutkan startup aplikasi."
 fi
 
 # Jalankan Next.js melalui PM2 di foreground
