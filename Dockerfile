@@ -1,14 +1,15 @@
-ARG NODE_VERSION=26.15.0
 ARG NODE_VERSION=26
 FROM node:${NODE_VERSION}-alpine
 
-RUN apk add --no-cache libc6-compat openssl wget curl git bash tailscale python3 make g++ \
+RUN apk add --no-cache libc6-compat openssl wget curl git bash tailscale \
+    && apk add --no-cache --virtual .build-deps python3 make g++ \
     && npm install -g pm2
 
 WORKDIR /app
 
 COPY package.json package-lock.json ./
-RUN npm ci
+RUN npm ci \
+    && apk del .build-deps
 
 COPY . .
 
@@ -18,7 +19,7 @@ ENV NEXT_TELEMETRY_DISABLED=1
 RUN npx prisma generate
 RUN npm run build
 
-RUN mkdir -p /app/public/uploads /var/run/tailscale /var/lib/tailscale
+RUN mkdir -p /app/logs /app/storage/uploads /app/public/uploads /var/run/tailscale /var/lib/tailscale
 COPY entrypoint.sh /entrypoint.sh
 RUN sed -i 's/\r$//' /entrypoint.sh && chmod +x /entrypoint.sh
 
