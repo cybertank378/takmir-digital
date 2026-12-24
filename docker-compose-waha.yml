@@ -4,8 +4,6 @@ services:
     container_name: takmir-waha-gateway
     restart: unless-stopped
     shm_size: "512m"
-    ports:
-      - "127.0.0.1:4008:4008"
     env_file:
       - path: .env
         required: false
@@ -24,10 +22,9 @@ services:
       - WHATSAPP_START_SESSION=${WA_SELF_HOSTED_SESSION:-default}
       - TZ=Asia/Jakarta
     volumes:
-      - ./waha_sessions:/app/.sessions
+      - waha_sessions:/app/.sessions
     networks:
       - dokploy-network
-      - saas-network
     labels:
       - 'traefik.enable=true'
       - 'traefik.docker.network=dokploy-network'
@@ -41,10 +38,10 @@ services:
       retries: 3
       start_period: 25s
 
+volumes:
+  waha_sessions:
+
 networks:
   dokploy-network:
     name: ${DOKPLOY_NETWORK:-dokploy-network}
-    external: true
-  saas-network:
-    name: saas-network
     external: true
