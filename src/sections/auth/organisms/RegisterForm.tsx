@@ -2,7 +2,7 @@
 
 import { CheckCircle2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import type { FormEvent } from "react";
+import type { SubmitEvent } from "react";
 import { useEffect, useMemo, useState } from "react";
 import { APP_ROUTES } from "@/libs/Constants";
 import { type DistrictOption, useAuthApi } from "@/modules/auth/presentation/hooks/useAuthApi";
@@ -120,7 +120,7 @@ export function RegisterForm() {
     setStep(1);
   };
 
-  const handleSubmit = async (e: FormEvent) => {
+  const handleSubmit = async (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (step === 1) {
       handleNextStep();

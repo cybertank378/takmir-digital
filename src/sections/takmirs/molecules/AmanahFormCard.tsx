@@ -1,7 +1,7 @@
 "use client";
 
 import { Plus } from "lucide-react";
-import type { FormEvent } from "react";
+import type { SubmitEvent } from "react";
 import {
   type DomainNuOrgType,
   NU_ORG_CATALOG,
@@ -31,7 +31,7 @@ interface AmanahFormCardProps {
     value: AmanahFormValues[K],
   ) => void;
   readonly onOrgTypeChange: (nextType: DomainNuOrgType | "") => void;
-  readonly onSubmit: (event: FormEvent<HTMLFormElement>) => void;
+  readonly onSubmit: (event: SubmitEvent<HTMLFormElement>) => void;
 }
 
 export function AmanahFormCard({

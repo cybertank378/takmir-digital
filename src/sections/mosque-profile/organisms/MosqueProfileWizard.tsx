@@ -13,11 +13,7 @@ import { MosqueProfileStep2Affiliation } from "@/sections/mosque-profile/molecul
 import { MosqueProfileStep3Typology } from "@/sections/mosque-profile/molecules/MosqueProfileStep3Typology";
 import { MosqueProfileStep4Documentation } from "@/sections/mosque-profile/molecules/MosqueProfileStep4Documentation";
 import { MosqueProfileStep5SocialMedia } from "@/sections/mosque-profile/molecules/MosqueProfileStep5SocialMedia";
-import type {
-  DistrictOption,
-  ReferenceGroups,
-  WizardStep,
-} from "@/sections/mosque-profile/types";
+import type { DistrictOption, ReferenceGroups, WizardStep } from "@/sections/mosque-profile/types";
 import { Badge } from "@/shared-ui/components/Badge";
 import { Card } from "@/shared-ui/components/Card";
 import Tabs, { type TabItem } from "@/shared-ui/components/Tabs";
@@ -32,7 +28,7 @@ interface MosqueProfileWizardProps {
 
 const WIZARD_TABS: readonly { readonly step: WizardStep; readonly label: string }[] = [
   { step: 1, label: "1. Identitas & Registrasi" },
-  { step: 2, label: "2. Afiliasi & Ke-NU-an" },
+  { step: 2, label: "2. Nilai Aswaja & Afiliasi" },
   { step: 3, label: "3. Tipologi & Karakteristik" },
   { step: 4, label: "4. Dokumentasi" },
   { step: 5, label: "5. Media Sosial" },
@@ -153,10 +149,11 @@ export function MosqueProfileWizard({
       {feedback ? (
         <div
           role="alert"
-          className={`rounded-lg border px-4 py-3 text-sm ${feedback.ok
+          className={`rounded-lg border px-4 py-3 text-sm ${
+            feedback.ok
               ? "border-[#16734f]/30 bg-[#eaf5ef] text-[#16734f]"
               : "border-[#fecaca] bg-[#fef2f2] text-[#b91c1c]"
-            }`}
+          }`}
         >
           {feedback.text}
         </div>

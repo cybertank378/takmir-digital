@@ -1,7 +1,7 @@
 "use client";
 
 import { CheckCircle2, XCircle } from "lucide-react";
-import { type FormEvent, useState } from "react";
+import { type SubmitEvent, useState } from "react";
 import { Button } from "@/shared-ui/components/Button";
 import TextAreaField from "@/shared-ui/components/TextAreaField";
 
@@ -27,7 +27,7 @@ export function PublicationReviewFormCard({
   const [reviewNotes, setReviewNotes] = useState("");
   const [localError, setLocalError] = useState<string | null>(null);
 
-  const handleReviewSubmit = async (event: FormEvent<HTMLFormElement>) => {
+  const handleReviewSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     setLocalError(null);
 
@@ -63,11 +63,9 @@ export function PublicationReviewFormCard({
       </div>
 
       <div
-        className={
-          modalCompact ? "space-y-2.5 p-3" : compact ? "space-y-4 p-4" : "space-y-4 p-6"
-        }
+        className={modalCompact ? "space-y-2.5 p-3" : compact ? "space-y-4 p-4" : "space-y-4 p-6"}
       >
-        {localError ?? serverError ? (
+        {(localError ?? serverError) ? (
           <div
             role="alert"
             className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800"

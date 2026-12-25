@@ -1,7 +1,7 @@
 "use client";
 
 import { CheckCircle2, LayoutGrid, ListPlus, Plus } from "lucide-react";
-import { type FormEvent, useMemo, useRef, useState } from "react";
+import { type SubmitEvent, useMemo, useRef, useState } from "react";
 import { FACILITY_CATEGORIES } from "@/modules/facilities/domain/constants/defaultFacilities";
 import type {
   FacilityDTO,
@@ -123,7 +123,7 @@ export function FacilityInventoryPanel({
     }
   };
 
-  const handleSaveFacility = async (event: FormEvent<HTMLFormElement>) => {
+  const handleSaveFacility = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!category || !name.trim() || !unit) {
       setFeedback({
@@ -312,8 +312,8 @@ export function FacilityInventoryPanel({
       >
         <p className="text-sm text-[#475569]">
           Yakin ingin menghapus fasilitas{" "}
-          <strong className="text-[#172b24]">{deletingItem?.name}</strong>? Tindakan ini tidak
-          dapat dibatalkan.
+          <strong className="text-[#172b24]">{deletingItem?.name}</strong>? Tindakan ini tidak dapat
+          dibatalkan.
         </p>
       </Modal>
     </div>

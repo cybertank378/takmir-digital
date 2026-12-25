@@ -1,6 +1,6 @@
 "use client";
 
-import { type FormEvent, useCallback, useEffect, useState } from "react";
+import { type SubmitEvent, useCallback, useEffect, useState } from "react";
 import { UserRole } from "@/libs/enums";
 import type {
   AccountDashboardStats,
@@ -161,7 +161,7 @@ export function UsersManagementView({
     setDeletingUser(user);
   };
 
-  const handleFormSubmit = async (event: FormEvent<HTMLFormElement>) => {
+  const handleFormSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     setFormError(null);
     setIsSaving(true);
