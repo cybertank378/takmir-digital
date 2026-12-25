@@ -48,7 +48,7 @@ export function VerificationTabContent({
 
       {activeTab === "affiliation" ? (
         <div className="space-y-2 text-xs">
-          <h4 className="text-sm font-bold text-[#172b24]">Afiliasi &amp; Ke-NU-an</h4>
+          <h4 className="text-sm font-bold text-[#172b24]">Nilai Aswaja &amp; Afiliasi</h4>
           <p>
             <span className="text-[#64748b]">Afiliasi: </span>
             <span className="font-semibold text-[#172b24]">

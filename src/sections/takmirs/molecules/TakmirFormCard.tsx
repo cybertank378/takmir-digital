@@ -1,6 +1,6 @@
 "use client";
 
-import type { FormEvent, RefObject } from "react";
+import type { RefObject, SubmitEvent } from "react";
 import { Button } from "@/shared-ui/components/Button";
 import Checkbox from "@/shared-ui/components/Checkbox";
 import Radio from "@/shared-ui/components/Radio";
@@ -42,7 +42,7 @@ interface TakmirFormCardProps {
   readonly onToggleBidang: (item: string) => void;
   readonly onToggleCompetency: (item: string) => void;
   readonly onCancelEdit: () => void;
-  readonly onSubmit: (event: FormEvent<HTMLFormElement>) => void;
+  readonly onSubmit: (event: SubmitEvent<HTMLFormElement>) => void;
 }
 
 export function TakmirFormCard({

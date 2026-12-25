@@ -1,6 +1,6 @@
 "use client";
 
-import type { FormEvent } from "react";
+import type { SubmitEvent } from "react";
 import { UserRole } from "@/libs/enums";
 import type {
   DomainAccountStatus,
@@ -33,7 +33,7 @@ export interface UserFormModalProps {
   readonly formError: string | null;
   readonly isSaving: boolean;
   readonly onChange: (patch: Partial<UserFormValues>) => void;
-  readonly onSubmit: (event: FormEvent<HTMLFormElement>) => void;
+  readonly onSubmit: (event: SubmitEvent<HTMLFormElement>) => void;
   readonly onClose: () => void;
 }
 

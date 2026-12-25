@@ -2,7 +2,7 @@
 
 import { AlertCircle, Lock, LogIn, ShieldCheck, User, UserCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { type FormEvent, useEffect, useState } from "react";
+import { type SubmitEvent, useEffect, useState } from "react";
 import { APP_ROUTES } from "@/libs/Constants";
 import { UserRole } from "@/libs/enums";
 import { useAuthApi } from "@/modules/auth/presentation/hooks/useAuthApi";
@@ -78,7 +78,7 @@ export function LoginForm() {
     }
   };
 
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     const passwordErrors = getPasswordValidationErrors(password);
     if (passwordErrors.length > 0) {

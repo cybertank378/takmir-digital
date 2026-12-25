@@ -1,7 +1,7 @@
 "use client";
 
 import { AlertTriangle, CheckCircle2, Clock, Info, Send } from "lucide-react";
-import type { FormEvent } from "react";
+import type { SubmitEvent } from "react";
 import {
   BRANDING_REQUEST_PACKAGES,
   getBrandingRequestPackage,
@@ -25,7 +25,7 @@ interface BrandingRequestFormProps {
   readonly isAlreadyPublished?: boolean;
   readonly isSubmitting: boolean;
   readonly feedback: BrandingRequestFeedback | null;
-  readonly onSubmit: (event: FormEvent<HTMLFormElement>) => void;
+  readonly onSubmit: (event: SubmitEvent<HTMLFormElement>) => void;
 }
 
 export function BrandingRequestForm({

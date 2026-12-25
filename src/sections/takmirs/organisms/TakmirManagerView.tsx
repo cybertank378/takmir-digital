@@ -1,7 +1,7 @@
 "use client";
 
 import { Landmark, Plus } from "lucide-react";
-import { type FormEvent, useMemo, useRef, useState } from "react";
+import { type SubmitEvent, useMemo, useRef, useState } from "react";
 import type {
   DomainNuOrgType,
   TakmirDTO,
@@ -33,17 +33,48 @@ interface TakmirManagerViewProps {
   readonly references: TakmirReferenceLists;
 }
 
-const FALLBACK_EDUCATION = ["SD/MI", "SMP/MTs", "SMA/MA/SMK", "D1/D2/D3", "S1", "S2", "S3", "Lainnya"];
+const FALLBACK_EDUCATION = [
+  "SD/MI",
+  "SMP/MTs",
+  "SMA/MA/SMK",
+  "D1/D2/D3",
+  "S1",
+  "S2",
+  "S3",
+  "Lainnya",
+];
 const FALLBACK_ROLES = [
-  "Ketua", "Wakil Ketua", "Sekretaris", "Wakil Sekretaris", "Bendahara",
-  "Wakil Bendahara", "Koordinator Bidang", "Anggota", "Lainnya",
+  "Ketua",
+  "Wakil Ketua",
+  "Sekretaris",
+  "Wakil Sekretaris",
+  "Bendahara",
+  "Wakil Bendahara",
+  "Koordinator Bidang",
+  "Anggota",
+  "Lainnya",
 ];
 const FALLBACK_BIDANG = [
-  "Idarah", "Imarah", "Riayah", "Dakwah", "Pendidikan", "Sosial", "Pemberdayaan", "Lainnya",
+  "Idarah",
+  "Imarah",
+  "Riayah",
+  "Dakwah",
+  "Pendidikan",
+  "Sosial",
+  "Pemberdayaan",
+  "Lainnya",
 ];
 const FALLBACK_COMPETENCIES = [
-  "Administrasi", "Manajemen organisasi", "Keuangan", "Dakwah", "Pendidikan",
-  "Teknologi informasi", "Desain grafis", "Komunikasi", "Pengelolaan aset", "Pemeliharaan bangunan",
+  "Administrasi",
+  "Manajemen organisasi",
+  "Keuangan",
+  "Dakwah",
+  "Pendidikan",
+  "Teknologi informasi",
+  "Desain grafis",
+  "Komunikasi",
+  "Pengelolaan aset",
+  "Pemeliharaan bangunan",
 ];
 
 const EMPTY_TAKMIR_FORM: TakmirFormValues = {
@@ -80,7 +111,8 @@ function toggleItem(list: readonly string[], item: string): string[] {
 
 function toDateInputValue(value: Date | string | null | undefined): string {
   if (!value) return "";
-  if (value instanceof Date) return Number.isNaN(value.getTime()) ? "" : value.toISOString().slice(0, 10);
+  if (value instanceof Date)
+    return Number.isNaN(value.getTime()) ? "" : value.toISOString().slice(0, 10);
   return typeof value === "string" ? value.slice(0, 10) : "";
 }
 
@@ -98,7 +130,9 @@ export function TakmirManagerView({
   const [activeTab, setActiveTab] = useState<"takmirs" | "amanah">("takmirs");
   const [takmirs, setTakmirs] = useState<readonly TakmirDTO[]>(initialTakmirs);
   const [amanahs, setAmanahs] = useState<readonly TakmirNuAmanahDTO[]>(initialAmanahs);
-  const [feedback, setFeedback] = useState<{ readonly ok: boolean; readonly text: string } | null>(null);
+  const [feedback, setFeedback] = useState<{ readonly ok: boolean; readonly text: string } | null>(
+    null,
+  );
   const [editingTakmir, setEditingTakmir] = useState<TakmirDTO | null>(null);
   const [takmirForm, setTakmirForm] = useState<TakmirFormValues>(EMPTY_TAKMIR_FORM);
   const [amanahForm, setAmanahForm] = useState<AmanahFormValues>(EMPTY_AMANAH_FORM);
@@ -166,7 +200,7 @@ export function TakmirManagerView({
     if (aRes.ok) setAmanahs(aRes.data);
   };
 
-  const handleSaveTakmir = async (event: FormEvent<HTMLFormElement>) => {
+  const handleSaveTakmir = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!takmirForm.primaryRole) {
       setFeedback({ ok: false, text: "Pilih jabatan utama terlebih dahulu." });
@@ -185,7 +219,9 @@ export function TakmirManagerView({
         birthDate: takmirForm.birthDate || null,
         lastEducation: takmirForm.lastEducation || null,
         pesantrenEducation: takmirForm.pesantrenEducation,
-        pesantrenName: takmirForm.pesantrenEducation ? takmirForm.pesantrenName.trim() || null : null,
+        pesantrenName: takmirForm.pesantrenEducation
+          ? takmirForm.pesantrenName.trim() || null
+          : null,
         phone: takmirForm.phone.trim(),
         address: takmirForm.address.trim() || null,
         primaryRole: takmirForm.primaryRole,
@@ -242,7 +278,7 @@ export function TakmirManagerView({
     }
   };
 
-  const handleAddAmanah = async (event: FormEvent<HTMLFormElement>) => {
+  const handleAddAmanah = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (
       !amanahForm.selectedTakmirId ||
@@ -356,18 +392,20 @@ export function TakmirManagerView({
 
       <div className="mb-6 h-1.5 overflow-hidden rounded-full bg-[#e8eee9]">
         <div
-          className={`h-full bg-[#16734f] transition-all duration-200 ${activeTab === "takmirs" ? "w-1/2" : "w-full"
-            }`}
+          className={`h-full bg-[#16734f] transition-all duration-200 ${
+            activeTab === "takmirs" ? "w-1/2" : "w-full"
+          }`}
         />
       </div>
 
       {feedback ? (
         <div
           role="alert"
-          className={`mb-5 rounded-xl border px-4 py-3 text-sm ${feedback.ok
+          className={`mb-5 rounded-xl border px-4 py-3 text-sm ${
+            feedback.ok
               ? "border-[#16734f]/30 bg-[#eaf5ef] text-[#16734f]"
               : "border-[#fecaca] bg-[#fef2f2] text-[#b91c1c]"
-            }`}
+          }`}
         >
           {feedback.text}
         </div>
@@ -394,9 +432,7 @@ export function TakmirManagerView({
             roleOptions={roleOptions}
             bidangOptions={bidangOptions}
             competencyOptions={competencyOptions}
-            onChangeField={(field, value) =>
-              setTakmirForm((prev) => ({ ...prev, [field]: value }))
-            }
+            onChangeField={(field, value) => setTakmirForm((prev) => ({ ...prev, [field]: value }))}
             onToggleBidang={(item) =>
               setTakmirForm((prev) => ({ ...prev, bidang: toggleItem(prev.bidang, item) }))
             }
@@ -424,9 +460,7 @@ export function TakmirManagerView({
             takmirs={takmirs}
             values={amanahForm}
             isSaving={isSaving}
-            onChangeField={(field, value) =>
-              setAmanahForm((prev) => ({ ...prev, [field]: value }))
-            }
+            onChangeField={(field, value) => setAmanahForm((prev) => ({ ...prev, [field]: value }))}
             onOrgTypeChange={(nextType: DomainNuOrgType | "") =>
               setAmanahForm((prev) => ({
                 ...prev,
