@@ -4,7 +4,7 @@
   "private": true,
   "description": "Sistem Informasi dan Manajemen Takmir Masjid Digital — LTMNU Kota Tangerang",
   "scripts": {
-    "dev": "next dev -p 3006",
+    "dev": "next dev -p 3005",
     "build": "next build",
     "start": "next start -p 4000",
     "typecheck": "tsc --noEmit",

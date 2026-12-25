@@ -3,6 +3,7 @@ import {
   CalendarRange,
   Check,
   CheckCircle2,
+  Database,
   FilePlus2,
   Flag,
   Globe,
@@ -13,12 +14,12 @@ import {
   Signpost,
   UserCog,
 } from "lucide-react";
-import { PengurusIcon, MasjidIcon, FasilitasIcon } from "@/shared-ui/components/Icons";
 import type { ElementType } from "react";
 import { APP_ROUTES } from "@/libs/Constants";
 import { UserRole } from "@/libs/enums";
 import { canAccess } from "@/security/fieldGuard";
 import type { Permission } from "@/security/rbacConfig";
+import { FasilitasIcon, MasjidIcon, PengurusIcon } from "@/shared-ui/components/Icons";
 
 export type SidebarBadgeTone = "primary" | "emerald" | "warning" | "neutral";
 
@@ -159,6 +160,12 @@ export function getSidebarMenu(role: UserRole, hasMosque: boolean): SidebarGroup
             path: APP_ROUTES.DASHBOARD_USERS,
             icon: UserCog,
             permission: "user:manage",
+          },
+          {
+            label: "Master Data",
+            path: APP_ROUTES.DASHBOARD_MASTER_DATA,
+            icon: Database,
+            permission: "master-data:manage",
           },
         ],
       },

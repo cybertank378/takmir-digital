@@ -1,3 +1,3 @@
 export interface ProfileInclude {
-    readonly mosque?: boolean;
+  readonly mosque?: boolean;
 }

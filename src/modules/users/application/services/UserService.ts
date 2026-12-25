@@ -18,7 +18,7 @@ export class UserService {
     private readonly createAccountUseCase: AdminCreateAccountUseCase,
     private readonly updateAccountUseCase: AdminUpdateAccountUseCase,
     private readonly deleteUserUseCase: DeleteUserUseCase,
-  ) { }
+  ) {}
 
   getDashboard(
     actor: AuthenticatedActor | null,

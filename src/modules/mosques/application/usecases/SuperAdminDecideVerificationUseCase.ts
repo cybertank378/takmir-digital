@@ -1,10 +1,6 @@
 import { err, ok, type Result } from "@/core/base/Result";
 import { type DomainError, NotFoundError } from "@/core/errors/DomainError";
-import {
-  NotificationCategory,
-  UserRole,
-  VerificationStatus,
-} from "@/libs/enums";
+import { NotificationCategory, UserRole, VerificationStatus } from "@/libs/enums";
 import type { RequestMetadata } from "@/modules/auth/application/usecases/RegisterPengurusUseCase";
 import type { MosqueVerificationRepositoryPort } from "@/modules/mosques/domain/interfaces/MosqueVerificationRepositoryPort";
 import {
@@ -25,7 +21,7 @@ export class SuperAdminDecideVerificationUseCase {
     private readonly repo: MosqueVerificationRepositoryPort,
     private readonly ipSalt = getAuditIpSalt(),
     private readonly workflowNotifier?: WorkflowNotificationPort,
-  ) { }
+  ) {}
 
   async execute(
     actor: AuthenticatedActor | null,
@@ -35,9 +31,7 @@ export class SuperAdminDecideVerificationUseCase {
       readonly notes: string;
     },
     meta: RequestMetadata,
-  ): Promise<
-    Result<{ readonly status: SuperAdminVerificationDecision }, DomainError>
-  > {
+  ): Promise<Result<{ readonly status: SuperAdminVerificationDecision }, DomainError>> {
     const roleCheck = assertRole(actor, [UserRole.SUPER_ADMIN]);
     if (!roleCheck.ok) return err(roleCheck.error);
 
@@ -54,8 +48,7 @@ export class SuperAdminDecideVerificationUseCase {
     if (!transition.ok) return err(transition.error);
 
     const trimmedIp = meta.ipAddress?.trim() ?? "";
-    const finalNotes =
-      input.notes.trim() || "Disetujui oleh Super Admin LTMNU Kota Tangerang.";
+    const finalNotes = input.notes.trim() || "Disetujui oleh Super Admin LTMNU Kota Tangerang.";
 
     await this.repo.transitionVerificationAtomic({
       mosqueId: mosque.id,

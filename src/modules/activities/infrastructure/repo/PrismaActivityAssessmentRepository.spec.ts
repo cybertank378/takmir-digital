@@ -6,7 +6,7 @@ import { PrismaActivityAssessmentRepository } from "@/modules/activities/infrast
 const hasDatabaseUrl = Boolean(process.env.DATABASE_URL);
 
 describe.skipIf(!hasDatabaseUrl)("PrismaActivityAssessmentRepository (Integration)", () => {
-  const repo = new PrismaActivityAssessmentRepository(prisma);
+  const repo = new PrismaActivityAssessmentRepository();
   let testMosqueId: string | null = null;
 
   beforeAll(async () => {

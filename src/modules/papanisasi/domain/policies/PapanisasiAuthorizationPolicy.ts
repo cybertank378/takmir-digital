@@ -4,9 +4,7 @@ import { UserRole } from "@/libs/enums";
 import type { PapanisasiActor } from "@/modules/papanisasi/domain/types/PapanisasiMetadata";
 import { canAccess } from "@/security/fieldGuard";
 
-export function assertCanReadPapanisasi(
-  actor: PapanisasiActor,
-): Result<true, DomainError> {
+export function assertCanReadPapanisasi(actor: PapanisasiActor): Result<true, DomainError> {
   if (!canAccess(actor.role, "mosque:papanisasi:read")) {
     return err(
       new DomainError(
@@ -19,9 +17,7 @@ export function assertCanReadPapanisasi(
   return ok(true);
 }
 
-export function assertCanCreatePapanisasi(
-  actor: PapanisasiActor,
-): Result<true, DomainError> {
+export function assertCanCreatePapanisasi(actor: PapanisasiActor): Result<true, DomainError> {
   if (!canAccess(actor.role, "mosque:papanisasi:create")) {
     return err(
       new DomainError(
@@ -34,9 +30,7 @@ export function assertCanCreatePapanisasi(
   return ok(true);
 }
 
-export function assertCanApprovePapanisasi(
-  actor: PapanisasiActor,
-): Result<true, DomainError> {
+export function assertCanApprovePapanisasi(actor: PapanisasiActor): Result<true, DomainError> {
   if (!canAccess(actor.role, "mosque:papanisasi:approve")) {
     return err(
       new DomainError(

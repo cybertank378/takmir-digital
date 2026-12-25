@@ -14,7 +14,7 @@ export class DecideRegistrationAccountUseCase {
     private readonly repo: MosqueVerificationRepositoryPort,
     private readonly ipSalt = getAuditIpSalt(),
     private readonly workflowNotifier?: WorkflowNotificationPort,
-  ) { }
+  ) {}
 
   async execute(
     actor: AuthenticatedActor | null,
@@ -24,13 +24,8 @@ export class DecideRegistrationAccountUseCase {
       readonly notes: string;
     },
     meta: RequestMetadata,
-  ): Promise<
-    Result<{ readonly id: string; readonly status: string }, DomainError>
-  > {
-    const roleCheck = assertRole(actor, [
-      UserRole.ADMIN_LTMNU,
-      UserRole.SUPER_ADMIN,
-    ]);
+  ): Promise<Result<{ readonly id: string; readonly status: string }, DomainError>> {
+    const roleCheck = assertRole(actor, [UserRole.ADMIN_LTMNU, UserRole.SUPER_ADMIN]);
     if (!roleCheck.ok) return err(roleCheck.error);
 
     const trimmedNotes = input.notes.trim();
@@ -60,9 +55,7 @@ export class DecideRegistrationAccountUseCase {
 
     if (this.workflowNotifier) {
       const accountStatus =
-        input.decision === "AKTIF"
-          ? AccountStatus.AKTIF
-          : AccountStatus.DITOLAK;
+        input.decision === "AKTIF" ? AccountStatus.AKTIF : AccountStatus.DITOLAK;
 
       const notificationPayload = {
         actor: {

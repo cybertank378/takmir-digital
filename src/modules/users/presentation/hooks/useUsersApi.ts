@@ -2,10 +2,7 @@
 
 import { useCallback, useState } from "react";
 import type { ApiCallResult } from "@/libs/apiFetch";
-import type {
-  AccountDashboardStats,
-  PublicUserDTO,
-} from "@/modules/users/domain/types/UserTypes";
+import type { AccountDashboardStats, PublicUserDTO } from "@/modules/users/domain/types/UserTypes";
 import { showErrorToast, showSuccessToast } from "@/shared-ui/components/Toast";
 
 export interface CreateUserPayload {
@@ -51,14 +48,9 @@ function extractDashboardPayload(json: unknown): DashboardUsersData | undefined 
     readonly users?: unknown;
   };
 
-  const candidate =
-    record.data && typeof record.data === "object" ? record.data : record;
+  const candidate = record.data && typeof record.data === "object" ? record.data : record;
 
-  if (
-    candidate.stats &&
-    typeof candidate.stats === "object" &&
-    Array.isArray(candidate.users)
-  ) {
+  if (candidate.stats && typeof candidate.stats === "object" && Array.isArray(candidate.users)) {
     return {
       stats: candidate.stats as AccountDashboardStats,
       users: candidate.users as readonly PublicUserDTO[],
@@ -104,10 +96,7 @@ export function useUsersApi() {
   const [error, setError] = useState<string | null>(null);
 
   const listUsers = useCallback(
-    async (
-      search: string,
-      role: string,
-    ): Promise<ApiCallResult<DashboardUsersData>> => {
+    async (search: string, role: string): Promise<ApiCallResult<DashboardUsersData>> => {
       setLoading(true);
       setError(null);
       try {
@@ -173,10 +162,7 @@ export function useUsersApi() {
         const isSuccess = res.ok && json?.ok !== false && Boolean(userData);
 
         if (!isSuccess || !userData) {
-          const msg = extractErrorMessage(
-            json,
-            `Gagal menambahkan akun (HTTP ${res.status}).`,
-          );
+          const msg = extractErrorMessage(json, `Gagal menambahkan akun (HTTP ${res.status}).`);
           setError(msg);
           showErrorToast(msg);
           return {
@@ -203,10 +189,7 @@ export function useUsersApi() {
   );
 
   const updateUser = useCallback(
-    async (
-      userId: string,
-      payload: UpdateUserPayload,
-    ): Promise<ApiCallResult<PublicUserDTO>> => {
+    async (userId: string, payload: UpdateUserPayload): Promise<ApiCallResult<PublicUserDTO>> => {
       setIsUpdating(true);
       setError(null);
       try {
@@ -220,10 +203,7 @@ export function useUsersApi() {
         const isSuccess = res.ok && json?.ok !== false && Boolean(userData);
 
         if (!isSuccess || !userData) {
-          const msg = extractErrorMessage(
-            json,
-            `Gagal memperbarui akun (HTTP ${res.status}).`,
-          );
+          const msg = extractErrorMessage(json, `Gagal memperbarui akun (HTTP ${res.status}).`);
           setError(msg);
           showErrorToast(msg);
           return {
@@ -262,10 +242,7 @@ export function useUsersApi() {
         const isSuccess = res.ok && json?.ok !== false;
 
         if (!isSuccess) {
-          const msg = extractErrorMessage(
-            json,
-            `Gagal menghapus akun (HTTP ${res.status}).`,
-          );
+          const msg = extractErrorMessage(json, `Gagal menghapus akun (HTTP ${res.status}).`);
           setError(msg);
           showErrorToast(msg);
           return {

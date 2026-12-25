@@ -160,39 +160,36 @@ export function usePapanisasiApi() {
     return res.data;
   }, []);
 
-  const reviewPapanisasi = useCallback(
-    async (id: string, payload: ReviewPapanisasiPayload) => {
-      setIsSubmitting(true);
-      setError(null);
+  const reviewPapanisasi = useCallback(async (id: string, payload: ReviewPapanisasiPayload) => {
+    setIsSubmitting(true);
+    setError(null);
 
-      const res = await apiRequest<PapanisasiResponseDTO>(
-        `/api/papanisasi/${encodeURIComponent(id)}/review`,
-        {
-          method: "PATCH",
-          body: JSON.stringify(payload),
-        },
-      );
-      setIsSubmitting(false);
+    const res = await apiRequest<PapanisasiResponseDTO>(
+      `/api/papanisasi/${encodeURIComponent(id)}/review`,
+      {
+        method: "PATCH",
+        body: JSON.stringify(payload),
+      },
+    );
+    setIsSubmitting(false);
 
-      if (!res.ok) {
-        setError(res.message);
-        showErrorToast(res.message);
-        return null;
-      }
+    if (!res.ok) {
+      setError(res.message);
+      showErrorToast(res.message);
+      return null;
+    }
 
-      const label =
-        payload.decision === "DISETUJUI"
-          ? "Pengajuan papanisasi disetujui."
-          : payload.decision === "PERLU_REVISI"
-            ? "Pengajuan papanisasi dikembalikan untuk revisi."
-            : "Pengajuan papanisasi ditolak.";
-      showSuccessToast(label);
-      notifyNotificationsChanged();
-      setSelected(res.data);
-      return res.data;
-    },
-    [],
-  );
+    const label =
+      payload.decision === "DISETUJUI"
+        ? "Pengajuan papanisasi disetujui."
+        : payload.decision === "PERLU_REVISI"
+          ? "Pengajuan papanisasi dikembalikan untuk revisi."
+          : "Pengajuan papanisasi ditolak.";
+    showSuccessToast(label);
+    notifyNotificationsChanged();
+    setSelected(res.data);
+    return res.data;
+  }, []);
 
   return {
     items,

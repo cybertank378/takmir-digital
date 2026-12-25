@@ -19,10 +19,7 @@ export type DomainPublicationStatus =
   | "DISETUJUI"
   | "DITOLAK";
 
-export type DomainDocumentCategory =
-  | "FOTO_UTAMA"
-  | "LOGO_MASJID"
-  | "FOTO_PENGURUS_TAKMIR";
+export type DomainDocumentCategory = "FOTO_UTAMA" | "LOGO_MASJID" | "FOTO_PENGURUS_TAKMIR";
 
 export interface MosqueDocumentDTO {
   readonly id: string;

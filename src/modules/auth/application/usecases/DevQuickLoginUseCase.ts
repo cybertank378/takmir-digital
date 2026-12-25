@@ -18,7 +18,7 @@ export class DevQuickLoginUseCase {
     private readonly userRepo: UserRepositoryPort,
     private readonly sessionManager: SessionManagerPort,
     private readonly auditLogger: AuditLoggerPort,
-  ) { }
+  ) {}
 
   async execute(
     role: DomainUserRole,

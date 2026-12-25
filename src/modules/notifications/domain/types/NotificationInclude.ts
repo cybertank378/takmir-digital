@@ -1,4 +1,4 @@
 export interface NotificationInclude {
-    readonly user?: boolean;
-    readonly mosque?: boolean;
+  readonly user?: boolean;
+  readonly mosque?: boolean;
 }

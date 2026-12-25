@@ -7,7 +7,7 @@ import { PrismaUserRepository } from "@/modules/users/infrastructure/repo/Prisma
 const hasDatabaseUrl = Boolean(process.env.DATABASE_URL);
 
 describe.skipIf(!hasDatabaseUrl)("PrismaUserRepository (Integration)", () => {
-  const repo = new PrismaUserRepository(prisma);
+  const repo = new PrismaUserRepository();
   const createdUserIds: string[] = [];
 
   afterAll(async () => {

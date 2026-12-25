@@ -6,19 +6,65 @@ const extraDevOrigins = (process.env.ALLOWED_DEV_ORIGINS ?? "")
   .map((s) => s.trim())
   .filter(Boolean);
 
-const r2Hostname = process.env.CLOUDFLARE_R2_PUBLIC_HOST?.trim();
+interface R2PublicTarget {
+  readonly protocol: "http" | "https";
+  readonly hostname: string;
+  readonly origin: string;
+}
 
-const imgSrcDirective = [
-  "'self'",
-  "data:",
-  "blob:",
-  "https://*.r2.dev",
-  ...(r2Hostname ? [`https://${r2Hostname}`] : []),
-].join(" ");
+function normalizeUrlScheme(raw: string): string {
+  const trimmed = raw.trim();
+  if (trimmed.startsWith("https//")) return `https://${trimmed.slice("https//".length)}`;
+  if (trimmed.startsWith("http//")) return `http://${trimmed.slice("http//".length)}`;
+  return trimmed;
+}
+
+function resolveR2PublicTargets(): R2PublicTarget[] {
+  const byOrigin = new Map<string, R2PublicTarget>();
+  const rawUrls = [
+    process.env.R2_PUBLIC_URL,
+    process.env.NEXT_PUBLIC_R2_PUBLIC_URL,
+    process.env.NEXT_PUBLIC_STORAGE_PUBLIC_URL,
+  ];
+
+  for (const raw of rawUrls) {
+    if (!raw?.trim()) continue;
+    try {
+      const parsed = new URL(normalizeUrlScheme(raw));
+      if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+        byOrigin.set(parsed.origin, {
+          protocol: parsed.protocol === "http:" ? "http" : "https",
+          hostname: parsed.hostname,
+          origin: parsed.origin,
+        });
+      }
+    } catch {
+      // Ignore malformed env URL
+    }
+  }
+
+  const host = process.env.CLOUDFLARE_R2_PUBLIC_HOST?.trim();
+  if (host) {
+    const origin = `https://${host}`;
+    byOrigin.set(origin, {
+      protocol: "https",
+      hostname: host,
+      origin,
+    });
+  }
+
+  return Array.from(byOrigin.values());
+}
+
+const r2Targets = resolveR2PublicTargets();
+const r2Origins = r2Targets.map((target) => target.origin);
+
+const imgSrcDirective = ["'self'", "data:", "blob:", "https://*.r2.dev", ...r2Origins].join(" ");
 
 const contentSecurityPolicy = [
   "default-src 'self'",
   `img-src ${imgSrcDirective}`,
+  `media-src 'self' blob: https://*.r2.dev ${r2Origins.join(" ")}`.trim(),
   "frame-ancestors 'none'",
 ].join("; ");
 
@@ -31,14 +77,10 @@ const nextConfig: NextConfig = {
         protocol: "https",
         hostname: "**.r2.dev",
       },
-      ...(r2Hostname
-        ? [
-          {
-            protocol: "https" as const,
-            hostname: r2Hostname,
-          },
-        ]
-        : []),
+      ...r2Targets.map((target) => ({
+        protocol: target.protocol,
+        hostname: target.hostname,
+      })),
     ],
   },
   allowedDevOrigins: ["mosque.aksaventra.ai.id", ...extraDevOrigins],

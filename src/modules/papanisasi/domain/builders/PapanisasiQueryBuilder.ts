@@ -1,9 +1,47 @@
+import type { Prisma } from "@/libs/prisma";
 import type { PaginatePapanisasisRequestDTO } from "@/modules/papanisasi/domain/dto/PapanisasiRequestDTO";
+import type {
+  CreatePapanisasiPersistenceInput,
+  ReviewPapanisasiPersistenceInput,
+} from "@/modules/papanisasi/domain/interfaces/PapanisasiInterfaces";
 import type { NormalizedPapanisasiQuery } from "@/modules/papanisasi/domain/types/PapanisasiFilter";
 
 const DEFAULT_PAGE = 1;
 const DEFAULT_LIMIT = 10;
 const MAX_LIMIT = 50;
+
+export const PAPANISASI_INCLUDE = {
+  mosque: {
+    select: {
+      name: true,
+      ltmnuCode: true,
+      district: { select: { name: true } },
+    },
+  },
+  submittedBy: {
+    select: { name: true },
+  },
+  reviewedBy: {
+    select: { name: true },
+  },
+  photos: {
+    orderBy: { sortOrder: "asc" as const },
+  },
+} satisfies Prisma.PapanisasiRequestInclude;
+
+export type PapanisasiRowWithRelations = Prisma.PapanisasiRequestGetPayload<{
+  include: typeof PAPANISASI_INCLUDE;
+}>;
+
+export const PAPANISASI_PHOTO_WITH_MOSQUE_INCLUDE = {
+  papanisasiRequest: {
+    select: { mosqueId: true },
+  },
+} satisfies Prisma.PapanisasiPhotoInclude;
+
+export type PapanisasiPhotoWithMosqueRow = Prisma.PapanisasiPhotoGetPayload<{
+  include: typeof PAPANISASI_PHOTO_WITH_MOSQUE_INCLUDE;
+}>;
 
 export class PapanisasiQueryBuilder {
   static build(dto: PaginatePapanisasisRequestDTO): NormalizedPapanisasiQuery {
@@ -19,5 +57,116 @@ export class PapanisasiQueryBuilder {
       status: dto.status || undefined,
       mosqueId: dto.mosqueId?.trim() || undefined,
     };
+  }
+
+  static buildFindMosqueEligibilityArgs(mosqueId: string) {
+    return {
+      where: { id: mosqueId },
+      select: {
+        id: true,
+        name: true,
+        ltmnuCode: true,
+        verificationStatus: true,
+      },
+    } satisfies Prisma.MosqueFindUniqueArgs;
+  }
+
+  static buildHasActiveRequestArgs(mosqueId: string) {
+    return {
+      where: {
+        mosqueId,
+        status: { in: ["MENUNGGU_PERSETUJUAN", "DISETUJUI"] },
+      },
+    } satisfies Prisma.PapanisasiRequestCountArgs;
+  }
+
+  static buildCreateWithPhotosArgs(input: CreatePapanisasiPersistenceInput) {
+    return {
+      data: {
+        mosqueId: input.mosqueId,
+        submittedById: input.submittedById,
+        positionDescription: input.positionDescription,
+        status: input.status,
+        submittedAt: input.submittedAt,
+        photos: {
+          create: input.photos.map((photo) => ({
+            storageKey: photo.storageKey,
+            fileName: photo.fileName,
+            mimeType: photo.mimeType,
+            sizeBytes: photo.sizeBytes,
+            sortOrder: photo.sortOrder,
+          })),
+        },
+      },
+      include: PAPANISASI_INCLUDE,
+    } satisfies Prisma.PapanisasiRequestCreateArgs;
+  }
+
+  static buildFindByIdArgs(id: string) {
+    return {
+      where: { id },
+      include: PAPANISASI_INCLUDE,
+    } satisfies Prisma.PapanisasiRequestFindUniqueArgs;
+  }
+
+  static buildPaginateArgs(query: NormalizedPapanisasiQuery) {
+    const where: Prisma.PapanisasiRequestWhereInput = {};
+
+    if (query.status) {
+      where.status = query.status;
+    }
+
+    if (query.mosqueId) {
+      where.mosqueId = query.mosqueId;
+    }
+
+    if (query.search) {
+      where.OR = [
+        { positionDescription: { contains: query.search, mode: "insensitive" } },
+        { mosque: { name: { contains: query.search, mode: "insensitive" } } },
+        { mosque: { ltmnuCode: { contains: query.search, mode: "insensitive" } } },
+        { submittedBy: { name: { contains: query.search, mode: "insensitive" } } },
+      ];
+    }
+
+    const skip = (query.page - 1) * query.limit;
+
+    return {
+      findManyArgs: {
+        where,
+        include: PAPANISASI_INCLUDE,
+        orderBy: [{ submittedAt: "desc" as const }, { id: "desc" as const }],
+        skip,
+        take: query.limit,
+      } satisfies Prisma.PapanisasiRequestFindManyArgs,
+      countArgs: { where } satisfies Prisma.PapanisasiRequestCountArgs,
+    };
+  }
+
+  static buildReviewUpdateArgs(input: ReviewPapanisasiPersistenceInput) {
+    return {
+      where: { id: input.id },
+      data: {
+        status: input.decision,
+        reviewedById: input.reviewedById,
+        reviewedAt: input.reviewedAt,
+        reviewNotes: input.reviewNotes,
+      },
+      include: PAPANISASI_INCLUDE,
+    } satisfies Prisma.PapanisasiRequestUpdateArgs;
+  }
+
+  static buildUpdateMosqueLtmnuCodeArgs(mosqueId: string, ltmnuCode: string) {
+    return {
+      where: { id: mosqueId },
+      data: { ltmnuCode },
+    } satisfies Prisma.MosqueUpdateArgs;
+  }
+
+  static buildFindPhotoByIdArgs(id: string) {
+    return {
+      where: { id },
+      include: PAPANISASI_PHOTO_WITH_MOSQUE_INCLUDE,
+    } satisfies Prisma.PapanisasiPhotoFindUniqueArgs;
   }
 }
