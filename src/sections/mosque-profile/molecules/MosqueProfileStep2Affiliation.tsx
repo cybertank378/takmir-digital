@@ -52,7 +52,7 @@ export function MosqueProfileStep2Affiliation({
         <Card title="Bagian 2: Nilai Aswaja & Afiliasi">
             <form onSubmit={handleSubmit} className="flex flex-col gap-5">
                 <SelectField
-                    label="1. Identitas dan Karakteristik Ke-NU-an"
+                    label="1. Identitas dan Karakteristik Masjid/Mushollah"
                     required
                     placeholder="Pilih identitas dan karakteristik"
                     value={keNuanIdentity}
@@ -61,7 +61,7 @@ export function MosqueProfileStep2Affiliation({
                 />
 
                 <div>
-                    <p className="mb-2 text-sm font-medium text-[#172b24]">Keterlibatan Struktur NU</p>
+                    <p className="mb-2 text-sm font-medium text-[#172b24]">Keikutsertaan dalam Kepengurusan NU</p>
                     <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-4">
                         {references.strukturNu.map((item) => (
                             <div

@@ -1,7 +1,7 @@
 "use client";
 
-import { Ban, Pencil, Plus } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { BookOpen, Building2, ClipboardList, MapPin } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type {
   ActivitySectionCode,
   MasterDataEntity,
@@ -10,28 +10,61 @@ import type {
   RegionType,
 } from "@/modules/master-data/domain/types/MasterDataTypes";
 import { useMasterDataApi } from "@/modules/master-data/presentation/hooks/useMasterDataApi";
+import { MasterDataFilterToolbar } from "@/sections/master-data/molecules/MasterDataFilterToolbar";
 import { MasterDataFormModal } from "@/sections/master-data/molecules/MasterDataFormModal";
-import Badge from "@/shared-ui/components/Badge";
-import Button from "@/shared-ui/components/Button";
+import { MasterDataHeader } from "@/sections/master-data/molecules/MasterDataHeader";
+import { MasterDataSummaryCards } from "@/sections/master-data/molecules/MasterDataSummaryCards";
+import { MasterDataTable } from "@/sections/master-data/molecules/MasterDataTable";
 import Card from "@/shared-ui/components/Card";
+import Divider from "@/shared-ui/components/Divider";
 import { Modal } from "@/shared-ui/components/Modal";
-import Pagination from "@/shared-ui/components/Pagination";
-import SearchField from "@/shared-ui/components/SearchField";
-import { SelectField } from "@/shared-ui/components/SelectField";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeaderCell,
-  TableRow,
-} from "@/shared-ui/components/Table";
+import Tabs, { type TabItem } from "@/shared-ui/components/Tabs";
 
-const ENTITY_TABS: readonly { readonly key: MasterDataEntity; readonly label: string }[] = [
-  { key: "regions", label: "Wilayah" },
-  { key: "facility-masters", label: "Fasilitas" },
-  { key: "activity-indicators", label: "Indikator Kegiatan" },
-  { key: "references", label: "Referensi" },
+const ENTITY_TABS: readonly TabItem<MasterDataEntity>[] = [
+  {
+    value: "regions",
+    label: "Wilayah",
+    description: "Kecamatan & Kelurahan",
+    icon: (active) => (
+      <MapPin
+        className={`h-4 w-4 ${active ? "text-[#16734f]" : "text-slate-400"}`}
+        strokeWidth={1.75}
+      />
+    ),
+  },
+  {
+    value: "facility-masters",
+    label: "Fasilitas",
+    description: "Master Sarpras Masjid",
+    icon: (active) => (
+      <Building2
+        className={`h-4 w-4 ${active ? "text-[#16734f]" : "text-slate-400"}`}
+        strokeWidth={1.75}
+      />
+    ),
+  },
+  {
+    value: "activity-indicators",
+    label: "Indikator Kegiatan",
+    description: "Indikator Bidang A–G",
+    icon: (active) => (
+      <ClipboardList
+        className={`h-4 w-4 ${active ? "text-[#16734f]" : "text-slate-400"}`}
+        strokeWidth={1.75}
+      />
+    ),
+  },
+  {
+    value: "references",
+    label: "Referensi",
+    description: "Opsi Referensi Sistem",
+    icon: (active) => (
+      <BookOpen
+        className={`h-4 w-4 ${active ? "text-[#16734f]" : "text-slate-400"}`}
+        strokeWidth={1.75}
+      />
+    ),
+  },
 ];
 
 const PAGE_LIMIT = 10;
@@ -47,36 +80,73 @@ export function MasterDataWorkspace({ canModify = false }: MasterDataWorkspacePr
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<MasterDataStatusFilter>("all");
   const [regionType, setRegionType] = useState<RegionType>("DISTRICT");
+  const [districtCodeFilter, setDistrictCodeFilter] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState("");
   const [sectionCode, setSectionCode] = useState<ActivitySectionCode | "">("");
+  const [referenceTypeFilter, setReferenceTypeFilter] = useState("");
 
   const [items, setItems] = useState<readonly MasterDataItem[]>([]);
   const [total, setTotal] = useState(0);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [districts, setDistricts] = useState<
     readonly { readonly code: string; readonly name: string }[]
   >([]);
+  const [categories, setCategories] = useState<readonly string[]>([]);
+  const [referenceTypes, setReferenceTypes] = useState<readonly string[]>([]);
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<MasterDataItem | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [deactivatingItem, setDeactivatingItem] = useState<MasterDataItem | null>(null);
 
+  const requestSeqRef = useRef(0);
+
   const loadData = useCallback(async () => {
+    const seq = ++requestSeqRef.current;
+    setLoadError(null);
+
     const res = await api.list(activeEntity, {
       page,
       limit: PAGE_LIMIT,
       search: search.trim() || undefined,
       status: statusFilter,
       regionType: activeEntity === "regions" ? regionType : undefined,
+      districtCode:
+        activeEntity === "regions" && regionType === "SUB_DISTRICT" && districtCodeFilter
+          ? districtCodeFilter
+          : undefined,
+      category: activeEntity === "facility-masters" && categoryFilter ? categoryFilter : undefined,
       sectionCode: activeEntity === "activity-indicators" && sectionCode ? sectionCode : undefined,
+      referenceType:
+        activeEntity === "references" && referenceTypeFilter ? referenceTypeFilter : undefined,
     });
-    if (res.ok) {
-      setItems(res.data.items);
-      setTotal(res.data.total);
-      if (res.data.facets?.districts) {
-        setDistricts(res.data.facets.districts);
-      }
+
+    if (seq !== requestSeqRef.current) return;
+
+    if (!res.ok) {
+      setItems([]);
+      setTotal(0);
+      setLoadError(res.message || "Gagal memuat data master.");
+      return;
     }
-  }, [activeEntity, api.list, page, regionType, search, sectionCode, statusFilter]);
+
+    setItems(res.data.items);
+    setTotal(res.data.total);
+    if (res.data.facets?.districts) setDistricts(res.data.facets.districts);
+    if (res.data.facets?.categories) setCategories(res.data.facets.categories);
+    if (res.data.facets?.referenceTypes) setReferenceTypes(res.data.facets.referenceTypes);
+  }, [
+    activeEntity,
+    api.list,
+    categoryFilter,
+    districtCodeFilter,
+    page,
+    referenceTypeFilter,
+    regionType,
+    search,
+    sectionCode,
+    statusFilter,
+  ]);
 
   useEffect(() => {
     void loadData();
@@ -87,19 +157,21 @@ export function MasterDataWorkspace({ canModify = false }: MasterDataWorkspacePr
     setPage(1);
     setSearch("");
     setStatusFilter("all");
+    setDistrictCodeFilter("");
+    setCategoryFilter("");
     setSectionCode("");
+    setReferenceTypeFilter("");
+    setLoadError(null);
   };
 
-  const handleOpenCreate = () => {
-    setEditingItem(null);
-    setFormError(null);
-    setModalOpen(true);
-  };
-
-  const handleOpenEdit = (item: MasterDataItem) => {
-    setEditingItem(item);
-    setFormError(null);
-    setModalOpen(true);
+  const handleResetFilters = () => {
+    setPage(1);
+    setSearch("");
+    setStatusFilter("all");
+    setDistrictCodeFilter("");
+    setCategoryFilter("");
+    setSectionCode("");
+    setReferenceTypeFilter("");
   };
 
   const handleSubmitModal = async (payload: Record<string, unknown>) => {
@@ -126,210 +198,118 @@ export function MasterDataWorkspace({ canModify = false }: MasterDataWorkspacePr
     }
   };
 
+  const activeOnPage = useMemo(() => items.filter((item) => item.isActive).length, [items]);
+  const inactiveOnPage = useMemo(() => items.filter((item) => !item.isActive).length, [items]);
+  const hasActiveFilters = Boolean(
+    search.trim() ||
+      statusFilter !== "all" ||
+      districtCodeFilter ||
+      categoryFilter ||
+      sectionCode ||
+      referenceTypeFilter,
+  );
+
   return (
     <div className="flex flex-col gap-5">
-      {/* Tab Entitas */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-2">
-          {ENTITY_TABS.map((tab) => {
-            const isActive = tab.key === activeEntity;
-            return (
-              <Button
-                key={tab.key}
-                type="button"
-                size="sm"
-                variant={isActive ? "filled" : "outline"}
-                color={isActive ? "primary" : "secondary"}
-                onClick={() => handleTabChange(tab.key)}
-              >
-                {tab.label}
-              </Button>
-            );
-          })}
-        </div>
+      <MasterDataHeader
+        canModify={canModify}
+        loading={api.loading}
+        onRefresh={() => void loadData()}
+        onCreate={() => {
+          setEditingItem(null);
+          setFormError(null);
+          setModalOpen(true);
+        }}
+      />
 
-        {canModify ? (
-          <Button type="button" leftIcon={Plus} onClick={handleOpenCreate}>
-            Tambah Data
-          </Button>
-        ) : null}
-      </div>
+      <MasterDataSummaryCards
+        activeEntity={activeEntity}
+        total={total}
+        activeOnPage={activeOnPage}
+        inactiveOnPage={inactiveOnPage}
+        districtsCount={districts.length}
+        categoriesCount={categories.length}
+        referenceTypesCount={referenceTypes.length}
+      />
+
+      <Tabs
+        variant="card"
+        ariaLabel="Kategori Master Data"
+        items={ENTITY_TABS}
+        value={activeEntity}
+        onChange={handleTabChange}
+        responsiveLimits={{ mobile: 2, tablet: 4, desktop: 4 }}
+      />
 
       <Card>
-        {/* Filter Toolbar */}
-        <div className="mb-4 grid grid-cols-1 gap-3 md:grid-cols-4">
-          <div className="md:col-span-2">
-            <SearchField
-              placeholder="Cari kode atau nama..."
-              value={search}
-              onChange={(val) => {
-                setSearch(val);
-                setPage(1);
-              }}
-            />
-          </div>
+        <MasterDataFilterToolbar
+          activeEntity={activeEntity}
+          total={total}
+          search={search}
+          statusFilter={statusFilter}
+          regionType={regionType}
+          districtCodeFilter={districtCodeFilter}
+          categoryFilter={categoryFilter}
+          sectionCode={sectionCode}
+          referenceTypeFilter={referenceTypeFilter}
+          districts={districts}
+          categories={categories}
+          referenceTypes={referenceTypes}
+          hasActiveFilters={hasActiveFilters}
+          onSearchChange={(val) => {
+            setSearch(val);
+            setPage(1);
+          }}
+          onStatusChange={(val) => {
+            setStatusFilter(val);
+            setPage(1);
+          }}
+          onRegionTypeChange={(val) => {
+            setRegionType(val);
+            setDistrictCodeFilter("");
+            setPage(1);
+          }}
+          onDistrictCodeChange={(val) => {
+            setDistrictCodeFilter(val);
+            setPage(1);
+          }}
+          onCategoryChange={(val) => {
+            setCategoryFilter(val);
+            setPage(1);
+          }}
+          onSectionCodeChange={(val) => {
+            setSectionCode(val);
+            setPage(1);
+          }}
+          onReferenceTypeChange={(val) => {
+            setReferenceTypeFilter(val);
+            setPage(1);
+          }}
+          onResetFilters={handleResetFilters}
+        />
 
-          <SelectField
-            aria-label="Filter status"
-            value={statusFilter}
-            onChange={(e) => {
-              setStatusFilter(e.target.value as MasterDataStatusFilter);
-              setPage(1);
-            }}
-            options={[
-              { value: "all", label: "Semua Status" },
-              { value: "active", label: "Aktif" },
-              { value: "inactive", label: "Nonaktif" },
-            ]}
-          />
+        <Divider spacing="sm" />
 
-          {activeEntity === "regions" ? (
-            <SelectField
-              aria-label="Jenis wilayah"
-              value={regionType}
-              onChange={(e) => {
-                setRegionType(e.target.value as RegionType);
-                setPage(1);
-              }}
-              options={[
-                { value: "DISTRICT", label: "Kecamatan" },
-                { value: "SUB_DISTRICT", label: "Kelurahan" },
-              ]}
-            />
-          ) : null}
-
-          {activeEntity === "activity-indicators" ? (
-            <SelectField
-              aria-label="Filter bidang"
-              value={sectionCode}
-              onChange={(e) => {
-                setSectionCode(e.target.value as ActivitySectionCode | "");
-                setPage(1);
-              }}
-              options={[
-                { value: "", label: "Semua Bidang (A-G)" },
-                { value: "A", label: "Bidang A" },
-                { value: "B", label: "Bidang B" },
-                { value: "C", label: "Bidang C" },
-                { value: "D", label: "Bidang D" },
-                { value: "E", label: "Bidang E" },
-                { value: "F", label: "Bidang F" },
-                { value: "G", label: "Bidang G" },
-              ]}
-            />
-          ) : null}
-        </div>
-
-        {/* Tabel Data */}
-        <Table>
-          <TableHead>
-            <TableRow>
-              <TableHeaderCell>Kode</TableHeaderCell>
-              <TableHeaderCell>
-                {activeEntity === "regions"
-                  ? "Nama Wilayah"
-                  : activeEntity === "facility-masters"
-                    ? "Nama Fasilitas"
-                    : activeEntity === "activity-indicators"
-                      ? "Indikator Pertanyaan"
-                      : "Label Referensi"}
-              </TableHeaderCell>
-              <TableHeaderCell>
-                {activeEntity === "regions"
-                  ? "Keterangan"
-                  : activeEntity === "facility-masters"
-                    ? "Kategori / Satuan"
-                    : activeEntity === "activity-indicators"
-                      ? "Bidang"
-                      : "Tipe"}
-              </TableHeaderCell>
-              <TableHeaderCell>Status</TableHeaderCell>
-              {canModify ? <TableHeaderCell className="text-right">Aksi</TableHeaderCell> : null}
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {items.length === 0 ? (
-              <TableRow>
-                <TableCell
-                  colSpan={canModify ? 5 : 4}
-                  className="py-8 text-center text-sm text-[#64748b]"
-                >
-                  {api.loading ? "Memuat data..." : "Tidak ada data master yang ditemukan."}
-                </TableCell>
-              </TableRow>
-            ) : (
-              items.map((item) => {
-                const displayCode =
-                  item.entity === "activity-indicators" ? item.questionCode : item.code;
-                const displayMain =
-                  item.entity === "regions" || item.entity === "facility-masters"
-                    ? item.name
-                    : item.label;
-                const displayMeta =
-                  item.entity === "regions"
-                    ? item.regionType === "SUB_DISTRICT"
-                      ? `Kelurahan (${item.districtName ?? item.districtCode ?? "-"})`
-                      : "Kecamatan"
-                    : item.entity === "facility-masters"
-                      ? `${item.category} · ${item.defaultUnit}`
-                      : item.entity === "activity-indicators"
-                        ? `${item.sectionCode} - ${item.sectionTitle}`
-                        : item.type;
-
-                return (
-                  <TableRow key={item.id}>
-                    <TableCell className="font-mono text-xs font-semibold text-[#064d36]">
-                      {displayCode}
-                    </TableCell>
-                    <TableCell className="font-medium text-[#172b24]">{displayMain}</TableCell>
-                    <TableCell className="text-xs text-[#64748b]">{displayMeta}</TableCell>
-                    <TableCell>
-                      <Badge color={item.isActive ? "success" : "secondary"}>
-                        {item.isActive ? "Aktif" : "Nonaktif"}
-                      </Badge>
-                    </TableCell>
-                    {canModify ? (
-                      <TableCell className="text-right">
-                        <div className="inline-flex items-center gap-2">
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            leftIcon={Pencil}
-                            onClick={() => handleOpenEdit(item)}
-                          >
-                            Edit
-                          </Button>
-                          {item.isActive ? (
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="label"
-                              color="error"
-                              leftIcon={Ban}
-                              onClick={() => setDeactivatingItem(item)}
-                            >
-                              Nonaktifkan
-                            </Button>
-                          ) : null}
-                        </div>
-                      </TableCell>
-                    ) : null}
-                  </TableRow>
-                );
-              })
-            )}
-          </TableBody>
-        </Table>
-
-        <div className="mt-4">
-          <Pagination
-            currentPage={page}
-            totalItems={total}
-            itemsPerPage={PAGE_LIMIT}
-            onPageChangeAction={setPage}
-          />
-        </div>
+        <MasterDataTable
+          activeEntity={activeEntity}
+          items={items}
+          total={total}
+          page={page}
+          pageLimit={PAGE_LIMIT}
+          loading={api.loading}
+          loadError={loadError}
+          canModify={canModify}
+          hasActiveFilters={hasActiveFilters}
+          onRetry={() => void loadData()}
+          onResetFilters={handleResetFilters}
+          onEdit={(item) => {
+            setEditingItem(item);
+            setFormError(null);
+            setModalOpen(true);
+          }}
+          onDeactivate={(item) => setDeactivatingItem(item)}
+          onPageChange={setPage}
+        />
       </Card>
 
       <MasterDataFormModal
@@ -358,7 +338,7 @@ export function MasterDataWorkspace({ canModify = false }: MasterDataWorkspacePr
       >
         <p className="text-sm text-[#172b24]">
           Apakah Anda yakin ingin menonaktifkan data master ini? Data tetap tersimpan namun tidak
-          ditampilkan pada pilihan aktif.
+          lagi aktif untuk pilihan baru.
         </p>
       </Modal>
     </div>
