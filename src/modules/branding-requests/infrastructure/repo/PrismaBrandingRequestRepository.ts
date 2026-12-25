@@ -1,11 +1,26 @@
-import type { PrismaClient } from "@prisma/client";
-import { BrandingRequestStatus, type PublicationStatus } from "@/libs/enums";
+import type { PublicationStatus } from "@/libs/enums";
 import { prisma } from "@/libs/prisma";
-import { BrandingRequestEntity } from "@/modules/branding-requests/domain/entities/BrandingRequestEntity";
+import {
+  buildCountOtherActiveBrandingRequestsArgs,
+  buildCreateBrandingRequestArgs,
+  buildFindActiveBrandingRequestArgs,
+  buildFindBrandingRequestByIdArgs,
+  buildFindMosqueBrandingEligibilityArgs,
+  buildFindMosqueLtmnuCodeArgs,
+  buildListAllBrandingRequestsArgs,
+  buildListBrandingRequestsByMosqueArgs,
+  buildUpdateBrandingRequestArgs,
+  buildUpdateMosqueBrandingSyncArgs,
+} from "@/modules/branding-requests/domain/builders/BrandingRequestQueryBuilder";
+import type { BrandingRequestEntity } from "@/modules/branding-requests/domain/entities/BrandingRequestEntity";
 import type {
   BrandingRequestRepositoryPort,
   CreateBrandingRequestInput,
 } from "@/modules/branding-requests/domain/interfaces/BrandingRequestRepositoryPort";
+import {
+  mapBrandingRequestRowToDTO,
+  mapBrandingRequestRowToEntity,
+} from "@/modules/branding-requests/domain/mappers/BrandingRequestMapper";
 import type {
   BrandingRequestDTO,
   DomainBrandingRequestType,
@@ -16,27 +31,9 @@ import {
   upgradeLtmnuRegistrationTier,
 } from "@/modules/mosques/domain/utils/ltmnuCodeGenerator";
 
-const MOSQUE_SELECT = {
-  select: {
-    name: true,
-    ltmnuCode: true,
-  },
-} as const;
-
 export class PrismaBrandingRequestRepository implements BrandingRequestRepositoryPort {
-  constructor(private readonly db: PrismaClient = prisma) {}
-
   async findMosqueEligibility(mosqueId: string): Promise<MosqueBrandingEligibility | null> {
-    const mosque = await this.db.mosque.findUnique({
-      where: { id: mosqueId },
-      select: {
-        id: true,
-        name: true,
-        ltmnuCode: true,
-        verificationStatus: true,
-        publicationStatus: true,
-      },
-    });
+    const mosque = await prisma.mosque.findUnique(buildFindMosqueBrandingEligibilityArgs(mosqueId));
     return mosque ?? null;
   }
 
@@ -44,162 +41,46 @@ export class PrismaBrandingRequestRepository implements BrandingRequestRepositor
     mosqueId: string,
     type: DomainBrandingRequestType,
   ): Promise<BrandingRequestEntity | null> {
-    const row = await this.db.brandingRequest.findFirst({
-      where: {
-        mosqueId,
-        type,
-        status: { in: [BrandingRequestStatus.DIAJUKAN, BrandingRequestStatus.DIPROSES] },
-      },
-      include: { mosque: MOSQUE_SELECT },
-    });
-    if (!row) return null;
-
-    return BrandingRequestEntity.reconstitute(row.id, {
-      mosqueId: row.mosqueId,
-      mosqueName: row.mosque.name,
-      mosqueLtmnuCode: row.mosque.ltmnuCode,
-      requestedById: row.requestedById,
-      type: row.type,
-      status: row.status,
-      notes: row.notes,
-      adminNotes: row.adminNotes,
-      processedAt: row.processedAt,
-      createdAt: row.createdAt,
-      updatedAt: row.updatedAt,
-    });
+    const row = await prisma.brandingRequest.findFirst(
+      buildFindActiveBrandingRequestArgs(mosqueId, type),
+    );
+    return row ? mapBrandingRequestRowToEntity(row) : null;
   }
 
   async hasOtherActiveRequest(mosqueId: string, excludeRequestId: string): Promise<boolean> {
-    const count = await this.db.brandingRequest.count({
-      where: {
-        mosqueId,
-        id: { not: excludeRequestId },
-        status: { in: [BrandingRequestStatus.DIAJUKAN, BrandingRequestStatus.DIPROSES] },
-      },
-    });
+    const count = await prisma.brandingRequest.count(
+      buildCountOtherActiveBrandingRequestsArgs(mosqueId, excludeRequestId),
+    );
     return count > 0;
   }
 
   async findById(requestId: string): Promise<BrandingRequestEntity | null> {
-    const row = await this.db.brandingRequest.findUnique({
-      where: { id: requestId },
-      include: { mosque: MOSQUE_SELECT },
-    });
-    if (!row) return null;
-
-    return BrandingRequestEntity.reconstitute(row.id, {
-      mosqueId: row.mosqueId,
-      mosqueName: row.mosque.name,
-      mosqueLtmnuCode: row.mosque.ltmnuCode,
-      requestedById: row.requestedById,
-      type: row.type,
-      status: row.status,
-      notes: row.notes,
-      adminNotes: row.adminNotes,
-      processedAt: row.processedAt,
-      createdAt: row.createdAt,
-      updatedAt: row.updatedAt,
-    });
+    const row = await prisma.brandingRequest.findUnique(
+      buildFindBrandingRequestByIdArgs(requestId),
+    );
+    return row ? mapBrandingRequestRowToEntity(row) : null;
   }
 
   async listByMosque(mosqueId: string): Promise<readonly BrandingRequestDTO[]> {
-    const rows = await this.db.brandingRequest.findMany({
-      where: { mosqueId },
-      include: { mosque: MOSQUE_SELECT },
-      orderBy: { createdAt: "desc" },
-    });
-
-    return rows.map((row) => ({
-      id: row.id,
-      mosqueId: row.mosqueId,
-      mosqueName: row.mosque.name,
-      mosqueLtmnuCode: row.mosque.ltmnuCode,
-      requestedById: row.requestedById,
-      type: row.type,
-      status: row.status,
-      notes: row.notes,
-      adminNotes: row.adminNotes,
-      processedAt: row.processedAt,
-      createdAt: row.createdAt,
-      updatedAt: row.updatedAt,
-    }));
+    const rows = await prisma.brandingRequest.findMany(
+      buildListBrandingRequestsByMosqueArgs(mosqueId),
+    );
+    return rows.map(mapBrandingRequestRowToDTO);
   }
 
   async listAll(): Promise<readonly BrandingRequestDTO[]> {
-    const rows = await this.db.brandingRequest.findMany({
-      include: { mosque: MOSQUE_SELECT },
-      orderBy: { createdAt: "desc" },
-    });
-
-    return rows.map((row) => ({
-      id: row.id,
-      mosqueId: row.mosqueId,
-      mosqueName: row.mosque.name,
-      mosqueLtmnuCode: row.mosque.ltmnuCode,
-      requestedById: row.requestedById,
-      type: row.type,
-      status: row.status,
-      notes: row.notes,
-      adminNotes: row.adminNotes,
-      processedAt: row.processedAt,
-      createdAt: row.createdAt,
-      updatedAt: row.updatedAt,
-    }));
+    const rows = await prisma.brandingRequest.findMany(buildListAllBrandingRequestsArgs());
+    return rows.map(mapBrandingRequestRowToDTO);
   }
 
   async create(input: CreateBrandingRequestInput): Promise<BrandingRequestDTO> {
-    const row = await this.db.brandingRequest.create({
-      data: {
-        mosqueId: input.mosqueId,
-        requestedById: input.requestedById,
-        type: input.type,
-        status: BrandingRequestStatus.DIAJUKAN,
-      },
-      include: { mosque: MOSQUE_SELECT },
-    });
-
-    return {
-      id: row.id,
-      mosqueId: row.mosqueId,
-      mosqueName: row.mosque.name,
-      mosqueLtmnuCode: row.mosque.ltmnuCode,
-      requestedById: row.requestedById,
-      type: row.type,
-      status: row.status,
-      notes: row.notes,
-      adminNotes: row.adminNotes,
-      processedAt: row.processedAt,
-      createdAt: row.createdAt,
-      updatedAt: row.updatedAt,
-    };
+    const row = await prisma.brandingRequest.create(buildCreateBrandingRequestArgs(input));
+    return mapBrandingRequestRowToDTO(row);
   }
 
   async update(entity: BrandingRequestEntity): Promise<BrandingRequestDTO> {
-    const dto = entity.toDTO();
-    const row = await this.db.brandingRequest.update({
-      where: { id: dto.id },
-      data: {
-        status: dto.status,
-        adminNotes: dto.adminNotes,
-        processedAt: dto.processedAt,
-      },
-      include: { mosque: MOSQUE_SELECT },
-    });
-
-    return {
-      id: row.id,
-      mosqueId: row.mosqueId,
-      mosqueName: row.mosque.name,
-      mosqueLtmnuCode: row.mosque.ltmnuCode,
-      requestedById: row.requestedById,
-      type: row.type,
-      status: row.status,
-      notes: row.notes,
-      adminNotes: row.adminNotes,
-      processedAt: row.processedAt,
-      createdAt: row.createdAt,
-      updatedAt: row.updatedAt,
-    };
+    const row = await prisma.brandingRequest.update(buildUpdateBrandingRequestArgs(entity));
+    return mapBrandingRequestRowToDTO(row);
   }
 
   async syncMosquePublicationAndQr(params: {
@@ -221,10 +102,7 @@ export class PrismaBrandingRequestRepository implements BrandingRequestRepositor
       }
     }
     if (params.targetTier !== undefined) {
-      const current = await this.db.mosque.findUnique({
-        where: { id: params.mosqueId },
-        select: { ltmnuCode: true },
-      });
+      const current = await prisma.mosque.findUnique(buildFindMosqueLtmnuCodeArgs(params.mosqueId));
       if (current?.ltmnuCode) {
         const upgradedCode = upgradeLtmnuRegistrationTier(current.ltmnuCode, params.targetTier);
         if (upgradedCode !== current.ltmnuCode) {
@@ -237,9 +115,6 @@ export class PrismaBrandingRequestRepository implements BrandingRequestRepositor
       return;
     }
 
-    await this.db.mosque.update({
-      where: { id: params.mosqueId },
-      data,
-    });
+    await prisma.mosque.update(buildUpdateMosqueBrandingSyncArgs(params.mosqueId, data));
   }
 }

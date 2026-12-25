@@ -7,6 +7,7 @@ interface InMemoryStore {
   subDistricts: Map<string, { code: string; name: string; districtCode: string }>;
   referenceItems: Map<string, { type: string; code: string; label: string }>;
   facilityMasters: Map<string, { code: string; category: string; name: string }>;
+  activityIndicators: Map<string, { questionCode: string; sectionCode: string; label: string }>;
   users: Map<string, { email: string; username: string; passwordHash: string; role: string }>;
 }
 
@@ -19,6 +20,7 @@ function createInMemorySeedClient(): {
     subDistricts: new Map(),
     referenceItems: new Map(),
     facilityMasters: new Map(),
+    activityIndicators: new Map(),
     users: new Map(),
   };
 
@@ -39,10 +41,10 @@ function createInMemorySeedClient(): {
         const record = existing
           ? { ...existing, ...update }
           : {
-            code: create.code,
-            name: create.name,
-            districtCode: create.districtCode,
-          };
+              code: create.code,
+              name: create.name,
+              districtCode: create.districtCode,
+            };
         store.subDistricts.set(where.code, record);
         return record;
       },
@@ -64,11 +66,25 @@ function createInMemorySeedClient(): {
         const record = existing
           ? { ...existing, category: update.category, name: update.name }
           : {
-            code: create.code,
-            category: create.category,
-            name: create.name,
-          };
+              code: create.code,
+              category: create.category,
+              name: create.name,
+            };
         store.facilityMasters.set(where.code, record);
+        return record;
+      },
+    },
+    activityIndicator: {
+      async upsert({ where, update, create }) {
+        const existing = store.activityIndicators.get(where.questionCode);
+        const record = existing
+          ? { ...existing, sectionCode: update.sectionCode, label: update.label }
+          : {
+              questionCode: create.questionCode,
+              sectionCode: create.sectionCode,
+              label: create.label,
+            };
+        store.activityIndicators.set(where.questionCode, record);
         return record;
       },
     },
@@ -77,16 +93,16 @@ function createInMemorySeedClient(): {
         const existing = store.users.get(where.email);
         const record = existing
           ? {
-            ...existing,
-            username: update.username,
-            role: update.role,
-          }
+              ...existing,
+              username: update.username,
+              role: update.role,
+            }
           : {
-            email: create.email,
-            username: create.username,
-            passwordHash: create.passwordHash,
-            role: create.role,
-          };
+              email: create.email,
+              username: create.username,
+              passwordHash: create.passwordHash,
+              role: create.role,
+            };
         store.users.set(where.email, record);
         return record;
       },
@@ -119,6 +135,7 @@ describe("Master Seeder Idempotency & Data Integrity", () => {
       subDistricts: 104,
       references: 131,
       facilityMasters: 56,
+      activityIndicators: 28,
       superAdminSeeded: true,
     });
     expect(secondRun).toEqual(firstRun);
@@ -126,6 +143,7 @@ describe("Master Seeder Idempotency & Data Integrity", () => {
     expect(store.subDistricts.size).toBe(104);
     expect(store.referenceItems.size).toBe(131);
     expect(store.facilityMasters.size).toBe(56);
+    expect(store.activityIndicators.size).toBe(28);
     expect(store.users.size).toBe(1);
 
     const savedAdmin = store.users.get("superadmin@ltmnutangerang.or.id");

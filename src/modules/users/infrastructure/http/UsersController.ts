@@ -1,11 +1,7 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { err, ok, type Result } from "@/core/base/Result";
-import {
-  type DomainError,
-  ForbiddenError,
-  UnauthorizedError,
-} from "@/core/errors/DomainError";
+import { type DomainError, ForbiddenError, UnauthorizedError } from "@/core/errors/DomainError";
 import { UserRole } from "@/libs/enums";
 import type { AdminCreateAccountUseCase } from "@/modules/users/application/usecases/AdminCreateAccountUseCase";
 import type { AdminUpdateAccountUseCase } from "@/modules/users/application/usecases/AdminUpdateAccountUseCase";
@@ -90,8 +86,7 @@ export function assertMosqueOwnership(
 
 function extractRequestMeta(request: NextRequest) {
   const forwardedFor = request.headers.get("x-forwarded-for");
-  const ipAddress =
-    forwardedFor?.split(",")[0]?.trim() || request.headers.get("x-real-ip") || null;
+  const ipAddress = forwardedFor?.split(",")[0]?.trim() || request.headers.get("x-real-ip") || null;
   const userAgent = request.headers.get("user-agent") || null;
   return { ipAddress, userAgent };
 }
@@ -114,7 +109,7 @@ export class UsersController {
     private readonly createAccountUseCase: AdminCreateAccountUseCase,
     private readonly updateAccountUseCase: AdminUpdateAccountUseCase,
     private readonly deleteUserUseCase: DeleteUserUseCase,
-  ) { }
+  ) {}
 
   async list(request: NextRequest, actor: AuthenticatedActor | null): Promise<NextResponse> {
     const { searchParams } = request.nextUrl;
@@ -240,11 +235,7 @@ export class UsersController {
     }
 
     const meta = extractRequestMeta(request);
-    const result = await this.deleteUserUseCase.execute(
-      actor,
-      { userId: idCheck.data.id },
-      meta,
-    );
+    const result = await this.deleteUserUseCase.execute(actor, { userId: idCheck.data.id }, meta);
 
     if (!result.ok) {
       return mapDomainErrorToResponse(result.error);

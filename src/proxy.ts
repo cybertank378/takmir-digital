@@ -18,7 +18,14 @@ function isValidUserRole(value: unknown): value is UserRole {
   return typeof value === "string" && Object.hasOwn(roleConfig, value);
 }
 
-function resolveR2ImgOrigins(): string[] {
+function normalizeUrlScheme(raw: string): string {
+  const trimmed = raw.trim();
+  if (trimmed.startsWith("https//")) return `https://${trimmed.slice("https//".length)}`;
+  if (trimmed.startsWith("http//")) return `http://${trimmed.slice("http//".length)}`;
+  return trimmed;
+}
+
+function resolveR2Origins(): string[] {
   const origins = new Set<string>(["https://*.r2.dev"]);
   const rawUrls = [
     process.env.R2_PUBLIC_URL,
@@ -29,7 +36,7 @@ function resolveR2ImgOrigins(): string[] {
     const trimmed = raw?.trim();
     if (!trimmed) continue;
     try {
-      origins.add(new URL(trimmed).origin);
+      origins.add(new URL(normalizeUrlScheme(trimmed)).origin);
     } catch {
       // Ignore malformed env URL
     }
@@ -43,13 +50,23 @@ function resolveR2ImgOrigins(): string[] {
 
 function buildContentSecurityPolicy(nonce: string): string {
   const isProd = process.env.NODE_ENV === "production";
+  const r2Origins = resolveR2Origins();
   const imgSrc = [
     "'self'",
     "data:",
     "blob:",
     "https://*.tile.openstreetmap.org",
-    ...resolveR2ImgOrigins(),
+    ...r2Origins,
   ].join(" ");
+  const mediaSrc = ["'self'", "blob:", ...r2Origins].join(" ");
+  const connectSrc = [
+    "'self'",
+    "https://*.tile.openstreetmap.org",
+    "https://cloudflareinsights.com",
+    ...r2Origins,
+    ...(isProd ? [] : ["ws:", "wss:"]),
+  ].join(" ");
+
   return [
     "default-src 'self'",
     isProd
@@ -57,10 +74,9 @@ function buildContentSecurityPolicy(nonce: string): string {
       : "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://static.cloudflareinsights.com",
     "style-src 'self' 'unsafe-inline'",
     `img-src ${imgSrc}`,
+    `media-src ${mediaSrc}`,
     "font-src 'self' data:",
-    isProd
-      ? "connect-src 'self' https://*.tile.openstreetmap.org https://cloudflareinsights.com"
-      : "connect-src 'self' https://*.tile.openstreetmap.org https://cloudflareinsights.com ws: wss:",
+    `connect-src ${connectSrc}`,
     "frame-ancestors 'none'",
     "base-uri 'self'",
     "form-action 'self'",

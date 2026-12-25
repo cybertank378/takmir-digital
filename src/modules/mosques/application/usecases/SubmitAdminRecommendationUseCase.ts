@@ -1,10 +1,6 @@
 import { err, ok, type Result } from "@/core/base/Result";
 import { type DomainError, NotFoundError } from "@/core/errors/DomainError";
-import {
-  NotificationCategory,
-  UserRole,
-  VerificationStatus,
-} from "@/libs/enums";
+import { NotificationCategory, UserRole, VerificationStatus } from "@/libs/enums";
 import type { RequestMetadata } from "@/modules/auth/application/usecases/RegisterPengurusUseCase";
 import type { MosqueVerificationRepositoryPort } from "@/modules/mosques/domain/interfaces/MosqueVerificationRepositoryPort";
 import {
@@ -21,7 +17,7 @@ export class SubmitAdminRecommendationUseCase {
     private readonly repo: MosqueVerificationRepositoryPort,
     private readonly ipSalt = getAuditIpSalt(),
     private readonly workflowNotifier?: WorkflowNotificationPort,
-  ) { }
+  ) {}
 
   async execute(
     actor: AuthenticatedActor | null,

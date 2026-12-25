@@ -1,5 +1,7 @@
 import { PrismaPg } from "@prisma/adapter-pg";
-import { PrismaClient } from "@prisma/client";
+import { type Notification, Prisma, PrismaClient } from "@prisma/client";
+
+export { type Notification, Prisma, type PrismaClient };
 
 const PRISMA_CLIENT_SCHEMA_REV = "2026-12-13-branding-publikasi-portal";
 

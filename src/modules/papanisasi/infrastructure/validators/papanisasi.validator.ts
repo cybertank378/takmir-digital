@@ -37,7 +37,8 @@ export const reviewPapanisasiBodySchema = z
   .superRefine((data, ctx) => {
     if (
       (data.decision === "PERLU_REVISI" || data.decision === "DITOLAK") &&
-      (!data.reviewNotes || data.reviewNotes.trim().length < PAPANISASI_RULES.MIN_REVIEW_NOTES_LENGTH)
+      (!data.reviewNotes ||
+        data.reviewNotes.trim().length < PAPANISASI_RULES.MIN_REVIEW_NOTES_LENGTH)
     ) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,

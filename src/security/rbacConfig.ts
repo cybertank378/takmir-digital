@@ -17,6 +17,7 @@ export type Permission =
   | "mosque:papanisasi:create"
   | "mosque:papanisasi:approve"
   | "user:manage"
+  | "master-data:manage"
   | "help:view";
 
 export interface RoleMetadata {
@@ -39,6 +40,7 @@ export const roleConfig: Readonly<Record<UserRole, RoleMetadata>> = {
       "mosque:papanisasi:read",
       "mosque:papanisasi:approve",
       "user:manage",
+      "master-data:manage",
       "help:view",
     ],
   },
@@ -75,19 +77,20 @@ export const ROUTE_PERMISSION_RULES: readonly {
   readonly prefix: string;
   readonly permission: Permission;
 }[] = [
-    { prefix: "/dashboard/approvals", permission: "mosque:approve:final" },
-    { prefix: "/dashboard/publication-request", permission: "mosque:publication:request" },
-    { prefix: "/dashboard/publications", permission: "mosque:publication:manage" },
-    { prefix: "/dashboard/papanisasi", permission: "mosque:papanisasi:read" },
-    { prefix: "/dashboard/users", permission: "user:manage" },
-    { prefix: "/dashboard/verifications", permission: "registration:verify" },
-    { prefix: "/dashboard/mosques", permission: "mosque:list:admin" },
-    { prefix: "/dashboard/reports", permission: "mosque:list:admin" },
-    { prefix: "/dashboard/profile", permission: "mosque:profile:manage" },
-    { prefix: "/dashboard/takmirs", permission: "takmir:manage" },
-    { prefix: "/dashboard/facilities", permission: "facility:manage" },
-    { prefix: "/dashboard/activities", permission: "activity:manage" },
-    { prefix: "/dashboard/qr-card", permission: "dashboard:view" },
-    { prefix: "/dashboard/help", permission: "help:view" },
-    { prefix: "/dashboard", permission: "dashboard:view" },
-  ];
+  { prefix: "/dashboard/approvals", permission: "mosque:approve:final" },
+  { prefix: "/dashboard/publication-request", permission: "mosque:publication:request" },
+  { prefix: "/dashboard/publications", permission: "mosque:publication:manage" },
+  { prefix: "/dashboard/papanisasi", permission: "mosque:papanisasi:read" },
+  { prefix: "/dashboard/users", permission: "user:manage" },
+  { prefix: "/dashboard/master-data", permission: "master-data:manage" },
+  { prefix: "/dashboard/verifications", permission: "registration:verify" },
+  { prefix: "/dashboard/mosques", permission: "mosque:list:admin" },
+  { prefix: "/dashboard/reports", permission: "mosque:list:admin" },
+  { prefix: "/dashboard/profile", permission: "mosque:profile:manage" },
+  { prefix: "/dashboard/takmirs", permission: "takmir:manage" },
+  { prefix: "/dashboard/facilities", permission: "facility:manage" },
+  { prefix: "/dashboard/activities", permission: "activity:manage" },
+  { prefix: "/dashboard/qr-card", permission: "dashboard:view" },
+  { prefix: "/dashboard/help", permission: "help:view" },
+  { prefix: "/dashboard", permission: "dashboard:view" },
+];

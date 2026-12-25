@@ -1,10 +1,6 @@
 import { err, ok, type Result } from "@/core/base/Result";
 import { type DomainError, NotFoundError } from "@/core/errors/DomainError";
-import {
-  NotificationCategory,
-  PublicationStatus,
-  UserRole,
-} from "@/libs/enums";
+import { NotificationCategory, PublicationStatus, UserRole } from "@/libs/enums";
 import type { RequestMetadata } from "@/modules/auth/application/usecases/RegisterPengurusUseCase";
 import type { MosqueVerificationRepositoryPort } from "@/modules/mosques/domain/interfaces/MosqueVerificationRepositoryPort";
 import {
@@ -25,7 +21,7 @@ export class SuperAdminDecidePublicationUseCase {
     private readonly repo: MosqueVerificationRepositoryPort,
     private readonly ipSalt = getAuditIpSalt(),
     private readonly workflowNotifier?: WorkflowNotificationPort,
-  ) { }
+  ) {}
 
   async execute(
     actor: AuthenticatedActor | null,
@@ -35,9 +31,7 @@ export class SuperAdminDecidePublicationUseCase {
       readonly notes: string;
     },
     meta: RequestMetadata,
-  ): Promise<
-    Result<{ readonly publicationStatus: PublicationDecision }, DomainError>
-  > {
+  ): Promise<Result<{ readonly publicationStatus: PublicationDecision }, DomainError>> {
     const roleCheck = assertRole(actor, [UserRole.SUPER_ADMIN]);
     if (!roleCheck.ok) return err(roleCheck.error);
 
@@ -69,9 +63,7 @@ export class SuperAdminDecidePublicationUseCase {
 
     if (this.workflowNotifier) {
       const publicationStatus =
-        policyCheck.value === "DISETUJUI"
-          ? PublicationStatus.DISETUJUI
-          : PublicationStatus.DITOLAK;
+        policyCheck.value === "DISETUJUI" ? PublicationStatus.DISETUJUI : PublicationStatus.DITOLAK;
 
       const payload = {
         actor: {

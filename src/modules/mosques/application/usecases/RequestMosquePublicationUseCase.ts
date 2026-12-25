@@ -1,37 +1,26 @@
 import { err, ok, type Result } from "@/core/base/Result";
 import { type DomainError, NotFoundError } from "@/core/errors/DomainError";
-import {
-  NotificationCategory,
-  PublicationStatus,
-  UserRole,
-} from "@/libs/enums";
+import { NotificationCategory, PublicationStatus, UserRole } from "@/libs/enums";
 import type { RequestMetadata } from "@/modules/auth/application/usecases/RegisterPengurusUseCase";
 import type { MosqueRepositoryPort } from "@/modules/mosques/domain/interfaces/MosqueRepositoryPort";
 import { canRequestPublication } from "@/modules/mosques/domain/policies/PublicationPolicy";
 import type { WorkflowNotificationPort } from "@/modules/notifications/application/dispatchers/AutonomousWorkflowNotifier";
 import type { AuditLoggerPort } from "@/security/auditLogger";
-import {
-  type AuthenticatedActor,
-  assertMosqueOwnership,
-  assertRole,
-} from "@/security/Permissions";
+import { type AuthenticatedActor, assertMosqueOwnership, assertRole } from "@/security/Permissions";
 
 export class RequestMosquePublicationUseCase {
   constructor(
     private readonly mosqueRepo: MosqueRepositoryPort,
     private readonly auditLogger: AuditLoggerPort,
     private readonly workflowNotifier?: WorkflowNotificationPort,
-  ) { }
+  ) {}
 
   async execute(
     actor: AuthenticatedActor | null,
     mosqueId: string,
     meta: RequestMetadata,
   ): Promise<
-    Result<
-      { readonly publicationStatus: PublicationStatus; readonly message: string },
-      DomainError
-    >
+    Result<{ readonly publicationStatus: PublicationStatus; readonly message: string }, DomainError>
   > {
     const roleCheck = assertRole(actor, [UserRole.PENGURUS_MASJID]);
     if (!roleCheck.ok) {
@@ -48,10 +37,7 @@ export class RequestMosquePublicationUseCase {
       return err(new NotFoundError("Data masjid tidak ditemukan."));
     }
 
-    const policyCheck = canRequestPublication(
-      mosque.verificationStatus,
-      mosque.publicationStatus,
-    );
+    const policyCheck = canRequestPublication(mosque.verificationStatus, mosque.publicationStatus);
     if (!policyCheck.ok) {
       return err(policyCheck.error);
     }
@@ -61,8 +47,7 @@ export class RequestMosquePublicationUseCase {
       actorId: roleCheck.value.userId,
     });
 
-    const publicationNotes =
-      "Pengajuan izin publikasi profil masjid oleh pengurus.";
+    const publicationNotes = "Pengajuan izin publikasi profil masjid oleh pengurus.";
 
     await this.auditLogger.log({
       action: "MOSQUE_PUBLICATION_REQUESTED",
@@ -104,8 +89,7 @@ export class RequestMosquePublicationUseCase {
 
     return ok({
       publicationStatus: PublicationStatus.MENUNGGU_PERSETUJUAN,
-      message:
-        "Pengajuan izin publikasi berhasil dikirim ke antrean persetujuan Super Admin.",
+      message: "Pengajuan izin publikasi berhasil dikirim ke antrean persetujuan Super Admin.",
     });
   }
 }

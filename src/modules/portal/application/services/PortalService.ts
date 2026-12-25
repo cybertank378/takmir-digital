@@ -18,7 +18,7 @@ export class PortalService {
     private readonly exportCsvUseCase: ExportPublicDirectoryCsvUseCase,
     private readonly getPublicMosqueProfileUseCase: GetPublicMosqueProfileUseCase,
     private readonly getPublicDocumentUseCase: GetPublicDocumentUseCase,
-  ) { }
+  ) {}
 
   getDashboard() {
     return this.getDashboardUseCase.execute();

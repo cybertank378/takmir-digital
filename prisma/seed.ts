@@ -2,6 +2,10 @@ import "dotenv/config";
 import { pathToFileURL } from "node:url";
 import { createSeedPrismaClient } from "./seed/lib/prisma";
 import {
+  type ActivityIndicatorSeedClient,
+  seedActivityIndicators,
+} from "./seed/seeders/activityIndicators.seed";
+import {
   type FacilityMasterSeedClient,
   seedFacilityMasters,
 } from "./seed/seeders/facilityMasters.seed";
@@ -12,6 +16,7 @@ import { type SuperAdminSeedClient, seedSuperAdmin } from "./seed/seeders/superA
 export type SeedDatabaseClient = RegionSeedClient &
   ReferenceSeedClient &
   FacilityMasterSeedClient &
+  ActivityIndicatorSeedClient &
   SuperAdminSeedClient;
 
 export interface SeedSummary {
@@ -19,6 +24,7 @@ export interface SeedSummary {
   readonly subDistricts: number;
   readonly references: number;
   readonly facilityMasters: number;
+  readonly activityIndicators: number;
   readonly superAdminSeeded: boolean;
 }
 
@@ -29,6 +35,7 @@ export async function runSeed(
   const regions = await seedRegions(client);
   const references = await seedReferences(client);
   const facilityMasters = await seedFacilityMasters(client);
+  const activityIndicators = await seedActivityIndicators(client);
   const superAdminSeeded = await seedSuperAdmin(client, env);
 
   return {
@@ -36,6 +43,7 @@ export async function runSeed(
     subDistricts: regions.subDistricts,
     references,
     facilityMasters,
+    activityIndicators,
     superAdminSeeded,
   };
 }

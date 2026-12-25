@@ -184,29 +184,29 @@ describe("SelfHostedWhatsAppGatewayAdapter", () => {
     });
   });
 
-    it("fallback ke WAHA_API_URL saat WA_SELF_HOSTED_BASE_URL kosong dan menormalisasi akhiran /api", async () => {
-        vi.stubEnv("WA_PROVIDER", "self_hosted");
-        vi.stubEnv("WA_SELF_HOSTED_BASE_URL", "");
-        vi.stubEnv("WAHA_API_URL", "http://localhost:3008/api/");
-        vi.stubEnv("WA_SELF_HOSTED_API_KEY", "");
-        vi.stubEnv("WAHA_API_KEY", "ALT_WAHA_KEY");
+  it("fallback ke WAHA_API_URL saat WA_SELF_HOSTED_BASE_URL kosong dan menormalisasi akhiran /api", async () => {
+    vi.stubEnv("WA_PROVIDER", "self_hosted");
+    vi.stubEnv("WA_SELF_HOSTED_BASE_URL", "");
+    vi.stubEnv("WAHA_API_URL", "http://localhost:3008/api/");
+    vi.stubEnv("WA_SELF_HOSTED_API_KEY", "");
+    vi.stubEnv("WAHA_API_KEY", "ALT_WAHA_KEY");
 
-        const mockFetch = vi.fn<typeof fetch>().mockResolvedValue(
-            new Response(JSON.stringify({ id: "waha.fallback.1" }), { status: 201 }),
-        );
+    const mockFetch = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(new Response(JSON.stringify({ id: "waha.fallback.1" }), { status: 201 }));
 
-        const adapter = new SelfHostedWhatsAppGatewayAdapter({ fetchImpl: mockFetch });
-        const result = await adapter.sendTextMessage({
-            to: "081234567890",
-            body: "Tes fallback env WAHA",
-        });
-
-        expect(result).toEqual({ ok: true, messageId: "waha.fallback.1" });
-        const [calledUrl, calledInit] = mockFetch.mock.calls[0] ?? [];
-        expect(calledUrl).toBe("http://localhost:3008/api/sendText");
-        expect(calledInit?.headers).toEqual({
-            "Content-Type": "application/json",
-            "X-Api-Key": "ALT_WAHA_KEY",
-        });
+    const adapter = new SelfHostedWhatsAppGatewayAdapter({ fetchImpl: mockFetch });
+    const result = await adapter.sendTextMessage({
+      to: "081234567890",
+      body: "Tes fallback env WAHA",
     });
+
+    expect(result).toEqual({ ok: true, messageId: "waha.fallback.1" });
+    const [calledUrl, calledInit] = mockFetch.mock.calls[0] ?? [];
+    expect(calledUrl).toBe("http://localhost:3008/api/sendText");
+    expect(calledInit?.headers).toEqual({
+      "Content-Type": "application/json",
+      "X-Api-Key": "ALT_WAHA_KEY",
+    });
+  });
 });

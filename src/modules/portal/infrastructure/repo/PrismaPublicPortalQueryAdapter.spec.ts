@@ -3,7 +3,9 @@ import { afterAll, describe, expect, it } from "vitest";
 import { prisma } from "@/libs/prisma";
 import { PrismaPublicPortalQueryAdapter } from "@/modules/portal/infrastructure/repo/PrismaPublicPortalQueryAdapter";
 
-describe("PrismaPublicPortalQueryAdapter (Integration)", () => {
+const hasDatabaseUrl = Boolean(process.env.DATABASE_URL);
+
+describe.skipIf(!hasDatabaseUrl)("PrismaPublicPortalQueryAdapter (Integration)", () => {
   const createdMosqueIds: string[] = [];
 
   afterAll(async () => {
@@ -57,7 +59,7 @@ describe("PrismaPublicPortalQueryAdapter (Integration)", () => {
     });
     createdMosqueIds.push(draftMosque.id);
 
-    const adapter = new PrismaPublicPortalQueryAdapter(prisma);
+    const adapter = new PrismaPublicPortalQueryAdapter();
     const directory = await adapter.listPublicDirectoryCandidates({
       search: suffix,
     });

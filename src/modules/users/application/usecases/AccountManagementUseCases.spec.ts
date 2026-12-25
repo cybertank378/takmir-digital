@@ -182,7 +182,7 @@ describe("Account Management Use Cases (Super Admin)", () => {
 
   it("rejects PENGURUS_MASJID creation without mosqueId", async () => {
     const repo = new InMemoryUserRepo();
-    const logger: AuditLoggerPort = { async log() { } };
+    const logger: AuditLoggerPort = { async log() {} };
     const useCase = new AdminCreateAccountUseCase(repo, mockHasher, logger);
 
     const result = await useCase.execute(
@@ -278,7 +278,7 @@ describe("Account Management Use Cases (Super Admin)", () => {
 
   it("handles duplicate email/username, missing mosque, missing target user, and unauthorized dashboard access", async () => {
     const repo = new InMemoryUserRepo();
-    const logger: AuditLoggerPort = { async log() { } };
+    const logger: AuditLoggerPort = { async log() {} };
     const createUseCase = new AdminCreateAccountUseCase(repo, mockHasher, logger);
     const dashboardUseCase = new GetAccountDashboardUseCase(repo);
     const updateUseCase = new AdminUpdateAccountUseCase(repo, mockHasher, logger);
@@ -356,7 +356,7 @@ describe("Account Management Use Cases (Super Admin)", () => {
 
   it("hashes optional password and increments sessionVersion when Super Admin updates an account password", async () => {
     const repo = new InMemoryUserRepo();
-    const logger: AuditLoggerPort = { async log() { } };
+    const logger: AuditLoggerPort = { async log() {} };
     const createUseCase = new AdminCreateAccountUseCase(repo, mockHasher, logger);
     const updateUseCase = new AdminUpdateAccountUseCase(repo, mockHasher, logger);
 

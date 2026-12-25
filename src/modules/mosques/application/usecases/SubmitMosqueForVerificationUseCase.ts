@@ -1,34 +1,24 @@
 import { err, ok, type Result } from "@/core/base/Result";
 import { type DomainError, NotFoundError } from "@/core/errors/DomainError";
-import {
-  NotificationCategory,
-  UserRole,
-  VerificationStatus,
-} from "@/libs/enums";
+import { NotificationCategory, UserRole, VerificationStatus } from "@/libs/enums";
 import type { RequestMetadata } from "@/modules/auth/application/usecases/RegisterPengurusUseCase";
 import type { MosqueRepositoryPort } from "@/modules/mosques/domain/interfaces/MosqueRepositoryPort";
 import type { WorkflowNotificationPort } from "@/modules/notifications/application/dispatchers/AutonomousWorkflowNotifier";
 import type { AuditLoggerPort } from "@/security/auditLogger";
-import {
-  type AuthenticatedActor,
-  assertMosqueOwnership,
-  assertRole,
-} from "@/security/Permissions";
+import { type AuthenticatedActor, assertMosqueOwnership, assertRole } from "@/security/Permissions";
 
 export class SubmitMosqueForVerificationUseCase {
   constructor(
     private readonly mosqueRepo: MosqueRepositoryPort,
     private readonly auditLogger: AuditLoggerPort,
     private readonly workflowNotifier?: WorkflowNotificationPort,
-  ) { }
+  ) {}
 
   async execute(
     actor: AuthenticatedActor | null,
     mosqueId: string,
     meta: RequestMetadata,
-  ): Promise<
-    Result<{ readonly status: "DIAJUKAN"; readonly message: string }, DomainError>
-  > {
+  ): Promise<Result<{ readonly status: "DIAJUKAN"; readonly message: string }, DomainError>> {
     const roleCheck = assertRole(actor, [UserRole.PENGURUS_MASJID]);
     if (!roleCheck.ok) {
       return err(roleCheck.error);
@@ -95,8 +85,7 @@ export class SubmitMosqueForVerificationUseCase {
 
     return ok({
       status: "DIAJUKAN",
-      message:
-        "Profil masjid berhasil diajukan untuk pemeriksaan Admin LTMNU Kota Tangerang.",
+      message: "Profil masjid berhasil diajukan untuk pemeriksaan Admin LTMNU Kota Tangerang.",
     });
   }
 }

@@ -32,7 +32,7 @@ export class UploadMosqueDocumentUseCase {
     private readonly mosqueRepo: MosqueRepositoryPort,
     private readonly fileStorage: FileStorageInterface,
     private readonly auditLogger: AuditLoggerPort,
-  ) { }
+  ) {}
 
   async execute(
     actor: AuthenticatedActor | null,
