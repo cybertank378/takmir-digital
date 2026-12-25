@@ -2,6 +2,10 @@ import { ConflictError } from "@/core/errors/DomainError";
 import { ValidationError } from "@/core/errors/ValidationError";
 import { Prisma, prisma } from "@/libs/prisma";
 import {
+  ACTIVITY_QUESTIONS,
+  ACTIVITY_SECTIONS,
+} from "@/modules/activities/domain/constants/activityCatalog";
+import {
   buildActivityIndicatorListArgs,
   buildCreateActivityIndicatorArgs,
   buildCreateDistrictArgs,
@@ -50,6 +54,7 @@ import {
   toRegionSubDistrictDTO,
 } from "@/modules/master-data/domain/mappers/MasterDataMapper";
 import type {
+  ActivityIndicatorMasterItem,
   MasterDataEntity,
   MasterDataItemMap,
   RegionType,
@@ -59,6 +64,72 @@ function isMissingColumnError(error: unknown): boolean {
   return error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2022";
 }
 
+function isMissingTableError(error: unknown): boolean {
+  return error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2021";
+}
+
+function buildFallbackActivityIndicators(): ActivityIndicatorMasterItem[] {
+  const sectionTitles = new Map(ACTIVITY_SECTIONS.map((sec) => [sec.code, sec.title]));
+  const epoch = new Date(0);
+
+  return ACTIVITY_QUESTIONS.map((q) => ({
+    id: `catalog:${q.questionCode}`,
+    entity: "activity-indicators" as const,
+    sectionCode: q.sectionCode,
+    sectionTitle: sectionTitles.get(q.sectionCode) ?? `Bidang ${q.sectionCode}`,
+    questionCode: q.questionCode,
+    label: q.label,
+    sortOrder: q.sortOrder,
+    isActive: true,
+    createdAt: epoch,
+    updatedAt: epoch,
+  }));
+}
+
+function listFallbackActivityIndicators<E extends MasterDataEntity>(
+  entity: E,
+  query: NormalizedMasterDataQuery,
+): MasterDataListResponseDTO<E> {
+  if (query.status === "inactive") {
+    return {
+      entity,
+      items: [],
+      total: 0,
+      page: query.page,
+      limit: query.limit,
+      totalPages: 1,
+    };
+  }
+
+  const q = query.search?.toLowerCase();
+  const filtered = buildFallbackActivityIndicators().filter((item) => {
+    if (query.sectionCode && item.sectionCode !== query.sectionCode) {
+      return false;
+    }
+    if (
+      q &&
+      !item.questionCode.toLowerCase().includes(q) &&
+      !item.sectionTitle.toLowerCase().includes(q) &&
+      !item.label.toLowerCase().includes(q)
+    ) {
+      return false;
+    }
+    return true;
+  });
+
+  const total = filtered.length;
+  const items = filtered.slice(query.skip, query.skip + query.limit);
+
+  return {
+    entity,
+    items: items as unknown as MasterDataItemMap[E][],
+    total,
+    page: query.page,
+    limit: query.limit,
+    totalPages: Math.max(1, Math.ceil(total / query.limit)),
+  };
+}
+
 function handlePrismaError(error: unknown): never {
   if (error instanceof Prisma.PrismaClientKnownRequestError) {
     if (error.code === "P2002") {
@@ -66,6 +137,11 @@ function handlePrismaError(error: unknown): never {
     }
     if (error.code === "P2003") {
       throw new ValidationError("Referensi relasi data induk tidak ditemukan.");
+    }
+    if (error.code === "P2021" || error.code === "P2022") {
+      throw new ValidationError(
+        "Skema database master data belum dimigrasi. Jalankan 'npx prisma migrate deploy' pada server.",
+      );
     }
   }
   throw error;
@@ -197,20 +273,25 @@ export class PrismaMasterDataRepository implements MasterDataRepositoryPort {
     }
 
     if (entity === "activity-indicators") {
-      const { findManyArgs, countArgs } = buildActivityIndicatorListArgs(query);
-      const [rows, total] = await Promise.all([
-        prisma.activityIndicator.findMany(findManyArgs),
-        prisma.activityIndicator.count(countArgs),
-      ]);
+      try {
+        const { findManyArgs, countArgs } = buildActivityIndicatorListArgs(query);
+        const [rows, total] = await Promise.all([
+          prisma.activityIndicator.findMany(findManyArgs),
+          prisma.activityIndicator.count(countArgs),
+        ]);
 
-      return {
-        entity,
-        items: rows.map(toActivityIndicatorDTO) as unknown as MasterDataItemMap[E][],
-        total,
-        page: query.page,
-        limit: query.limit,
-        totalPages: Math.max(1, Math.ceil(total / query.limit)),
-      };
+        return {
+          entity,
+          items: rows.map(toActivityIndicatorDTO) as unknown as MasterDataItemMap[E][],
+          total,
+          page: query.page,
+          limit: query.limit,
+          totalPages: Math.max(1, Math.ceil(total / query.limit)),
+        };
+      } catch (error) {
+        if (!isMissingTableError(error)) throw error;
+        return listFallbackActivityIndicators(entity, query);
+      }
     }
 
     const { findManyArgs, countArgs, typesArgs } = buildReferenceItemListArgs(query);
@@ -273,8 +354,16 @@ export class PrismaMasterDataRepository implements MasterDataRepositoryPort {
     }
 
     if (entity === "activity-indicators") {
-      const row = await prisma.activityIndicator.findUnique(buildFindByIdWhereArgs(id));
-      return (row ? toActivityIndicatorDTO(row) : null) as MasterDataItemMap[E] | null;
+      try {
+        const row = await prisma.activityIndicator.findUnique(buildFindByIdWhereArgs(id));
+        return (row ? toActivityIndicatorDTO(row) : null) as MasterDataItemMap[E] | null;
+      } catch (error) {
+        if (!isMissingTableError(error)) throw error;
+        const found = buildFallbackActivityIndicators().find(
+          (item) => item.id === id || item.questionCode === id,
+        );
+        return (found ?? null) as MasterDataItemMap[E] | null;
+      }
     }
 
     const row = await prisma.referenceItem.findUnique(buildFindByIdWhereArgs(id));
