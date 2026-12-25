@@ -243,6 +243,93 @@ export function buildFindDistrictByCodeArgs(code: string) {
   } satisfies Prisma.DistrictFindUniqueArgs;
 }
 
+export function buildLegacySubDistrictListArgs(query: NormalizedMasterDataQuery) {
+  const where: Prisma.SubDistrictWhereInput = {
+    ...(query.districtCode ? { districtCode: query.districtCode } : {}),
+    ...(query.search
+      ? {
+          OR: [
+            { code: { contains: query.search, mode: "insensitive" } },
+            { name: { contains: query.search, mode: "insensitive" } },
+          ],
+        }
+      : {}),
+  };
+
+  return {
+    findManyArgs: {
+      where,
+      select: {
+        code: true,
+        districtCode: true,
+        name: true,
+        createdAt: true,
+        updatedAt: true,
+        district: { select: { name: true } },
+      },
+      orderBy: { code: "asc" as const },
+      skip: query.skip,
+      take: query.limit,
+    } satisfies Prisma.SubDistrictFindManyArgs,
+    countArgs: { where } satisfies Prisma.SubDistrictCountArgs,
+  };
+}
+
+export function buildLegacyDistrictListArgs(query: NormalizedMasterDataQuery) {
+  const where: Prisma.DistrictWhereInput = {
+    ...(query.search
+      ? {
+          OR: [
+            { code: { contains: query.search, mode: "insensitive" } },
+            { name: { contains: query.search, mode: "insensitive" } },
+          ],
+        }
+      : {}),
+  };
+
+  return {
+    findManyArgs: {
+      where,
+      select: {
+        code: true,
+        name: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+      orderBy: { code: "asc" as const },
+      skip: query.skip,
+      take: query.limit,
+    } satisfies Prisma.DistrictFindManyArgs,
+    countArgs: { where } satisfies Prisma.DistrictCountArgs,
+  };
+}
+
+export function buildLegacyFindSubDistrictByCodeArgs(code: string) {
+  return {
+    where: { code },
+    select: {
+      code: true,
+      districtCode: true,
+      name: true,
+      createdAt: true,
+      updatedAt: true,
+      district: { select: { name: true } },
+    },
+  } satisfies Prisma.SubDistrictFindUniqueArgs;
+}
+
+export function buildLegacyFindDistrictByCodeArgs(code: string) {
+  return {
+    where: { code },
+    select: {
+      code: true,
+      name: true,
+      createdAt: true,
+      updatedAt: true,
+    },
+  } satisfies Prisma.DistrictFindUniqueArgs;
+}
+
 export function buildFindByIdWhereArgs(id: string) {
   return {
     where: { id },
