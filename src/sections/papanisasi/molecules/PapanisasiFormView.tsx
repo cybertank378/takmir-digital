@@ -1,7 +1,7 @@
 "use client";
 
 import { AlertCircle, Clock, Send, Signpost } from "lucide-react";
-import { type FormEvent, useState } from "react";
+import { type SubmitEvent, useState } from "react";
 import { PAPANISASI_RULES } from "@/modules/papanisasi/domain/entities/PapanisasiEntity";
 import type { EligiblePapanisasiMosqueDTO } from "@/modules/papanisasi/presentation/hooks/usePapanisasiApi";
 import { Button } from "@/shared-ui/components/Button";
@@ -35,7 +35,7 @@ export function PapanisasiFormView({
   const [files, setFiles] = useState<File[]>([]);
   const [localError, setLocalError] = useState<string | null>(null);
 
-  const handleFormSubmit = async (event: FormEvent<HTMLFormElement>) => {
+  const handleFormSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     setLocalError(null);
 
@@ -57,9 +57,7 @@ export function PapanisasiFormView({
     }
 
     for (const file of files) {
-      if (
-        !(PAPANISASI_RULES.ALLOWED_MIME_TYPES as readonly string[]).includes(file.type)
-      ) {
+      if (!(PAPANISASI_RULES.ALLOWED_MIME_TYPES as readonly string[]).includes(file.type)) {
         setLocalError(`Format file "${file.name}" harus JPG, PNG, atau WEBP.`);
         return;
       }
@@ -122,10 +120,10 @@ export function PapanisasiFormView({
           <p>
             <strong>Informasi Alur &amp; Waktu Tunggu:</strong> Pengajuan ini menindaklanjuti
             permohonan Pengurus Masjid setelah dokumen dan foto posisi plang diambil di lapangan.
-            Proses persetujuan oleh <strong>Super Admin</strong> memiliki <strong>waktu tunggu</strong>{" "}
-            sesuai antrean telaah. Pemberitahuan status akan dikirim otomatis melalui{" "}
-            <strong>WhatsApp</strong> dan <strong>Lonceng Notifikasi</strong> kepada Super Admin
-            serta Pengurus Masjid agar tidak terjadi perbedaan persepsi.
+            Proses persetujuan oleh <strong>Super Admin</strong> memiliki{" "}
+            <strong>waktu tunggu</strong> sesuai antrean telaah. Pemberitahuan status akan dikirim
+            otomatis melalui <strong>WhatsApp</strong> dan <strong>Lonceng Notifikasi</strong>{" "}
+            kepada Super Admin serta Pengurus Masjid agar tidak terjadi perbedaan persepsi.
           </p>
         </div>
       </div>

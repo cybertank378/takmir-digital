@@ -29,14 +29,14 @@ export const APP_ROUTES = {
   DASHBOARD_PAPANISASI: "/dashboard/papanisasi",
   DASHBOARD_REPORTS: "/dashboard/reports",
   DASHBOARD_USERS: "/dashboard/users",
+  DASHBOARD_MASTER_DATA: "/dashboard/master-data",
   DASHBOARD_QR_CARD: "/dashboard/qr-card",
 
   // Dynamic Route Builders
   loginWithReason: (reason: string) => `/login?reason=${encodeURIComponent(reason)}`,
   verifyEmailWithEmail: (email: string) => `/verify-email?email=${encodeURIComponent(email)}`,
   resetPasswordWithEmail: (email: string) => `/reset-password?email=${encodeURIComponent(email)}`,
-  dashboardMosqueDetail: (mosqueId: string) =>
-    `/dashboard/mosques/${encodeURIComponent(mosqueId)}`,
+  dashboardMosqueDetail: (mosqueId: string) => `/dashboard/mosques/${encodeURIComponent(mosqueId)}`,
   dashboardQrCard: (mosqueId: string) =>
     `/dashboard/qr-card?mosqueId=${encodeURIComponent(mosqueId)}`,
   dashboardPublicationRequestDetail: (id: string) =>

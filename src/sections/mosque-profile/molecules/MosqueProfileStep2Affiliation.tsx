@@ -49,12 +49,12 @@ export function MosqueProfileStep2Affiliation({
     };
 
     return (
-        <Card title="Bagian 2: Afiliasi & Ke-NU-an">
+        <Card title="Bagian 2: Nilai Aswaja & Afiliasi">
             <form onSubmit={handleSubmit} className="flex flex-col gap-5">
                 <SelectField
                     label="1. Identitas dan Karakteristik Ke-NU-an"
                     required
-                    placeholder="Pilih identitas dan karakteristik Ke-NU-an"
+                    placeholder="Pilih identitas dan karakteristik"
                     value={keNuanIdentity}
                     onChange={(e) => setKeNuanIdentity(e.target.value)}
                     options={references.keNuanIdentity.map((v) => ({ value: v, label: v }))}

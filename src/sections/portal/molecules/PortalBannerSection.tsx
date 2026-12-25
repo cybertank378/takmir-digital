@@ -25,7 +25,7 @@ export function PortalBannerSection({
             </div>
 
             <h1 className="mt-3 max-w-3xl font-display text-2xl font-bold tracking-tight sm:text-4xl">
-                Portal Data Masjid &amp; Musholla ASWAJA Kota Tangerang
+                Portal Data Masjid &amp; Musholla ASWAJA Di Kota Tangerang
             </h1>
             <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[#eaf5ef] sm:text-base">
                 Direktori resmi, peta sebaran geospasial, dan rekapitulasi pendataan masjid

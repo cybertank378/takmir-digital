@@ -49,9 +49,7 @@ describe("2-Stage Verification, Segregation of Duties & Publication Use Cases", 
       },
       async transitionVerificationAtomic(input) {
         verificationStatus = input.toStatus;
-        txLogs.push(
-          `${input.fromStatus}->${input.toStatus}:${input.auditAction}`,
-        );
+        txLogs.push(`${input.fromStatus}->${input.toStatus}:${input.auditAction}`);
       },
       async decidePublicationAtomic(input) {
         publicationStatus = input.decision;
@@ -139,28 +137,12 @@ describe("2-Stage Verification, Segregation of Duties & Publication Use Cases", 
       pengurus,
       getStatuses: () => ({ verificationStatus, publicationStatus }),
       startReview: new StartMosqueReviewUseCase(repo, "salt"),
-      recommend: new SubmitAdminRecommendationUseCase(
-        repo,
-        "salt",
-        workflowNotifier,
-      ),
-      decideVerification: new SuperAdminDecideVerificationUseCase(
-        repo,
-        "salt",
-        workflowNotifier,
-      ),
-      decidePublication: new SuperAdminDecidePublicationUseCase(
-        repo,
-        "salt",
-        workflowNotifier,
-      ),
+      recommend: new SubmitAdminRecommendationUseCase(repo, "salt", workflowNotifier),
+      decideVerification: new SuperAdminDecideVerificationUseCase(repo, "salt", workflowNotifier),
+      decidePublication: new SuperAdminDecidePublicationUseCase(repo, "salt", workflowNotifier),
       listAdmin: new ListMosquesAdminUseCase(repo),
       versionDiff: new GetMosqueVersionDiffUseCase(repo),
-      decideRegistration: new DecideRegistrationAccountUseCase(
-        repo,
-        "salt",
-        workflowNotifier,
-      ),
+      decideRegistration: new DecideRegistrationAccountUseCase(repo, "salt", workflowNotifier),
     };
   };
 
@@ -250,8 +232,7 @@ describe("2-Stage Verification, Segregation of Duties & Publication Use Cases", 
 
   it("enforces Segregation of Duties: rejects ADMIN_LTMNU from final verification & publication", async () => {
     // Arrange
-    const { decideVerification, decidePublication, adminLtmnu } =
-      setup("DIREKOMENDASIKAN");
+    const { decideVerification, decidePublication, adminLtmnu } = setup("DIREKOMENDASIKAN");
     const meta = { ipAddress: null, userAgent: null };
 
     // Act
@@ -268,11 +249,9 @@ describe("2-Stage Verification, Segregation of Duties & Publication Use Cases", 
 
     // Assert
     expect(verForbidden.ok).toBe(false);
-    if (!verForbidden.ok)
-      expect(verForbidden.error).toBeInstanceOf(ForbiddenError);
+    if (!verForbidden.ok) expect(verForbidden.error).toBeInstanceOf(ForbiddenError);
     expect(pubForbidden.ok).toBe(false);
-    if (!pubForbidden.ok)
-      expect(pubForbidden.error).toBeInstanceOf(ForbiddenError);
+    if (!pubForbidden.ok) expect(pubForbidden.error).toBeInstanceOf(ForbiddenError);
   });
 
   it("enforces mandatory notes on PERLU_REVISI, DITOLAK, and publication, plus diff & registration approval", async () => {
@@ -407,9 +386,7 @@ describe("2-Stage Verification, Segregation of Duties & Publication Use Cases", 
     ).toBe(false);
 
     // Forbidden roles / cross-mosque ownership
-    expect((await startReview.execute(pengurus, "mosque-1", meta)).ok).toBe(
-      false,
-    );
+    expect((await startReview.execute(pengurus, "mosque-1", meta)).ok).toBe(false);
     expect(
       (
         await recommend.execute(
@@ -428,15 +405,11 @@ describe("2-Stage Verification, Segregation of Duties & Publication Use Cases", 
         )
       ).ok,
     ).toBe(false);
-    expect((await versionDiff.execute(pengurus, "other-mosque")).ok).toBe(
-      false,
-    );
+    expect((await versionDiff.execute(pengurus, "other-mosque")).ok).toBe(false);
     expect((await versionDiff.execute(adminLtmnu, "mosque-1")).ok).toBe(true);
 
     // Not found targets & invalid status transitions
-    expect((await startReview.execute(adminLtmnu, "missing", meta)).ok).toBe(
-      false,
-    );
+    expect((await startReview.execute(adminLtmnu, "missing", meta)).ok).toBe(false);
     expect(
       (
         await recommend.execute(
@@ -517,9 +490,7 @@ describe("2-Stage Verification, Segregation of Duties & Publication Use Cases", 
     const meta = { ipAddress: "127.0.0.1", userAgent: "vitest" };
 
     // Start review from PERLU_REVISI
-    expect((await startReview.execute(adminLtmnu, "mosque-1", meta)).ok).toBe(
-      true,
-    );
+    expect((await startReview.execute(adminLtmnu, "mosque-1", meta)).ok).toBe(true);
     expect(getStatuses().verificationStatus).toBe("DALAM_PEMERIKSAAN");
 
     // Admin recommends PERLU_REVISI
@@ -539,9 +510,7 @@ describe("2-Stage Verification, Segregation of Duties & Publication Use Cases", 
     expect(getStatuses().verificationStatus).toBe("PERLU_REVISI");
 
     // Re-review -> DIREKOMENDASIKAN -> Super Admin PERLU_REVISI
-    expect((await startReview.execute(adminLtmnu, "mosque-1", meta)).ok).toBe(
-      true,
-    );
+    expect((await startReview.execute(adminLtmnu, "mosque-1", meta)).ok).toBe(true);
     expect(
       (
         await recommend.execute(
@@ -571,9 +540,7 @@ describe("2-Stage Verification, Segregation of Duties & Publication Use Cases", 
     expect(getStatuses().verificationStatus).toBe("PERLU_REVISI");
 
     // Re-review -> DIREKOMENDASIKAN -> Super Admin DITOLAK
-    expect((await startReview.execute(adminLtmnu, "mosque-1", meta)).ok).toBe(
-      true,
-    );
+    expect((await startReview.execute(adminLtmnu, "mosque-1", meta)).ok).toBe(true);
     expect(
       (
         await recommend.execute(
@@ -612,15 +579,9 @@ describe("2-Stage Verification, Segregation of Duties & Publication Use Cases", 
     // Super Admin rejects publication on TERVERIFIKASI mosque
     const pubSetup = setup("TERVERIFIKASI", "MENUNGGU_PERSETUJUAN");
     const nullMeta = { ipAddress: null, userAgent: null };
-    expect(
-      (
-        await pubSetup.startReview.execute(
-          pubSetup.adminLtmnu,
-          "mosque-1",
-          nullMeta,
-        )
-      ).ok,
-    ).toBe(false);
+    expect((await pubSetup.startReview.execute(pubSetup.adminLtmnu, "mosque-1", nullMeta)).ok).toBe(
+      false,
+    );
     expect(
       (
         await pubSetup.decidePublication.execute(
@@ -647,13 +608,7 @@ describe("2-Stage Verification, Segregation of Duties & Publication Use Cases", 
     // Verify null IP metadata on review -> recommend -> superAdmin approve & registration rejection
     const nullIpSetup = setup("DIAJUKAN", "BELUM_DIAJUKAN");
     expect(
-      (
-        await nullIpSetup.startReview.execute(
-          nullIpSetup.adminLtmnu,
-          "mosque-1",
-          nullMeta,
-        )
-      ).ok,
+      (await nullIpSetup.startReview.execute(nullIpSetup.adminLtmnu, "mosque-1", nullMeta)).ok,
     ).toBe(true);
     expect(
       (

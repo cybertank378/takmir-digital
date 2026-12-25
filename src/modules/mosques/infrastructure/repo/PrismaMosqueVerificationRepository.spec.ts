@@ -8,7 +8,7 @@ const hasDatabaseUrl = Boolean(process.env.DATABASE_URL);
 describe.skipIf(!hasDatabaseUrl)(
   "PrismaMosqueVerificationRepository (Atomic Transaction Integration)",
   () => {
-    const repo = new PrismaMosqueVerificationRepository(prisma);
+    const repo = new PrismaMosqueVerificationRepository();
     let testMosqueId: string | null = null;
     let testAdminId: string | null = null;
 

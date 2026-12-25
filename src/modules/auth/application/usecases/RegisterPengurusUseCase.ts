@@ -55,7 +55,7 @@ export class RegisterPengurusUseCase {
     private readonly emailSender: EmailSenderPort,
     private readonly auditLogger: AuditLoggerPort,
     private readonly workflowNotifier?: WorkflowNotificationPort,
-  ) { }
+  ) {}
 
   async execute(
     input: RegisterPengurusInput,
@@ -80,9 +80,7 @@ export class RegisterPengurusUseCase {
     if (!validRegion) {
       return err(
         new ValidationError("Wilayah kecamatan/kelurahan tidak valid", {
-          subDistrictCode: [
-            "Kecamatan dan kelurahan Kota Tangerang yang dipilih tidak sesuai",
-          ],
+          subDistrictCode: ["Kecamatan dan kelurahan Kota Tangerang yang dipilih tidak sesuai"],
         }),
       );
     }
@@ -92,9 +90,7 @@ export class RegisterPengurusUseCase {
       return err(new ConflictError("Email sudah terdaftar"));
     }
 
-    const existingUsername = await this.userRepo.findByUsername(
-      usernameVo.value.value,
-    );
+    const existingUsername = await this.userRepo.findByUsername(usernameVo.value.value);
     if (existingUsername) {
       return err(new ConflictError("Username sudah digunakan"));
     }
@@ -165,8 +161,7 @@ export class RegisterPengurusUseCase {
       mosqueId: txResult.mosqueId,
       ltmnuCode: txResult.ltmnuCode,
       email: txResult.user.email,
-      message:
-        "Pendaftaran berhasil. Silakan periksa email Anda untuk kode OTP 6 digit.",
+      message: "Pendaftaran berhasil. Silakan periksa email Anda untuk kode OTP 6 digit.",
     });
   }
 }

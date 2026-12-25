@@ -23,7 +23,7 @@ export const REFERENCE_SEED_ITEMS: readonly ReferenceSeedItem[] = [
     ["MASJID_NU_KULTURAL", "Masjid NU Kultural"],
     ["MASJID_PESANTREN_NU", "Masjid Pondok Pesantren NU"],
     ["MASJID_WARGA_NAHDLIYIN", "Masjid Warga Nahdliyin"],
-    ["MASJID_BERKARAKTER_ASWAJA", "Masjid Berkarakter Aswaja An-Nadhliyah"],
+    ["MASJID_BERKARAKTER_ASWAJA", "Masjid Berkarakter Aswaja"],
   ]),
   ...buildGroup("STRUKTUR_NU", [
     ["PBNU", "PBNU"],

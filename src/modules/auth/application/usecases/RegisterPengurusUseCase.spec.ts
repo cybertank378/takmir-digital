@@ -43,10 +43,7 @@ describe("RegisterPengurusUseCase", () => {
         return null;
       },
       async findByEmailOrUsername(identifier) {
-        return (
-          (await this.findByEmail(identifier)) ??
-          (await this.findByUsername(identifier))
-        );
+        return (await this.findByEmail(identifier)) ?? (await this.findByUsername(identifier));
       },
       async findMany() {
         return [];
@@ -162,8 +159,8 @@ describe("RegisterPengurusUseCase", () => {
       async notifySubmission(payload) {
         submissionNotifications.push(payload);
       },
-      async notifyApproval() { },
-      async notifyRejection() { },
+      async notifyApproval() {},
+      async notifyRejection() {},
     };
 
     return {
@@ -261,8 +258,7 @@ describe("RegisterPengurusUseCase", () => {
 
   it("registers mosque and manager atomically, sends 6-digit OTP email, logs audit, and dispatches notification", async () => {
     // Arrange
-    const { useCase, sentEmails, auditLogs, submissionNotifications } =
-      createDeps();
+    const { useCase, sentEmails, auditLogs, submissionNotifications } = createDeps();
 
     // Act
     const res = await useCase.execute(validInput, {
@@ -290,8 +286,7 @@ describe("RegisterPengurusUseCase", () => {
         mosqueName: "Masjid Al-Ittihad",
         ltmnuCode: "LTMNU-367101-0001",
         accountStatus: AccountStatus.MENUNGGU_VERIFIKASI_EMAIL,
-        notes:
-          "Pendaftaran pengurus baru (H. Ahmad Fauzi) untuk Masjid Al-Ittihad.",
+        notes: "Pendaftaran pengurus baru (H. Ahmad Fauzi) untuk Masjid Al-Ittihad.",
       },
     ]);
   });

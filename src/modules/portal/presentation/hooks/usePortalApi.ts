@@ -118,7 +118,8 @@ export function usePortalApi() {
         });
         if (!res.ok) {
           const json = await res.json().catch(() => null);
-          const msg = json?.message || json?.error || `Gagal memuat dokumen publik (HTTP ${res.status}).`;
+          const msg =
+            json?.message || json?.error || `Gagal memuat dokumen publik (HTTP ${res.status}).`;
           setError(msg);
           showErrorToast(msg);
           return { ok: false, status: res.status, code: json?.code, message: msg };

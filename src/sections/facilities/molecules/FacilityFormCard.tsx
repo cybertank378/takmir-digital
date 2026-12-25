@@ -1,6 +1,6 @@
 "use client";
 
-import type { FormEvent, RefObject } from "react";
+import type { RefObject, SubmitEvent } from "react";
 import { Button } from "@/shared-ui/components/Button";
 import { SelectField } from "@/shared-ui/components/SelectField";
 import TextField from "@/shared-ui/components/TextField";
@@ -20,7 +20,7 @@ interface FacilityFormCardProps {
   readonly onUnitChange: (value: string) => void;
   readonly onQtyChange: (value: string) => void;
   readonly onCancelEdit: () => void;
-  readonly onSubmit: (event: FormEvent<HTMLFormElement>) => void;
+  readonly onSubmit: (event: SubmitEvent<HTMLFormElement>) => void;
 }
 
 export function FacilityFormCard({

@@ -2,13 +2,7 @@
 
 import { HelpCircle, Home, LogOut, User } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { APP_ROUTES } from "@/libs/Constants";
 import { UserRole } from "@/libs/enums";
 import { useAuthApi } from "@/modules/auth/presentation/hooks/useAuthApi";
@@ -60,8 +54,7 @@ function resolvePageHeader(pathname: string): PageHeaderMeta {
   if (pathname === APP_ROUTES.DASHBOARD_NOTIFICATIONS) {
     return {
       title: "Pusat Notifikasi",
-      subtitle:
-        "Pemantauan status pengajuan, verifikasi, publikasi, dan pengiriman WhatsApp",
+      subtitle: "Pemantauan status pengajuan, verifikasi, publikasi, dan pengiriman WhatsApp",
     };
   }
 
@@ -89,56 +82,49 @@ function resolvePageHeader(pathname: string): PageHeaderMeta {
   if (pathname === APP_ROUTES.DASHBOARD_FACILITIES) {
     return {
       title: "Data Fasilitas & Pengajuan LTMNU",
-      subtitle:
-        "Inventaris sarana prasarana masjid serta pengajuan QR Code dan Plang NU",
+      subtitle: "Inventaris sarana prasarana masjid serta pengajuan QR Code dan Plang NU",
     };
   }
 
   if (pathname === APP_ROUTES.DASHBOARD_ACTIVITIES) {
     return {
       title: "Data Kegiatan & Asesmen Masjid",
-      subtitle:
-        "Pemetaan program ibadah, dakwah, pendidikan, dan pemberdayaan umat",
+      subtitle: "Pemetaan program ibadah, dakwah, pendidikan, dan pemberdayaan umat",
     };
   }
 
   if (pathname === APP_ROUTES.DASHBOARD_VERIFICATIONS) {
     return {
       title: "Verifikasi Pendaftaran & Data Masjid",
-      subtitle:
-        "Pemeriksaan kelengkapan profil dan rekomendasi verifikasi LTMNU",
+      subtitle: "Pemeriksaan kelengkapan profil dan rekomendasi verifikasi LTMNU",
     };
   }
 
   if (pathname.startsWith(APP_ROUTES.DASHBOARD_MOSQUES)) {
     return {
       title: "Direktori & Detail Data Masjid",
-      subtitle:
-        "Pemantauan profil, riwayat versi, dan status verifikasi masjid se-Kota Tangerang",
+      subtitle: "Pemantauan profil, riwayat versi, dan status verifikasi masjid se-Kota Tangerang",
     };
   }
 
   if (pathname === APP_ROUTES.DASHBOARD_APPROVALS) {
     return {
       title: "Persetujuan Akhir Verifikasi",
-      subtitle:
-        "Otorisasi akhir status Terverifikasi bagi masjid yang direkomendasikan LTMNU",
+      subtitle: "Otorisasi akhir status Terverifikasi bagi masjid yang direkomendasikan LTMNU",
     };
   }
 
   if (pathname === APP_ROUTES.DASHBOARD_PUBLICATIONS) {
     return {
       title: "Manajemen Publikasi Portal",
-      subtitle:
-        "Pengaturan penayangan profil masjid terverifikasi pada portal publik",
+      subtitle: "Pengaturan penayangan profil masjid terverifikasi pada portal publik",
     };
   }
 
   if (pathname.startsWith(APP_ROUTES.DASHBOARD_PAPANISASI)) {
     return {
       title: "Pengajuan & Persetujuan Papanisasi",
-      subtitle:
-        "Pengajuan dan verifikasi foto posisi penempatan plang masjid LTMNU Kota Tangerang",
+      subtitle: "Pengajuan dan verifikasi foto posisi penempatan plang masjid LTMNU Kota Tangerang",
     };
   }
 
@@ -146,6 +132,13 @@ function resolvePageHeader(pathname: string): PageHeaderMeta {
     return {
       title: "Manajemen Akun Pengguna",
       subtitle: "Kelola akun Super Admin, Admin LTMNU, dan Pengurus Masjid",
+    };
+  }
+
+  if (pathname === APP_ROUTES.DASHBOARD_MASTER_DATA) {
+    return {
+      title: "Manajemen Master Data",
+      subtitle: "Kelola data wilayah, master fasilitas, indikator kegiatan, dan referensi aplikasi",
     };
   }
 
@@ -158,8 +151,7 @@ function resolvePageHeader(pathname: string): PageHeaderMeta {
 
   return {
     title: "Ringkasan Eksekutif & Aktivitas TakmirDigital",
-    subtitle:
-      "Pemantauan pendataan masjid, verifikasi LTMNU, dan status kelengkapan profil",
+    subtitle: "Pemantauan pendataan masjid, verifikasi LTMNU, dan status kelengkapan profil",
   };
 }
 
@@ -178,9 +170,7 @@ export default function AppTopbar({
   const [loading, setLoading] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
   const [searchValue, setSearchValue] = useState("");
-  const [profileData, setProfileData] = useState<ProfileResponseDTO | null>(
-    null,
-  );
+  const [profileData, setProfileData] = useState<ProfileResponseDTO | null>(null);
   const [avatarVersion, setAvatarVersion] = useState(0);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
@@ -213,10 +203,7 @@ export default function AppTopbar({
 
   const headerMeta = useMemo(() => resolvePageHeader(pathname), [pathname]);
   const displayName =
-    profileData?.name?.trim() ||
-    profileData?.username?.trim() ||
-    username ||
-    "TakmirDigital";
+    profileData?.name?.trim() || profileData?.username?.trim() || username || "TakmirDigital";
   const displayEmail = profileData?.email?.trim() || email;
 
   const resolvedProfileAvatar = useMemo(
@@ -343,9 +330,7 @@ export default function AppTopbar({
                   </div>
 
                   <div className="min-w-0">
-                    <p className="truncate text-xs font-bold text-slate-900">
-                      {displayName}
-                    </p>
+                    <p className="truncate text-xs font-bold text-slate-900">{displayName}</p>
                     {displayEmail ? (
                       <p className="truncate text-[11px] font-medium text-slate-400">
                         {displayEmail}
@@ -375,9 +360,7 @@ export default function AppTopbar({
                     color="secondary"
                     fullWidth
                     leftIcon={User}
-                    onClick={() =>
-                      handleNavigate(APP_ROUTES.DASHBOARD_ACCOUNT_PROFILE)
-                    }
+                    onClick={() => handleNavigate(APP_ROUTES.DASHBOARD_ACCOUNT_PROFILE)}
                     className="min-h-10 justify-start px-3 text-slate-700 hover:bg-emerald-50 hover:text-emerald-700"
                   >
                     Profil Akun

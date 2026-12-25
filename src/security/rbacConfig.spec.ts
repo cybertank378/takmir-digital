@@ -10,10 +10,12 @@ describe("RBAC fieldGuard & getSidebarMenu", () => {
     expect(canAccess(UserRole.ADMIN_LTMNU, "mosque:approve:final")).toBe(false);
     expect(canAccess(UserRole.ADMIN_LTMNU, "mosque:publication:manage")).toBe(false);
     expect(canAccess(UserRole.ADMIN_LTMNU, "user:manage")).toBe(false);
+    expect(canAccess(UserRole.ADMIN_LTMNU, "master-data:manage")).toBe(false);
 
     expect(canAccess(UserRole.SUPER_ADMIN, "mosque:approve:final")).toBe(true);
     expect(canAccess(UserRole.SUPER_ADMIN, "mosque:publication:manage")).toBe(true);
     expect(canAccess(UserRole.SUPER_ADMIN, "user:manage")).toBe(true);
+    expect(canAccess(UserRole.SUPER_ADMIN, "master-data:manage")).toBe(true);
     expect(canAccess(UserRole.SUPER_ADMIN, "mosque:profile:manage")).toBe(false);
   });
 
@@ -31,13 +33,16 @@ describe("RBAC fieldGuard & getSidebarMenu", () => {
     expect(canAccessRoute(UserRole.PENGURUS_MASJID, "/dashboard/facilities")).toBe(true);
     expect(canAccessRoute(UserRole.PENGURUS_MASJID, "/dashboard/approvals")).toBe(false);
     expect(canAccessRoute(UserRole.PENGURUS_MASJID, "/dashboard/users")).toBe(false);
+    expect(canAccessRoute(UserRole.PENGURUS_MASJID, "/dashboard/master-data")).toBe(false);
 
     expect(canAccessRoute(UserRole.ADMIN_LTMNU, "/dashboard/verifications")).toBe(true);
+    expect(canAccessRoute(UserRole.ADMIN_LTMNU, "/dashboard/master-data")).toBe(false);
     expect(canAccessRoute(UserRole.ADMIN_LTMNU, "/dashboard/mosques/123")).toBe(true);
     expect(canAccessRoute(UserRole.ADMIN_LTMNU, "/dashboard/approvals")).toBe(false);
 
     expect(canAccessRoute(UserRole.SUPER_ADMIN, "/dashboard/approvals")).toBe(true);
     expect(canAccessRoute(UserRole.SUPER_ADMIN, "/dashboard/publications")).toBe(true);
+    expect(canAccessRoute(UserRole.SUPER_ADMIN, "/dashboard/master-data")).toBe(true);
     expect(canAccessRoute(UserRole.SUPER_ADMIN, "/unknown")).toBe(false);
   });
 
@@ -53,6 +58,7 @@ describe("RBAC fieldGuard & getSidebarMenu", () => {
     const adminLabels = adminGroups.flatMap((g) => g.items.map((i) => i.label));
     expect(adminLabels).toContain("Verifikasi Pendaftaran");
     expect(adminLabels).toContain("Laporan dan Statistik");
+    expect(adminLabels).not.toContain("Master Data");
     expect(adminLabels).not.toContain("Persetujuan Verifikasi");
 
     const superGroups = getSidebarMenu(UserRole.SUPER_ADMIN, false);
@@ -60,5 +66,6 @@ describe("RBAC fieldGuard & getSidebarMenu", () => {
     expect(superLabels).toContain("Persetujuan Verifikasi");
     expect(superLabels).toContain("Laporan dan Statistik");
     expect(superLabels).toContain("Kelola Pengguna");
+    expect(superLabels).toContain("Master Data");
   });
 });
