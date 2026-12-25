@@ -19,6 +19,7 @@ import Card from "@/shared-ui/components/Card";
 import Divider from "@/shared-ui/components/Divider";
 import { Modal } from "@/shared-ui/components/Modal";
 import Tabs, { type TabItem } from "@/shared-ui/components/Tabs";
+import { MasjidIcon } from "@/shared-ui/components/Icons";
 
 const ENTITY_TABS: readonly TabItem<MasterDataEntity>[] = [
   {
@@ -37,7 +38,7 @@ const ENTITY_TABS: readonly TabItem<MasterDataEntity>[] = [
     label: "Fasilitas",
     description: "Master Sarpras Masjid",
     icon: (active) => (
-      <Building2
+      <MasjidIcon
         className={`h-4 w-4 ${active ? "text-[#16734f]" : "text-slate-400"}`}
         strokeWidth={1.75}
       />
@@ -202,11 +203,11 @@ export function MasterDataWorkspace({ canModify = false }: MasterDataWorkspacePr
   const inactiveOnPage = useMemo(() => items.filter((item) => !item.isActive).length, [items]);
   const hasActiveFilters = Boolean(
     search.trim() ||
-      statusFilter !== "all" ||
-      districtCodeFilter ||
-      categoryFilter ||
-      sectionCode ||
-      referenceTypeFilter,
+    statusFilter !== "all" ||
+    districtCodeFilter ||
+    categoryFilter ||
+    sectionCode ||
+    referenceTypeFilter,
   );
 
   return (
