@@ -14,6 +14,10 @@ import {
   buildFindByIdWhereArgs,
   buildFindDistrictByCodeArgs,
   buildFindSubDistrictByCodeArgs,
+  buildLegacyDistrictListArgs,
+  buildLegacyFindDistrictByCodeArgs,
+  buildLegacyFindSubDistrictByCodeArgs,
+  buildLegacySubDistrictListArgs,
   buildReferenceItemListArgs,
   buildSubDistrictListArgs,
   buildUpdateActivityIndicatorArgs,
@@ -51,6 +55,10 @@ import type {
   RegionType,
 } from "@/modules/master-data/domain/types/MasterDataTypes";
 
+function isMissingColumnError(error: unknown): boolean {
+  return error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2022";
+}
+
 function handlePrismaError(error: unknown): never {
   if (error instanceof Prisma.PrismaClientKnownRequestError) {
     if (error.code === "P2002") {
@@ -73,15 +81,93 @@ export class PrismaMasterDataRepository implements MasterDataRepositoryPort {
       const districtsFacet = await prisma.district.findMany(buildDistrictsFacetArgs());
 
       if (regionType === "SUB_DISTRICT") {
-        const { findManyArgs, countArgs } = buildSubDistrictListArgs(query);
+        try {
+          const { findManyArgs, countArgs } = buildSubDistrictListArgs(query);
+          const [rows, total] = await Promise.all([
+            prisma.subDistrict.findMany(findManyArgs),
+            prisma.subDistrict.count(countArgs),
+          ]);
+
+          return {
+            entity,
+            items: rows.map(toRegionSubDistrictDTO) as unknown as MasterDataItemMap[E][],
+            total,
+            page: query.page,
+            limit: query.limit,
+            totalPages: Math.max(1, Math.ceil(total / query.limit)),
+            facets: { districts: districtsFacet },
+          };
+        } catch (error) {
+          if (!isMissingColumnError(error)) throw error;
+          if (query.status === "inactive") {
+            return {
+              entity,
+              items: [],
+              total: 0,
+              page: query.page,
+              limit: query.limit,
+              totalPages: 1,
+              facets: { districts: districtsFacet },
+            };
+          }
+          const { findManyArgs, countArgs } = buildLegacySubDistrictListArgs(query);
+          const [rows, total] = await Promise.all([
+            prisma.subDistrict.findMany(findManyArgs),
+            prisma.subDistrict.count(countArgs),
+          ]);
+          return {
+            entity,
+            items: rows.map((row) =>
+              toRegionSubDistrictDTO({ ...row, isActive: true }),
+            ) as unknown as MasterDataItemMap[E][],
+            total,
+            page: query.page,
+            limit: query.limit,
+            totalPages: Math.max(1, Math.ceil(total / query.limit)),
+            facets: { districts: districtsFacet },
+          };
+        }
+      }
+
+      try {
+        const { findManyArgs, countArgs } = buildDistrictListArgs(query);
         const [rows, total] = await Promise.all([
-          prisma.subDistrict.findMany(findManyArgs),
-          prisma.subDistrict.count(countArgs),
+          prisma.district.findMany(findManyArgs),
+          prisma.district.count(countArgs),
         ]);
 
         return {
           entity,
-          items: rows.map(toRegionSubDistrictDTO) as unknown as MasterDataItemMap[E][],
+          items: rows.map(toRegionDistrictDTO) as unknown as MasterDataItemMap[E][],
+          total,
+          page: query.page,
+          limit: query.limit,
+          totalPages: Math.max(1, Math.ceil(total / query.limit)),
+          facets: { districts: districtsFacet },
+        };
+      } catch (error) {
+        if (!isMissingColumnError(error)) throw error;
+        if (query.status === "inactive") {
+          return {
+            entity,
+            items: [],
+            total: 0,
+            page: query.page,
+            limit: query.limit,
+            totalPages: 1,
+            facets: { districts: districtsFacet },
+          };
+        }
+        const { findManyArgs, countArgs } = buildLegacyDistrictListArgs(query);
+        const [rows, total] = await Promise.all([
+          prisma.district.findMany(findManyArgs),
+          prisma.district.count(countArgs),
+        ]);
+        return {
+          entity,
+          items: rows.map((row) =>
+            toRegionDistrictDTO({ ...row, isActive: true }),
+          ) as unknown as MasterDataItemMap[E][],
           total,
           page: query.page,
           limit: query.limit,
@@ -89,22 +175,6 @@ export class PrismaMasterDataRepository implements MasterDataRepositoryPort {
           facets: { districts: districtsFacet },
         };
       }
-
-      const { findManyArgs, countArgs } = buildDistrictListArgs(query);
-      const [rows, total] = await Promise.all([
-        prisma.district.findMany(findManyArgs),
-        prisma.district.count(countArgs),
-      ]);
-
-      return {
-        entity,
-        items: rows.map(toRegionDistrictDTO) as unknown as MasterDataItemMap[E][],
-        total,
-        page: query.page,
-        limit: query.limit,
-        totalPages: Math.max(1, Math.ceil(total / query.limit)),
-        facets: { districts: districtsFacet },
-      };
     }
 
     if (entity === "facility-masters") {
@@ -168,13 +238,33 @@ export class PrismaMasterDataRepository implements MasterDataRepositoryPort {
     if (entity === "regions") {
       const parsed = parseRegionCompositeId(id);
       if (parsed.regionType === "SUB_DISTRICT") {
-        const row = await prisma.subDistrict.findUnique(
-          buildFindSubDistrictByCodeArgs(parsed.code),
-        );
-        return (row ? toRegionSubDistrictDTO(row) : null) as MasterDataItemMap[E] | null;
+        try {
+          const row = await prisma.subDistrict.findUnique(
+            buildFindSubDistrictByCodeArgs(parsed.code),
+          );
+          return (row ? toRegionSubDistrictDTO(row) : null) as MasterDataItemMap[E] | null;
+        } catch (error) {
+          if (!isMissingColumnError(error)) throw error;
+          const row = await prisma.subDistrict.findUnique(
+            buildLegacyFindSubDistrictByCodeArgs(parsed.code),
+          );
+          return (row ? toRegionSubDistrictDTO({ ...row, isActive: true }) : null) as
+            | MasterDataItemMap[E]
+            | null;
+        }
       }
-      const row = await prisma.district.findUnique(buildFindDistrictByCodeArgs(parsed.code));
-      return (row ? toRegionDistrictDTO(row) : null) as MasterDataItemMap[E] | null;
+      try {
+        const row = await prisma.district.findUnique(buildFindDistrictByCodeArgs(parsed.code));
+        return (row ? toRegionDistrictDTO(row) : null) as MasterDataItemMap[E] | null;
+      } catch (error) {
+        if (!isMissingColumnError(error)) throw error;
+        const row = await prisma.district.findUnique(
+          buildLegacyFindDistrictByCodeArgs(parsed.code),
+        );
+        return (row ? toRegionDistrictDTO({ ...row, isActive: true }) : null) as
+          | MasterDataItemMap[E]
+          | null;
+      }
     }
 
     if (entity === "facility-masters") {
