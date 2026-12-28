@@ -35,7 +35,7 @@ export interface RegisterPengurusInput {
 export interface RegisterPengurusOutput {
   readonly userId: string;
   readonly mosqueId: string;
-  readonly ltmnuCode: string;
+  readonly ltmnuCode: string | null;
   readonly email: string;
   readonly message: string;
 }
@@ -150,7 +150,7 @@ export class RegisterPengurusUseCase {
         category: NotificationCategory.ACCOUNT,
         mosqueId: txResult.mosqueId,
         mosqueName: trimmedMosqueName,
-        ltmnuCode: txResult.ltmnuCode,
+        ltmnuCode: txResult.ltmnuCode ?? undefined,
         accountStatus: AccountStatus.MENUNGGU_VERIFIKASI_EMAIL,
         notes: `Pendaftaran pengurus baru (${trimmedManagerName}) untuk ${trimmedMosqueName}.`,
       });

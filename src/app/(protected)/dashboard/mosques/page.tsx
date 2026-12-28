@@ -22,5 +22,10 @@ export default async function AdminMosquesPage() {
     redirect("/dashboard");
   }
 
-  return <MosquesSection initialMosques={result.value} />;
+  const assignedDistrictName =
+    actor.role === UserRole.ADMIN_LTMNU ? (actor.districtName ?? actor.districtCode ?? null) : null;
+
+  return (
+    <MosquesSection initialMosques={result.value} assignedDistrictName={assignedDistrictName} />
+  );
 }

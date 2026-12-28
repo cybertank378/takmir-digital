@@ -40,6 +40,7 @@ const EMPTY_FORM_VALUES: UserFormValues = {
   role: UserRole.ADMIN_LTMNU,
   status: "AKTIF",
   mosqueId: "",
+  districtCode: "",
 };
 
 const ROLE_OPTIONS = [
@@ -74,6 +75,12 @@ export function UsersManagementView({
   const [users, setUsers] = useState<readonly PublicUserDTO[]>(initialUsers);
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState("");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+  const [totalUsers, setTotalUsers] = useState(initialUsers.length);
+  const [districtOptions, setDistrictOptions] = useState<
+    readonly { readonly value: string; readonly label: string }[]
+  >([]);
   const [isLoading, setIsLoading] = useState(false);
 
   const [modalMode, setModalMode] = useState<"create" | "edit" | null>(null);
@@ -86,14 +93,18 @@ export function UsersManagementView({
   const [isDeleting, setIsDeleting] = useState(false);
 
   const refreshList = useCallback(
-    async (q: string, r: string) => {
+    async (q: string, r: string, p: number, l: number) => {
       if (!canManageUsers) return;
       setIsLoading(true);
       try {
-        const result = await listUsers(q, r);
+        const result = await listUsers(q, r, p, l);
         if (result.ok) {
           setStats(result.data.stats);
           setUsers(result.data.users);
+          setTotalUsers(result.data.pagination.total);
+          if (result.data.pagination.totalPages < p) {
+            setPage(result.data.pagination.totalPages);
+          }
         }
       } finally {
         setIsLoading(false);
@@ -105,10 +116,32 @@ export function UsersManagementView({
   useEffect(() => {
     if (!canManageUsers) return;
     const timer = setTimeout(() => {
-      void refreshList(search, roleFilter);
+      void refreshList(search, roleFilter, page, pageSize);
     }, 250);
     return () => clearTimeout(timer);
-  }, [canManageUsers, search, roleFilter, refreshList]);
+  }, [canManageUsers, search, roleFilter, page, pageSize, refreshList]);
+
+  useEffect(() => {
+    if (!canManageUsers) return;
+    let active = true;
+    fetch("/api/regions", { method: "GET", cache: "no-store" })
+      .then((res) => res.json())
+      .then(
+        (json: {
+          readonly ok?: boolean;
+          readonly data?: readonly { code: string; name: string }[];
+        }) => {
+          if (!active || !json?.ok || !Array.isArray(json.data)) return;
+          setDistrictOptions(json.data.map((d) => ({ value: d.code, label: d.name })));
+        },
+      )
+      .catch(() => {
+        // Ignore transient region fetch errors; user can still retry opening modal
+      });
+    return () => {
+      active = false;
+    };
+  }, [canManageUsers]);
 
   if (!canManageUsers) {
     return (
@@ -124,7 +157,14 @@ export function UsersManagementView({
   }
 
   const handleFormChange = (patch: Partial<UserFormValues>) => {
-    setFormValues((prev) => ({ ...prev, ...patch }));
+    setFormValues((prev) => {
+      const nextRole = patch.role ?? prev.role;
+      return {
+        ...prev,
+        ...patch,
+        ...(patch.role && nextRole !== UserRole.ADMIN_LTMNU ? { districtCode: "" } : {}),
+      };
+    });
   };
 
   const openCreateModal = () => {
@@ -144,6 +184,7 @@ export function UsersManagementView({
       role: user.role,
       status: user.status,
       mosqueId: user.mosqueId ?? "",
+      districtCode: user.districtCode ?? "",
     });
     setFormError(null);
     setEditingUser(user);
@@ -177,6 +218,8 @@ export function UsersManagementView({
           role: formValues.role,
           status: formValues.status,
           mosqueId: formValues.role === UserRole.PENGURUS_MASJID ? formValues.mosqueId : null,
+          districtCode:
+            formValues.role === UserRole.ADMIN_LTMNU ? formValues.districtCode || null : null,
         });
 
         if (!result.ok) {
@@ -188,7 +231,7 @@ export function UsersManagementView({
         showSuccessToast(
           `Akun @${formValues.username.trim() || formValues.name.trim()} berhasil ditambahkan.`,
         );
-        await refreshList(search, roleFilter);
+        await refreshList(search, roleFilter, page, pageSize);
         return;
       }
 
@@ -200,6 +243,8 @@ export function UsersManagementView({
           role: formValues.role,
           status: formValues.status,
           mosqueId: formValues.role === UserRole.PENGURUS_MASJID ? formValues.mosqueId : null,
+          districtCode:
+            formValues.role === UserRole.ADMIN_LTMNU ? formValues.districtCode || null : null,
         });
 
         if (!result.ok) {
@@ -210,7 +255,7 @@ export function UsersManagementView({
         const updatedUsername = editingUser.username;
         closeFormModal();
         showSuccessToast(`Akun @${updatedUsername} berhasil diperbarui.`);
-        await refreshList(search, roleFilter);
+        await refreshList(search, roleFilter, page, pageSize);
       }
     } catch {
       setFormError(
@@ -256,7 +301,7 @@ export function UsersManagementView({
       const deletedUsername = deletingUser.username;
       setDeletingUser(null);
       showSuccessToast(`Akun @${deletedUsername} berhasil dihapus.`);
-      await refreshList(search, roleFilter);
+      await refreshList(search, roleFilter, page, pageSize);
     } catch {
       setFormError("Terjadi kesalahan saat menghapus akun.");
       showErrorToast("Gagal menghapus akun.");
@@ -278,8 +323,22 @@ export function UsersManagementView({
         roleOptions={ROLE_OPTIONS}
         isLoading={isLoading}
         currentUserId={currentUserId}
-        onSearchChange={setSearch}
-        onRoleFilterChange={setRoleFilter}
+        currentPage={page}
+        pageSize={pageSize}
+        totalUsers={totalUsers}
+        onSearchChange={(value) => {
+          setSearch(value);
+          setPage(1);
+        }}
+        onRoleFilterChange={(value) => {
+          setRoleFilter(value);
+          setPage(1);
+        }}
+        onPageChange={setPage}
+        onPageSizeChange={(nextSize) => {
+          setPageSize(nextSize);
+          setPage(1);
+        }}
         onViewUser={setViewingUser}
         onEditUser={openEditModal}
         onDeleteUser={openDeleteModal}
@@ -296,6 +355,7 @@ export function UsersManagementView({
         editingUser={editingUser}
         values={formValues}
         roleOptions={ROLE_OPTIONS}
+        districtOptions={districtOptions}
         statusOptions={STATUS_OPTIONS}
         formError={formError}
         isSaving={isSaving}

@@ -69,7 +69,7 @@ export interface RegistrationTransactionInput {
 export interface RegistrationTransactionResult {
   readonly user: UserEntity;
   readonly mosqueId: string;
-  readonly ltmnuCode: string;
+  readonly ltmnuCode: string | null;
 }
 
 export interface RegistrationTransactionPort {

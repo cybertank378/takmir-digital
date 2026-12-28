@@ -21,7 +21,9 @@ import {
 
 export class NotificationRepository implements NotificationRepositoryPort {
   async create(data: CreateNotificationRequestDTO): Promise<NotificationEntity> {
-    const created = await prisma.notification.create(NotificationQueryBuilder.buildCreateArgs(data));
+    const created = await prisma.notification.create(
+      NotificationQueryBuilder.buildCreateArgs(data),
+    );
     return mapNotificationRecordToEntity(created);
   }
 
@@ -68,7 +70,9 @@ export class NotificationRepository implements NotificationRepositoryPort {
   }
 
   async restore(id: string): Promise<NotificationEntity> {
-    const restored = await prisma.notification.update(NotificationQueryBuilder.buildRestoreArgs(id));
+    const restored = await prisma.notification.update(
+      NotificationQueryBuilder.buildRestoreArgs(id),
+    );
     return mapNotificationRecordToEntity(restored);
   }
 

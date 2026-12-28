@@ -22,5 +22,14 @@ export default async function DashboardReportsPage() {
     redirect("/dashboard");
   }
 
-  return <ReportsSection initialMosques={result.value} actorRole={actor.role} />;
+  const assignedDistrictName =
+    actor.role === UserRole.ADMIN_LTMNU ? (actor.districtName ?? actor.districtCode ?? null) : null;
+
+  return (
+    <ReportsSection
+      initialMosques={result.value}
+      actorRole={actor.role}
+      assignedDistrictName={assignedDistrictName}
+    />
+  );
 }

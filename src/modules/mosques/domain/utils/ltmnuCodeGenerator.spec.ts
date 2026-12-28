@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { WorshipPlaceType } from "@/libs/enums";
 import {
+  computeNextLtmnuSequence,
   DEFAULT_LTMNU_TIER,
+  extractLtmnuSequenceNumber,
   formatLtmnuRegistrationCode,
   LTMNU_TIER_BADGE_LABELS,
   LTMNU_TIER_LABELS,
@@ -123,5 +125,29 @@ describe("ltmnuCodeGenerator", () => {
       "LTMNU-MA-T3 367106100700001",
     );
     expect(upgradeLtmnuRegistrationTier("  CUSTOM-001  ", "T2")).toBe("CUSTOM-001");
+    expect(parseLtmnuRegistrationTier(null)).toBe("T1");
+    expect(parseLtmnuRegistrationTier(undefined)).toBe("T1");
+    expect(upgradeLtmnuRegistrationTier(null, "T2")).toBe("");
+  });
+
+  it("extracts trailing 5-digit sequence number from valid ltmnuCode formats", () => {
+    expect(extractLtmnuSequenceNumber("LTMNU-MA-T1 367106100700001")).toBe(1);
+    expect(extractLtmnuSequenceNumber("LTMNU-MU-T2 367103100200042")).toBe(42);
+    expect(extractLtmnuSequenceNumber("LTMNU-MA-367106100700123")).toBe(123);
+    expect(extractLtmnuSequenceNumber("INVALID")).toBe(0);
+    expect(extractLtmnuSequenceNumber(null)).toBe(0);
+  });
+
+  it("computes next sequence as MAX + 1 without gaps from issued codes", () => {
+    expect(computeNextLtmnuSequence([])).toBe(1);
+    expect(computeNextLtmnuSequence([null, undefined, "INVALID"])).toBe(1);
+    expect(
+      computeNextLtmnuSequence([
+        "LTMNU-MA-T1 367106100700001",
+        "LTMNU-MU-T1 367103100200004",
+        "LTMNU-MA-T2 367106100700002",
+        null,
+      ]),
+    ).toBe(5);
   });
 });

@@ -38,7 +38,7 @@ export interface MosqueSocialMediaDTO {
 
 export interface MosqueProfileDTO {
   readonly id: string;
-  readonly ltmnuCode: string;
+  readonly ltmnuCode: string | null;
   readonly name: string;
   readonly popularName: string | null;
   readonly type: DomainWorshipPlaceType;
@@ -89,7 +89,7 @@ export interface PengurusDashboardDTO {
   readonly mosqueId: string;
   readonly mosqueName: string;
   readonly avatarUrl?: string | null;
-  readonly ltmnuCode: string;
+  readonly ltmnuCode: string | null;
   readonly simasNumber: string | null;
   readonly districtName: string;
   readonly subDistrictName: string;

@@ -1,6 +1,6 @@
 export default {
-    extends: ["@commitlint/config-conventional"],
-    rules: {
-        "body-max-line-length": [2, "always", 160],
-    },
+  extends: ["@commitlint/config-conventional"],
+  rules: {
+    "body-max-line-length": [2, "always", 160],
+  },
 };

@@ -87,15 +87,17 @@ export function RecursiveSidebarItem({
   const Icon = item.icon;
   const paddingLeft = collapsed ? 0 : 12 + depth * 16;
 
-  const expandedItemClass = `group flex h-11 w-full items-center justify-between rounded-xl pr-3 transition-all duration-150 ${isActive
+  const expandedItemClass = `group flex h-11 w-full items-center justify-between rounded-xl pr-3 transition-all duration-150 ${
+    isActive
       ? "bg-white font-semibold text-[#16734f] shadow-sm"
       : "border border-transparent font-medium text-emerald-50/90 hover:border-white/15 hover:bg-white/10 hover:text-white"
-    }`;
+  }`;
 
-  const collapsedItemClass = `group relative mx-auto flex h-11 w-11 items-center justify-center rounded-xl transition-all duration-150 ${isActive
+  const collapsedItemClass = `group relative mx-auto flex h-11 w-11 items-center justify-center rounded-xl transition-all duration-150 ${
+    isActive
       ? "bg-white text-[#16734f] shadow-sm"
       : "border border-transparent text-emerald-100/85 hover:border-white/15 hover:bg-white/10 hover:text-white"
-    }`;
+  }`;
 
   const handleToggle = () => {
     setOpenKey((prev) => (prev === itemKey ? null : itemKey));
@@ -114,8 +116,9 @@ export function RecursiveSidebarItem({
           {Icon ? (
             <Icon
               size={19}
-              className={`shrink-0 transition-colors ${isActive ? "text-[#16734f]" : "text-emerald-100/85 group-hover:text-white"
-                }`}
+              className={`shrink-0 transition-colors ${
+                isActive ? "text-[#16734f]" : "text-emerald-100/85 group-hover:text-white"
+              }`}
             />
           ) : null}
 
@@ -157,8 +160,9 @@ export function RecursiveSidebarItem({
             {Icon ? (
               <Icon
                 size={18}
-                className={`shrink-0 transition-colors ${isActive ? "text-[#16734f]" : "text-emerald-200/80 group-hover:text-white"
-                  }`}
+                className={`shrink-0 transition-colors ${
+                  isActive ? "text-[#16734f]" : "text-emerald-200/80 group-hover:text-white"
+                }`}
               />
             ) : null}
             <span className="truncate text-[13px]">{item.label}</span>
@@ -166,8 +170,9 @@ export function RecursiveSidebarItem({
 
           <ChevronDown
             size={15}
-            className={`shrink-0 transition-transform duration-200 ${isActive ? "text-[#16734f]" : "text-emerald-200/80 group-hover:text-white"
-              } ${open ? "rotate-180" : ""}`}
+            className={`shrink-0 transition-transform duration-200 ${
+              isActive ? "text-[#16734f]" : "text-emerald-200/80 group-hover:text-white"
+            } ${open ? "rotate-180" : ""}`}
           />
         </button>
       ) : (
@@ -181,8 +186,9 @@ export function RecursiveSidebarItem({
             {Icon ? (
               <Icon
                 size={18}
-                className={`shrink-0 transition-colors ${isActive ? "text-[#16734f]" : "text-emerald-200/80 group-hover:text-white"
-                  }`}
+                className={`shrink-0 transition-colors ${
+                  isActive ? "text-[#16734f]" : "text-emerald-200/80 group-hover:text-white"
+                }`}
               />
             ) : null}
             <span className="truncate text-[13px]">{item.label}</span>

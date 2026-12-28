@@ -17,6 +17,7 @@ interface BackupPayload {
     readonly subDistricts?: Prisma.SubDistrictCreateManyInput[];
     readonly referenceItems?: Array<Record<string, unknown>>;
     readonly facilityMasters?: Prisma.FacilityMasterCreateManyInput[];
+    readonly activityIndicators?: Prisma.ActivityIndicatorCreateManyInput[];
     readonly mosques?: Prisma.MosqueCreateManyInput[];
     readonly users?: Prisma.UserCreateManyInput[];
     readonly mosqueKeNuanItems?: Prisma.MosqueKeNuanItemCreateManyInput[];
@@ -95,6 +96,7 @@ async function resolveRestoreOptions(): Promise<{
 }> {
   const args = process.argv.slice(2);
   const cliClean = args.includes("--clean");
+  const cliLatest = args.includes("--latest");
   const cliFile = args.find((arg) => !arg.startsWith("--"));
 
   if (cliFile) {
@@ -132,6 +134,17 @@ async function resolveRestoreOptions(): Promise<{
 
   withStats.sort((a, b) => b.mtimeMs - a.mtimeMs);
   const recentFiles = withStats.slice(0, 10);
+
+  if (cliLatest || !process.stdin.isTTY) {
+    const latestFile = recentFiles[0];
+    if (!latestFile) {
+      throw new Error("File backup terbaru tidak ditemukan.");
+    }
+    return {
+      filePath: latestFile.fullPath,
+      isClean: cliClean,
+    };
+  }
 
   console.info("\nDaftar file backup tersedia:");
   recentFiles.forEach((file, idx) => {
@@ -204,10 +217,11 @@ async function restoreDatabase() {
 
     if (
       (existingTables.has("papanisasi_photos") && !prisma.papanisasiPhoto) ||
-      (existingTables.has("papanisasi_requests") && !prisma.papanisasiRequest)
+      (existingTables.has("papanisasi_requests") && !prisma.papanisasiRequest) ||
+      (existingTables.has("activity_indicators") && !prisma.activityIndicator)
     ) {
       throw new Error(
-        "Prisma Client di node_modules belum sinkron dengan schema terbaru (model Papanisasi belum ter-generate). Jalankan `npx prisma generate` terlebih dahulu, lalu ulangi `npm run db:restore`.",
+        "Prisma Client di node_modules belum sinkron dengan schema terbaru. Jalankan `npx prisma generate` terlebih dahulu, lalu ulangi `npm run db:restore`.",
       );
     }
 
@@ -238,6 +252,7 @@ async function restoreDatabase() {
           if (hasTable("auth_tokens")) await tx.authToken.deleteMany();
           if (hasTable("users")) await tx.user.deleteMany();
           if (hasTable("mosques")) await tx.mosque.deleteMany();
+          if (hasTable("activity_indicators")) await tx.activityIndicator.deleteMany();
           if (hasTable("facility_masters")) await tx.facilityMaster.deleteMany();
           if (hasTable("reference_items")) await tx.referenceItem.deleteMany();
           if (hasTable("sub_districts")) await tx.subDistrict.deleteMany();
@@ -262,20 +277,42 @@ async function restoreDatabase() {
         if (data.facilityMasters?.length && hasTable("facility_masters")) {
           await tx.facilityMaster.createMany({ data: data.facilityMasters, skipDuplicates: true });
         }
+        if (data.activityIndicators?.length && hasTable("activity_indicators")) {
+          await tx.activityIndicator.createMany({
+            data: data.activityIndicators,
+            skipDuplicates: true,
+          });
+        }
         if (data.mosques?.length && hasTable("mosques")) {
           await tx.mosque.createMany({
-            data: data.mosques.map((mosque) => ({
-              ...mosque,
-              ltmnuCode: upgradeLtmnuRegistrationTier(
-                mosque.ltmnuCode,
-                resolveRestoredMosqueTier(mosque, data),
-              ),
-            })),
+            data: data.mosques.map((mosque) => {
+              const rawCode = mosque.ltmnuCode?.trim();
+              return {
+                ...mosque,
+                ltmnuCode: rawCode
+                  ? upgradeLtmnuRegistrationTier(rawCode, resolveRestoredMosqueTier(mosque, data))
+                  : null,
+              };
+            }),
             skipDuplicates: true,
           });
         }
         if (data.users?.length && hasTable("users")) {
-          await tx.user.createMany({ data: data.users, skipDuplicates: true });
+          const validDistrictCodes = new Set((data.districts ?? []).map((d) => d.code));
+          await tx.user.createMany({
+            data: data.users.map((user) => {
+              const rawDistrictCode = user.districtCode ?? null;
+              const safeDistrictCode =
+                rawDistrictCode && (!isClean || validDistrictCodes.has(rawDistrictCode))
+                  ? rawDistrictCode
+                  : null;
+              return {
+                ...user,
+                districtCode: safeDistrictCode,
+              };
+            }),
+            skipDuplicates: true,
+          });
         }
         if (data.mosqueKeNuanItems?.length && hasTable("mosque_ke_nuan_items")) {
           await tx.mosqueKeNuanItem.createMany({
@@ -381,7 +418,7 @@ async function restoreDatabase() {
           });
         }
       },
-      { timeout: 60_000 },
+      { maxWait: 30_000, timeout: 120_000 },
     );
 
     if (skippedTables.size > 0) {

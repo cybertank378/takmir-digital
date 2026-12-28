@@ -115,7 +115,7 @@ export function ReportsDistrictMap({ mosques }: ReportsDistrictMapProps) {
         const popupHtml = `
           <div style="min-width:190px;font-family:system-ui,sans-serif;">
             <span style="display:inline-block;padding:2px 8px;border-radius:9999px;font-size:10px;font-weight:600;background:${badgeBg};color:${badgeColor};margin-bottom:5px;">
-              ${escapeHtml(markerType)} · ${escapeHtml(mosque.ltmnuCode)}
+              ${escapeHtml(markerType)} · ${escapeHtml(mosque.ltmnuCode ?? "Menunggu Verifikasi")}
             </span>
             <div style="font-weight:700;font-size:13px;color:#172b24;margin-bottom:3px;">
               ${escapeHtml(mosque.name)}

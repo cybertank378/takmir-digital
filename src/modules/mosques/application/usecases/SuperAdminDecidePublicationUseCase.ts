@@ -74,7 +74,7 @@ export class SuperAdminDecidePublicationUseCase {
         mosqueId: mosque.id,
         referenceId: mosque.id,
         mosqueName: mosque.name,
-        ltmnuCode: mosque.ltmnuCode,
+        ltmnuCode: mosque.ltmnuCode ?? undefined,
         serviceLabel: "Publikasi Masjid",
         publicationStatus,
         notes: trimmedNotes,

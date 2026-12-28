@@ -39,7 +39,8 @@ const ERROR_COPY_MAP: Readonly<Record<ErrorCodeVariant, ErrorCopyConfig>> = {
     description:
       "Halaman ini dikhususkan bagi peran pengguna yang berwenang demi menjaga keamanan data masjid dan amanah administrasi LTMNU Kota Tangerang.",
     arabicQuote: "إِنَّ اللَّهَ يَأْمُرُكُمْ أَنْ تُؤَدُّوا الْأَمَانَاتِ إِلَىٰ أَهْلِهَا",
-    translation: "Sesungguhnya Allah menyuruh kamu menyampaikan amanat kepada yang berhak menerimanya.",
+    translation:
+      "Sesungguhnya Allah menyuruh kamu menyampaikan amanat kepada yang berhak menerimanya.",
     reference: "QS. An-Nisa: 58",
   },
   "401": {

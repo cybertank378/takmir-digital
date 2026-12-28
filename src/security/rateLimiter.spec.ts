@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { SlidingWindowRateLimiter } from "@/security/rateLimiter";
+import {
+  type AuthRateLimiters,
+  createInMemoryAuthRateLimiters,
+  getAuthRateLimiter,
+  type RateLimiterPort,
+  SlidingWindowRateLimiter,
+  setAuthRateLimiters,
+} from "@/security/rateLimiter";
 
 describe("SlidingWindowRateLimiter", () => {
   it("allows requests within quota and blocks when limit is reached", () => {
@@ -46,5 +53,25 @@ describe("SlidingWindowRateLimiter", () => {
 
     // ip-1 was evicted when ip-3 was added, so it can consume again
     expect(limiter.consume("ip-1", t0 + 4).allowed).toBe(true);
+  });
+
+  it("supports swapping RateLimiterPort store via setAuthRateLimiters", async () => {
+    const asyncMockLimiter: RateLimiterPort = {
+      async consume() {
+        return { allowed: false, remaining: 0, retryAfterSeconds: 42 };
+      },
+    };
+    const customStore: AuthRateLimiters = {
+      ...createInMemoryAuthRateLimiters(),
+      login: asyncMockLimiter,
+    };
+
+    try {
+      setAuthRateLimiters(customStore);
+      const result = await getAuthRateLimiter("login").consume("1.2.3.4");
+      expect(result).toEqual({ allowed: false, remaining: 0, retryAfterSeconds: 42 });
+    } finally {
+      setAuthRateLimiters(createInMemoryAuthRateLimiters());
+    }
   });
 });

@@ -22,6 +22,7 @@ import type { AuthenticatedActor } from "@/security/Permissions";
 class InMemoryUserRepo implements UserRepositoryPort {
   readonly users = new Map<string, UserEntity>();
   readonly validMosqueIds = new Set<string>(["mosque-01"]);
+  readonly validDistrictCodes = new Set<string>(["367106", "367101"]);
 
   async findById(id: string): Promise<UserEntity | null> {
     return this.users.get(id) ?? null;
@@ -88,6 +89,8 @@ class InMemoryUserRepo implements UserRepositoryPort {
       ...input,
       sessionVersion: 1,
       mosqueName: input.mosqueId ? "Masjid Al-Ittihad" : null,
+      districtCode: input.districtCode ?? null,
+      districtName: input.districtCode ? `Kecamatan ${input.districtCode}` : null,
       lastLoginAt: null,
       createdAt: now,
       updatedAt: now,
@@ -102,7 +105,16 @@ class InMemoryUserRepo implements UserRepositoryPort {
   }
 
   async delete(id: string): Promise<void> {
+    const existing = this.users.get(id);
     this.users.delete(id);
+    if (existing?.role === "PENGURUS_MASJID" && existing.mosqueId) {
+      const hasOtherManager = Array.from(this.users.values()).some(
+        (u) => u.mosqueId === existing.mosqueId,
+      );
+      if (!hasOtherManager) {
+        this.validMosqueIds.delete(existing.mosqueId);
+      }
+    }
   }
 
   async updateLastLogin(): Promise<void> {}
@@ -119,6 +131,10 @@ class InMemoryUserRepo implements UserRepositoryPort {
 
   async mosqueExists(mosqueId: string): Promise<boolean> {
     return this.validMosqueIds.has(mosqueId);
+  }
+
+  async districtExists(districtCode: string): Promise<boolean> {
+    return this.validDistrictCodes.has(districtCode);
   }
 }
 
@@ -169,6 +185,7 @@ describe("Account Management Use Cases (Super Admin)", () => {
         password: "StrongPassword#2026",
         role: "ADMIN_LTMNU",
         status: "AKTIF",
+        districtCode: "367106",
       },
       { ipAddress: "127.0.0.1", userAgent: "Vitest" },
     );
@@ -310,6 +327,7 @@ describe("Account Management Use Cases (Super Admin)", () => {
         password: "StrongPassword#2026",
         role: "ADMIN_LTMNU",
         status: "AKTIF",
+        districtCode: "367106",
       },
       { ipAddress: null, userAgent: null },
     );
@@ -323,6 +341,7 @@ describe("Account Management Use Cases (Super Admin)", () => {
         password: "StrongPassword#2026",
         role: "ADMIN_LTMNU",
         status: "AKTIF",
+        districtCode: "367106",
       },
       { ipAddress: null, userAgent: null },
     );
@@ -335,6 +354,7 @@ describe("Account Management Use Cases (Super Admin)", () => {
         password: "StrongPassword#2026",
         role: "ADMIN_LTMNU",
         status: "AKTIF",
+        districtCode: "367106",
       },
       { ipAddress: null, userAgent: null },
     );
@@ -369,6 +389,7 @@ describe("Account Management Use Cases (Super Admin)", () => {
         password: "InitialPassword#2026",
         role: "ADMIN_LTMNU",
         status: "AKTIF",
+        districtCode: "367106",
       },
       { ipAddress: "127.0.0.1", userAgent: "Vitest" },
     );
@@ -385,6 +406,7 @@ describe("Account Management Use Cases (Super Admin)", () => {
         password: "UpdatedPassword#2026",
         role: "ADMIN_LTMNU",
         status: "AKTIF",
+        districtCode: "367106",
       },
       { ipAddress: "127.0.0.1", userAgent: "Vitest" },
     );
@@ -433,6 +455,7 @@ describe("Account Management Use Cases (Super Admin)", () => {
         password: "StrongPassword#2026",
         role: "ADMIN_LTMNU",
         status: "AKTIF",
+        districtCode: "367106",
       },
       { ipAddress: "127.0.0.1", userAgent: "Vitest" },
     );
@@ -455,5 +478,133 @@ describe("Account Management Use Cases (Super Admin)", () => {
     expect(deleted.ok).toBe(true);
     expect(await repo.findById(created.value.id)).toBeNull();
     expect(auditLogs).toHaveLength(2);
+  });
+
+  it("cascades mosque deletion when deleting a PENGURUS_MASJID account", async () => {
+    const repo = new InMemoryUserRepo();
+    const auditLogs: AuditLogEntry[] = [];
+    const logger: AuditLoggerPort = {
+      async log(entry) {
+        auditLogs.push(entry);
+      },
+    };
+    const deleteUseCase = new DeleteUserUseCase(repo, logger);
+
+    const pengurusEntity = UserEntity.reconstitute("pengurus-1", {
+      name: "Pengurus Masjid",
+      email: "pengurus@masjid.or.id",
+      username: "pengurus_masjid",
+      phone: "081234567890",
+      passwordHash: "$argon2id$pengurus",
+      role: "PENGURUS_MASJID",
+      status: "AKTIF",
+      sessionVersion: 1,
+      mosqueId: "mosque-01",
+      mosqueName: "Masjid Al-Ittihad",
+      emailVerifiedAt: new Date(),
+      lastLoginAt: null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+    repo.users.set(pengurusEntity.id, pengurusEntity);
+
+    const res = await deleteUseCase.execute(
+      superAdminActor,
+      { userId: "pengurus-1" },
+      { ipAddress: "127.0.0.1", userAgent: "Vitest" },
+    );
+
+    expect(res.ok).toBe(true);
+    expect(await repo.findById("pengurus-1")).toBeNull();
+    expect(await repo.mosqueExists("mosque-01")).toBe(false);
+    expect(auditLogs[0]?.mosqueId).toBeNull();
+    expect(auditLogs[0]?.metadata).toMatchObject({
+      deletedUsername: "pengurus_masjid",
+      deletedRole: "PENGURUS_MASJID",
+      deletedMosqueId: "mosque-01",
+    });
+  });
+
+  it("enforces districtCode on ADMIN_LTMNU create/update and clears it for other roles", async () => {
+    const repo = new InMemoryUserRepo();
+    const logger: AuditLoggerPort = { async log() {} };
+    const hasher: PasswordHasherPort = {
+      async hash(plain) {
+        return `hash:${plain}`;
+      },
+      async verify() {
+        return true;
+      },
+    };
+    const createUseCase = new AdminCreateAccountUseCase(repo, hasher, logger);
+    const updateUseCase = new AdminUpdateAccountUseCase(repo, hasher, logger);
+    const ctx = { ipAddress: "127.0.0.1", userAgent: "Vitest" };
+
+    const missingDistrict = await createUseCase.execute(
+      superAdminActor,
+      {
+        name: "Admin Tanpa Kecamatan",
+        email: "no.district@ltmnu.or.id",
+        username: "admin_nodist",
+        password: "Password1!",
+        role: "ADMIN_LTMNU",
+        status: "AKTIF",
+        districtCode: null,
+      },
+      ctx,
+    );
+    expect(missingDistrict.ok).toBe(false);
+    if (!missingDistrict.ok) {
+      expect(missingDistrict.error).toBeInstanceOf(ValidationError);
+    }
+
+    const unknownDistrict = await createUseCase.execute(
+      superAdminActor,
+      {
+        name: "Admin Kecamatan Asing",
+        email: "unknown.dist@ltmnu.or.id",
+        username: "admin_unknown",
+        password: "Password1!",
+        role: "ADMIN_LTMNU",
+        status: "AKTIF",
+        districtCode: "999999",
+      },
+      ctx,
+    );
+    expect(unknownDistrict.ok).toBe(false);
+
+    const created = await createUseCase.execute(
+      superAdminActor,
+      {
+        name: "Admin Ciledug",
+        email: "ciledug@ltmnu.or.id",
+        username: "admin_ciledug",
+        password: "Password1!",
+        role: "ADMIN_LTMNU",
+        status: "AKTIF",
+        districtCode: "367106",
+      },
+      ctx,
+    );
+    expect(created.ok).toBe(true);
+    if (!created.ok) return;
+    expect(created.value.districtCode).toBe("367106");
+
+    const updated = await updateUseCase.execute(
+      superAdminActor,
+      {
+        userId: created.value.id,
+        name: "Admin Promoted",
+        role: "SUPER_ADMIN",
+        status: "AKTIF",
+        districtCode: "367106",
+      },
+      ctx,
+    );
+    expect(updated.ok).toBe(true);
+    if (updated.ok) {
+      expect(updated.value.districtCode).toBeNull();
+      expect(updated.value.districtName).toBeNull();
+    }
   });
 });

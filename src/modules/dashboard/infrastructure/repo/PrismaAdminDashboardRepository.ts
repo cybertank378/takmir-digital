@@ -10,12 +10,12 @@ import { mapDashboardQueryRowsToStatsDTO } from "@/modules/dashboard/domain/mapp
 import type { AdminDashboardStatsDTO } from "@/modules/dashboard/domain/types/AdminDashboardTypes";
 
 export class PrismaAdminDashboardRepository implements AdminDashboardRepositoryPort {
-  async getAdminStats(): Promise<AdminDashboardStatsDTO> {
+  async getAdminStats(districtCode?: string): Promise<AdminDashboardStatsDTO> {
     const [districts, mosques, statusGrouped, latestUsers] = await Promise.all([
-      prisma.district.findMany(buildDashboardDistrictsArgs()),
-      prisma.mosque.findMany(buildDashboardMosquesArgs()),
-      prisma.mosque.groupBy(buildDashboardStatusGroupArgs()),
-      prisma.user.findMany(buildDashboardLatestUsersArgs()),
+      prisma.district.findMany(buildDashboardDistrictsArgs(districtCode)),
+      prisma.mosque.findMany(buildDashboardMosquesArgs(districtCode)),
+      prisma.mosque.groupBy(buildDashboardStatusGroupArgs(districtCode)),
+      prisma.user.findMany(buildDashboardLatestUsersArgs(districtCode)),
     ]);
 
     return mapDashboardQueryRowsToStatsDTO({

@@ -65,6 +65,8 @@ const contentSecurityPolicy = [
   "default-src 'self'",
   `img-src ${imgSrcDirective}`,
   `media-src 'self' blob: https://*.r2.dev ${r2Origins.join(" ")}`.trim(),
+  "object-src 'none'",
+  "base-uri 'self'",
   "frame-ancestors 'none'",
 ].join("; ");
 
@@ -83,7 +85,7 @@ const nextConfig: NextConfig = {
       })),
     ],
   },
-  allowedDevOrigins: ["mosque.aksaventra.ai.id", ...extraDevOrigins],
+  allowedDevOrigins: extraDevOrigins,
   turbopack: {
     root: path.resolve(__dirname),
   },

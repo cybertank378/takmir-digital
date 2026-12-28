@@ -37,7 +37,12 @@ type TableProps = {
   variant?: TableVariant;
 };
 
-export const Table = ({ children, className, wrapperClassName, variant = "default" }: TableProps) => (
+export const Table = ({
+  children,
+  className,
+  wrapperClassName,
+  variant = "default",
+}: TableProps) => (
   <TableVariantContext.Provider value={variant}>
     <div
       className={clsx(

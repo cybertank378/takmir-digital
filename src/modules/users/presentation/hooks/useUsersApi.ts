@@ -2,7 +2,11 @@
 
 import { useCallback, useState } from "react";
 import type { ApiCallResult } from "@/libs/apiFetch";
-import type { AccountDashboardStats, PublicUserDTO } from "@/modules/users/domain/types/UserTypes";
+import type {
+  AccountDashboardStats,
+  PublicUserDTO,
+  UsersPaginationMeta,
+} from "@/modules/users/domain/types/UserTypes";
 import { showErrorToast, showSuccessToast } from "@/shared-ui/components/Toast";
 
 export interface CreateUserPayload {
@@ -14,6 +18,7 @@ export interface CreateUserPayload {
   readonly role: string;
   readonly status: string;
   readonly mosqueId: string | null;
+  readonly districtCode: string | null;
 }
 
 export interface UpdateUserPayload {
@@ -23,6 +28,7 @@ export interface UpdateUserPayload {
   readonly role: string;
   readonly status: string;
   readonly mosqueId: string | null;
+  readonly districtCode: string | null;
 }
 
 export interface DeleteUserResponse {
@@ -33,6 +39,7 @@ export interface DeleteUserResponse {
 export interface DashboardUsersData {
   readonly stats: AccountDashboardStats;
   readonly users: readonly PublicUserDTO[];
+  readonly pagination: UsersPaginationMeta;
 }
 
 function extractDashboardPayload(json: unknown): DashboardUsersData | undefined {
@@ -43,17 +50,33 @@ function extractDashboardPayload(json: unknown): DashboardUsersData | undefined 
     readonly data?: {
       readonly stats?: unknown;
       readonly users?: unknown;
+      readonly pagination?: unknown;
     };
     readonly stats?: unknown;
     readonly users?: unknown;
+    readonly pagination?: unknown;
   };
 
   const candidate = record.data && typeof record.data === "object" ? record.data : record;
 
   if (candidate.stats && typeof candidate.stats === "object" && Array.isArray(candidate.users)) {
+    const users = candidate.users as readonly PublicUserDTO[];
+    const rawPagination =
+      candidate.pagination && typeof candidate.pagination === "object"
+        ? (candidate.pagination as Partial<UsersPaginationMeta>)
+        : undefined;
+    const total = typeof rawPagination?.total === "number" ? rawPagination.total : users.length;
+    const limit = typeof rawPagination?.limit === "number" ? rawPagination.limit : 10;
+    const page = typeof rawPagination?.page === "number" ? rawPagination.page : 1;
+    const totalPages =
+      typeof rawPagination?.totalPages === "number"
+        ? rawPagination.totalPages
+        : Math.max(1, Math.ceil(total / limit));
+
     return {
       stats: candidate.stats as AccountDashboardStats,
-      users: candidate.users as readonly PublicUserDTO[],
+      users,
+      pagination: { page, limit, total, totalPages },
     };
   }
 
@@ -96,13 +119,20 @@ export function useUsersApi() {
   const [error, setError] = useState<string | null>(null);
 
   const listUsers = useCallback(
-    async (search: string, role: string): Promise<ApiCallResult<DashboardUsersData>> => {
+    async (
+      search: string,
+      role: string,
+      page = 1,
+      limit = 10,
+    ): Promise<ApiCallResult<DashboardUsersData>> => {
       setLoading(true);
       setError(null);
       try {
         const params = new URLSearchParams();
         if (search.trim()) params.set("search", search.trim());
         if (role) params.set("role", role);
+        params.set("page", String(Math.max(1, Math.floor(page))));
+        params.set("limit", String(Math.min(100, Math.max(1, Math.floor(limit)))));
         const queryString = params.toString();
         const url = queryString ? `/api/users?${queryString}` : "/api/users";
 

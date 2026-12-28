@@ -5,6 +5,7 @@ import type { MosqueProfileDTO } from "@/modules/mosques/domain/types/MosqueType
 import {
   type AuthenticatedActor,
   assertAuthenticated,
+  assertDistrictScope,
   assertMosqueOwnership,
 } from "@/security/Permissions";
 
@@ -35,6 +36,16 @@ export class GetMosqueProfileUseCase {
       return err(new NotFoundError("Data profil masjid tidak ditemukan."));
     }
 
-    return ok(mosque.toProfileDTO());
+    const profile = mosque.toProfileDTO();
+    const districtCheck = assertDistrictScope(
+      authCheck.value,
+      profile.districtCode,
+      "melihat profil masjid",
+    );
+    if (!districtCheck.ok) {
+      return err(districtCheck.error);
+    }
+
+    return ok(profile);
   }
 }

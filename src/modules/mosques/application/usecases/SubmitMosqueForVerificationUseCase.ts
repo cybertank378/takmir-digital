@@ -70,7 +70,7 @@ export class SubmitMosqueForVerificationUseCase {
         mosqueId: mosque.id,
         referenceId: mosque.id,
         mosqueName: mosque.name,
-        ltmnuCode: mosque.ltmnuCode,
+        ltmnuCode: mosque.ltmnuCode ?? undefined,
         serviceLabel: "Verifikasi Masjid",
         verificationStatus: VerificationStatus.DIAJUKAN,
         submitterUserId: roleCheck.value.userId,

@@ -5,6 +5,7 @@ export interface PapanisasiActor {
   readonly role: UserRole;
   readonly name?: string;
   readonly mosqueId?: string | null;
+  readonly districtCode?: string | null;
 }
 
 export interface PapanisasiPhotoRecord {
@@ -24,6 +25,7 @@ export interface PapanisasiRequestRecord {
   readonly mosqueId: string;
   readonly mosqueName: string;
   readonly mosqueLtmnuCode: string;
+  readonly mosqueDistrictCode?: string | null;
   readonly mosqueDistrictName: string;
   readonly submittedById: string;
   readonly submittedByName: string;
@@ -41,5 +43,6 @@ export interface MosquePapanisasiEligibility {
   readonly id: string;
   readonly name: string;
   readonly ltmnuCode: string;
+  readonly districtCode?: string | null;
   readonly verificationStatus: VerificationStatus;
 }

@@ -16,6 +16,7 @@ export interface CreateUserPersistenceInput {
   readonly role: DomainUserRole;
   readonly status: DomainAccountStatus;
   readonly mosqueId: string | null;
+  readonly districtCode?: string | null;
   readonly emailVerifiedAt: Date | null;
 }
 
@@ -25,6 +26,7 @@ export interface UserRepositoryPort {
   findByUsername(username: string): Promise<UserEntity | null>;
   findByEmailOrUsername(identifier: string): Promise<UserEntity | null>;
   findMany(filters: UserFilters): Promise<readonly PublicUserDTO[]>;
+  countMany?(filters: UserFilters): Promise<number>;
   getDashboardStats(): Promise<AccountDashboardStats>;
   create(input: CreateUserPersistenceInput): Promise<UserEntity>;
   update(user: UserEntity): Promise<UserEntity>;
@@ -41,4 +43,5 @@ export interface UserRepositoryPort {
    */
   incrementSessionVersion(userId: string): Promise<number>;
   mosqueExists(mosqueId: string): Promise<boolean>;
+  districtExists(districtCode: string): Promise<boolean>;
 }

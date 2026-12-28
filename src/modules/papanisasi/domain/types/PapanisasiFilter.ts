@@ -13,5 +13,6 @@ export interface NormalizedPapanisasiQuery {
   readonly search?: string;
   readonly status?: PapanisasiStatus;
   readonly mosqueId?: string;
+  readonly districtCode?: string;
   readonly submittedById?: string;
 }

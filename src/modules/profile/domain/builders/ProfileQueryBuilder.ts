@@ -3,6 +3,24 @@ import type { ProfileEntity } from "@/modules/profile/domain/entities/ProfileEnt
 import type { ProfileFilter } from "@/modules/profile/domain/types/ProfileFilter";
 import type { ProfileInclude } from "@/modules/profile/domain/types/ProfileInclude";
 
+export const PROFILE_USER_SELECT = {
+  id: true,
+  name: true,
+  email: true,
+  username: true,
+  phone: true,
+  avatar: true,
+  role: true,
+  status: true,
+  mosqueId: true,
+  createdAt: true,
+  updatedAt: true,
+} as const satisfies Prisma.UserSelect;
+
+export type ProfileUserRow = Prisma.UserGetPayload<{
+  select: typeof PROFILE_USER_SELECT;
+}>;
+
 export interface ProfileWhereInput {
   readonly id?: string;
   readonly email?: { readonly equals: string; readonly mode?: "insensitive" };
@@ -75,10 +93,10 @@ export class ProfileQueryBuilder {
     };
   }
 
-  public static buildFindByIdArgs(id: string, include?: ProfileInclude) {
+  public static buildFindByIdArgs(id: string, _include?: ProfileInclude) {
     return {
       where: { id },
-      include: include?.mosque ? { mosque: true } : undefined,
+      select: PROFILE_USER_SELECT,
     } satisfies Prisma.UserFindUniqueArgs;
   }
 
@@ -98,7 +116,7 @@ export class ProfileQueryBuilder {
     return {
       findManyArgs: {
         where,
-        include: params.include?.mosque ? { mosque: true } : undefined,
+        select: PROFILE_USER_SELECT,
         take: built.take,
         skip: built.skip,
         orderBy: { createdAt: "desc" as const },
@@ -126,6 +144,7 @@ export class ProfileQueryBuilder {
         status: (entity.status as Prisma.UserCreateInput["status"]) || "AKTIF",
         mosqueId: entity.mosqueId,
       },
+      select: PROFILE_USER_SELECT,
     } satisfies Prisma.UserCreateArgs;
   }
 
@@ -139,6 +158,7 @@ export class ProfileQueryBuilder {
         avatar: entity.avatar,
         updatedAt: entity.metadata.updatedAt,
       },
+      select: PROFILE_USER_SELECT,
     } satisfies Prisma.UserUpdateArgs;
   }
 
@@ -153,6 +173,7 @@ export class ProfileQueryBuilder {
     return {
       where: { id },
       data: { status: "AKTIF" as Prisma.UserUpdateInput["status"] },
+      select: PROFILE_USER_SELECT,
     } satisfies Prisma.UserUpdateArgs;
   }
 }

@@ -5,6 +5,7 @@ export interface ReportActor {
   readonly role: DomainUserRole;
   readonly name: string;
   readonly mosqueId: string | null;
+  readonly districtCode?: string | null;
 }
 
 export interface ReportRequestMeta {

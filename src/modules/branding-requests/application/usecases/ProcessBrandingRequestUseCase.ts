@@ -17,7 +17,7 @@ import type {
 } from "@/modules/branding-requests/domain/types/BrandingRequestTypes";
 import type { WorkflowNotificationPort } from "@/modules/notifications/application/dispatchers/AutonomousWorkflowNotifier";
 import type { AuditLoggerPort } from "@/security/auditLogger";
-import type { AuthenticatedActor } from "@/security/Permissions";
+import { type AuthenticatedActor, assertMosqueInAdminScope } from "@/security/Permissions";
 
 export class ProcessBrandingRequestUseCase {
   constructor(
@@ -39,6 +39,13 @@ export class ProcessBrandingRequestUseCase {
     if (!existing) {
       return err(new NotFoundError("Pengajuan layanan publikasi/QR/plang tidak ditemukan."));
     }
+
+    const districtCheck = assertMosqueInAdminScope(
+      roleCheck.value,
+      { districtCode: existing.mosqueDistrictCode },
+      "memproses pengajuan layanan branding",
+    );
+    if (!districtCheck.ok) return err(districtCheck.error);
 
     const updatedResult = existing.process(input.status, input.adminNotes ?? null, now);
     if (!updatedResult.ok) return err(updatedResult.error);

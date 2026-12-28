@@ -48,10 +48,7 @@ export function SuperAdminDashboard({ stats }: SuperAdminDashboardProps) {
 
         <div className="flex flex-col gap-5 lg:col-span-5">
           <StatusPendataanDonutCard metrics={data.metrics} />
-          <SystemInfoCard
-            loading={loading}
-            onRefresh={() => void handleRefresh()}
-          />
+          <SystemInfoCard loading={loading} onRefresh={() => void handleRefresh()} />
         </div>
       </section>
 

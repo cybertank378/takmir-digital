@@ -5,6 +5,7 @@ import type { PublicationRepositoryPort } from "@/modules/publication/domain/int
 import { mapPublicationToDTO } from "@/modules/publication/domain/mappers/PublicationMapper";
 import { assertCanViewPublication } from "@/modules/publication/domain/policies/PublicationAuthorizationPolicy";
 import type { PublicationActor } from "@/modules/publication/domain/types/PublicationMetadata";
+import { assertMosqueInAdminScope } from "@/security/Permissions";
 
 export class GetPublicationByIdUseCase {
   constructor(private readonly repository: PublicationRepositoryPort) {}
@@ -23,14 +24,26 @@ export class GetPublicationByIdUseCase {
       return err(new DomainError("NOT_FOUND", "Data pengajuan publikasi tidak ditemukan.", 404));
     }
 
-    if (actor.role === "ADMIN_LTMNU" && record.submittedById !== actor.userId) {
-      return err(
-        new DomainError(
-          "FORBIDDEN",
-          "Anda hanya dapat melihat pengajuan publikasi yang Anda buat.",
-          403,
-        ),
+    if (actor.role === "ADMIN_LTMNU") {
+      const districtCheck = assertMosqueInAdminScope(
+        actor,
+        {
+          districtCode: record.mosqueDistrictCode,
+        },
+        "melihat detail pengajuan publikasi",
       );
+      if (!districtCheck.ok) {
+        return districtCheck;
+      }
+      if (record.submittedById !== actor.userId) {
+        return err(
+          new DomainError(
+            "FORBIDDEN",
+            "Anda hanya dapat melihat pengajuan publikasi yang Anda buat.",
+            403,
+          ),
+        );
+      }
     }
 
     return ok(mapPublicationToDTO(record));

@@ -50,6 +50,15 @@ export class VerifyEmailOtpUseCase {
 
     const token = await this.tokenRepo.findLatestActiveByUserAndType(user.id, "EMAIL_VERIFICATION");
     if (!token) {
+      await this.auditLogger.log({
+        action: "AUTH_VERIFY_EMAIL_FAILED",
+        entityType: "AuthToken",
+        userId: user.id,
+        mosqueId: user.mosqueId,
+        ipAddress: meta.ipAddress,
+        userAgent: meta.userAgent,
+        metadata: { reason: "TOKEN_NOT_FOUND" },
+      });
       return err(
         new ValidationError("Kode OTP tidak ditemukan atau sudah digunakan", {
           otp: ["Silakan minta kode verifikasi baru"],
@@ -58,6 +67,16 @@ export class VerifyEmailOtpUseCase {
     }
 
     if (token.isLocked(now)) {
+      await this.auditLogger.log({
+        action: "AUTH_VERIFY_EMAIL_FAILED",
+        entityType: "AuthToken",
+        entityId: token.id,
+        userId: user.id,
+        mosqueId: user.mosqueId,
+        ipAddress: meta.ipAddress,
+        userAgent: meta.userAgent,
+        metadata: { reason: "TOKEN_LOCKED", attempts: token.attempts },
+      });
       return err(
         new ValidationError(
           "Terlalu banyak percobaan gagal. Akun dikunci sementara selama 15 menit.",
@@ -69,6 +88,16 @@ export class VerifyEmailOtpUseCase {
     }
 
     if (token.isExpired(now)) {
+      await this.auditLogger.log({
+        action: "AUTH_VERIFY_EMAIL_FAILED",
+        entityType: "AuthToken",
+        entityId: token.id,
+        userId: user.id,
+        mosqueId: user.mosqueId,
+        ipAddress: meta.ipAddress,
+        userAgent: meta.userAgent,
+        metadata: { reason: "TOKEN_EXPIRED" },
+      });
       return err(
         new ValidationError("Kode OTP sudah kedaluwarsa", {
           otp: ["Kode OTP berlaku 15 menit dan sudah kedaluwarsa"],
@@ -90,7 +119,7 @@ export class VerifyEmailOtpUseCase {
         mosqueId: user.mosqueId,
         ipAddress: meta.ipAddress,
         userAgent: meta.userAgent,
-        metadata: { attempts: updatedToken.attempts },
+        metadata: { reason: "INVALID_OTP", attempts: updatedToken.attempts },
       });
 
       if (updatedToken.isLocked(now)) {

@@ -34,7 +34,11 @@ import {
 export class PrismaBrandingRequestRepository implements BrandingRequestRepositoryPort {
   async findMosqueEligibility(mosqueId: string): Promise<MosqueBrandingEligibility | null> {
     const mosque = await prisma.mosque.findUnique(buildFindMosqueBrandingEligibilityArgs(mosqueId));
-    return mosque ?? null;
+    if (!mosque) return null;
+    return {
+      ...mosque,
+      ltmnuCode: mosque.ltmnuCode ?? "",
+    };
   }
 
   async findActiveByMosqueAndType(
@@ -68,8 +72,10 @@ export class PrismaBrandingRequestRepository implements BrandingRequestRepositor
     return rows.map(mapBrandingRequestRowToDTO);
   }
 
-  async listAll(): Promise<readonly BrandingRequestDTO[]> {
-    const rows = await prisma.brandingRequest.findMany(buildListAllBrandingRequestsArgs());
+  async listAll(districtCode?: string): Promise<readonly BrandingRequestDTO[]> {
+    const rows = await prisma.brandingRequest.findMany(
+      buildListAllBrandingRequestsArgs(districtCode),
+    );
     return rows.map(mapBrandingRequestRowToDTO);
   }
 

@@ -19,6 +19,8 @@ export interface UserProps {
   readonly sessionVersion: number;
   readonly mosqueId: string | null;
   readonly mosqueName: string | null;
+  readonly districtCode?: string | null;
+  readonly districtName?: string | null;
   readonly emailVerifiedAt: Date | null;
   readonly lastLoginAt: Date | null;
   readonly createdAt: Date;
@@ -35,6 +37,14 @@ export class UserEntity extends BaseEntity<UserProps> {
       return err(
         new ValidationError("Pengurus masjid wajib terhubung ke masjid", {
           mosqueId: ["Pilih atau kaitkan masjid untuk akun PENGURUS_MASJID"],
+        }),
+      );
+    }
+
+    if (props.role === UserRole.ADMIN_LTMNU && !props.districtCode?.trim()) {
+      return err(
+        new ValidationError("Admin LTMNU wajib memiliki kecamatan tanggung jawab", {
+          districtCode: ["Pilih kecamatan tanggung jawab untuk peran ADMIN_LTMNU"],
         }),
       );
     }
@@ -84,6 +94,14 @@ export class UserEntity extends BaseEntity<UserProps> {
 
   get mosqueName(): string | null {
     return this.props.mosqueName;
+  }
+
+  get districtCode(): string | null {
+    return this.props.districtCode ?? null;
+  }
+
+  get districtName(): string | null {
+    return this.props.districtName ?? null;
   }
 
   get emailVerifiedAt(): Date | null {
@@ -143,6 +161,7 @@ export class UserEntity extends BaseEntity<UserProps> {
       readonly role: DomainUserRole;
       readonly status: DomainAccountStatus;
       readonly mosqueId: string | null;
+      readonly districtCode?: string | null;
     },
     now: Date,
   ): Result<UserEntity, ValidationError> {
@@ -154,8 +173,20 @@ export class UserEntity extends BaseEntity<UserProps> {
       );
     }
 
+    const normalizedDistrictCode =
+      patch.role === UserRole.ADMIN_LTMNU ? patch.districtCode?.trim() || null : null;
+
+    if (patch.role === UserRole.ADMIN_LTMNU && !normalizedDistrictCode) {
+      return err(
+        new ValidationError("Admin LTMNU wajib memiliki kecamatan tanggung jawab", {
+          districtCode: ["Kecamatan tanggung jawab wajib dipilih untuk peran ADMIN_LTMNU"],
+        }),
+      );
+    }
+
     const shouldInvalidateSessions =
       patch.role !== this.props.role ||
+      normalizedDistrictCode !== (this.props.districtCode ?? null) ||
       (patch.status !== this.props.status && patch.status !== "AKTIF");
 
     return ok(
@@ -166,6 +197,9 @@ export class UserEntity extends BaseEntity<UserProps> {
         role: patch.role,
         status: patch.status,
         mosqueId: patch.role === UserRole.PENGURUS_MASJID ? patch.mosqueId : null,
+        districtCode: normalizedDistrictCode,
+        districtName:
+          patch.role === UserRole.ADMIN_LTMNU ? (this.props.districtName ?? null) : null,
         sessionVersion: shouldInvalidateSessions
           ? this.props.sessionVersion + 1
           : this.props.sessionVersion,
@@ -185,6 +219,8 @@ export class UserEntity extends BaseEntity<UserProps> {
       status: this.props.status,
       mosqueId: this.props.mosqueId,
       mosqueName: this.props.mosqueName,
+      districtCode: this.props.districtCode ?? null,
+      districtName: this.props.districtName ?? null,
       emailVerifiedAt: this.props.emailVerifiedAt,
       lastLoginAt: this.props.lastLoginAt,
       createdAt: this.props.createdAt,

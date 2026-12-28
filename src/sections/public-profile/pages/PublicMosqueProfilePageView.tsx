@@ -2,18 +2,13 @@ import type { PublicMosqueProfileResponseDTO } from "@/modules/portal/domain/dto
 import { PublicProfileView } from "@/sections/public-profile/organisms/PublicProfileView";
 
 interface PublicMosqueProfilePageViewProps {
-    readonly ltmnuCode: string;
-    readonly initialProfile?: PublicMosqueProfileResponseDTO | null;
+  readonly ltmnuCode: string;
+  readonly initialProfile?: PublicMosqueProfileResponseDTO | null;
 }
 
 export function PublicMosqueProfilePageView({
-    ltmnuCode,
-    initialProfile = null,
+  ltmnuCode,
+  initialProfile = null,
 }: PublicMosqueProfilePageViewProps) {
-    return (
-        <PublicProfileView
-            ltmnuCode={ltmnuCode}
-            initialProfile={initialProfile}
-        />
-    );
+  return <PublicProfileView ltmnuCode={ltmnuCode} initialProfile={initialProfile} />;
 }

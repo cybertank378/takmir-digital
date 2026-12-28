@@ -1,6 +1,15 @@
 import { prisma } from "@/libs/prisma";
 import { upgradeLtmnuRegistrationTier } from "@/modules/mosques/domain/utils/ltmnuCodeGenerator";
-import { PapanisasiQueryBuilder } from "@/modules/papanisasi/domain/builders/PapanisasiQueryBuilder";
+import {
+  buildCreatePapanisasiWithPhotosArgs,
+  buildFindMosquePapanisasiEligibilityArgs,
+  buildFindPapanisasiByIdArgs,
+  buildFindPapanisasiPhotoByIdArgs,
+  buildHasActivePapanisasiRequestArgs,
+  buildPaginatePapanisasisArgs,
+  buildReviewPapanisasiUpdateArgs,
+  buildUpdateMosqueLtmnuCodeArgs,
+} from "@/modules/papanisasi/domain/builders/PapanisasiQueryBuilder";
 import type {
   CreatePapanisasiPersistenceInput,
   PapanisasiRepositoryPort,
@@ -20,14 +29,18 @@ import type {
 export class PapanisasiRepository implements PapanisasiRepositoryPort {
   async findMosqueEligibility(mosqueId: string): Promise<MosquePapanisasiEligibility | null> {
     const mosque = await prisma.mosque.findUnique(
-      PapanisasiQueryBuilder.buildFindMosqueEligibilityArgs(mosqueId),
+      buildFindMosquePapanisasiEligibilityArgs(mosqueId),
     );
-    return mosque ?? null;
+    if (!mosque) return null;
+    return {
+      ...mosque,
+      ltmnuCode: mosque.ltmnuCode ?? "",
+    };
   }
 
   async hasActiveRequestForMosque(mosqueId: string): Promise<boolean> {
     const count = await prisma.papanisasiRequest.count(
-      PapanisasiQueryBuilder.buildHasActiveRequestArgs(mosqueId),
+      buildHasActivePapanisasiRequestArgs(mosqueId),
     );
     return count > 0;
   }
@@ -35,16 +48,12 @@ export class PapanisasiRepository implements PapanisasiRepositoryPort {
   async createWithPhotos(
     input: CreatePapanisasiPersistenceInput,
   ): Promise<PapanisasiRequestRecord> {
-    const row = await prisma.papanisasiRequest.create(
-      PapanisasiQueryBuilder.buildCreateWithPhotosArgs(input),
-    );
+    const row = await prisma.papanisasiRequest.create(buildCreatePapanisasiWithPhotosArgs(input));
     return mapPapanisasiRowToRecord(row);
   }
 
   async findById(id: string): Promise<PapanisasiRequestRecord | null> {
-    const row = await prisma.papanisasiRequest.findUnique(
-      PapanisasiQueryBuilder.buildFindByIdArgs(id),
-    );
+    const row = await prisma.papanisasiRequest.findUnique(buildFindPapanisasiByIdArgs(id));
     return row ? mapPapanisasiRowToRecord(row) : null;
   }
 
@@ -52,7 +61,7 @@ export class PapanisasiRepository implements PapanisasiRepositoryPort {
     readonly items: readonly PapanisasiRequestRecord[];
     readonly total: number;
   }> {
-    const { findManyArgs, countArgs } = PapanisasiQueryBuilder.buildPaginateArgs(query);
+    const { findManyArgs, countArgs } = buildPaginatePapanisasisArgs(query);
 
     const [rows, total] = await Promise.all([
       prisma.papanisasiRequest.findMany(findManyArgs),
@@ -67,16 +76,12 @@ export class PapanisasiRepository implements PapanisasiRepositoryPort {
 
   async review(input: ReviewPapanisasiPersistenceInput): Promise<PapanisasiRequestRecord> {
     const row = await prisma.$transaction(async (tx) => {
-      const updated = await tx.papanisasiRequest.update(
-        PapanisasiQueryBuilder.buildReviewUpdateArgs(input),
-      );
+      const updated = await tx.papanisasiRequest.update(buildReviewPapanisasiUpdateArgs(input));
 
       if (input.decision === "DISETUJUI") {
         const upgradedCode = upgradeLtmnuRegistrationTier(updated.mosque.ltmnuCode, "T3");
         if (upgradedCode !== updated.mosque.ltmnuCode) {
-          await tx.mosque.update(
-            PapanisasiQueryBuilder.buildUpdateMosqueLtmnuCodeArgs(updated.mosqueId, upgradedCode),
-          );
+          await tx.mosque.update(buildUpdateMosqueLtmnuCodeArgs(updated.mosqueId, upgradedCode));
           return {
             ...updated,
             mosque: {
@@ -94,9 +99,7 @@ export class PapanisasiRepository implements PapanisasiRepositoryPort {
   }
 
   async findPhotoById(id: string): Promise<PapanisasiPhotoRecord | null> {
-    const photo = await prisma.papanisasiPhoto.findUnique(
-      PapanisasiQueryBuilder.buildFindPhotoByIdArgs(id),
-    );
+    const photo = await prisma.papanisasiPhoto.findUnique(buildFindPapanisasiPhotoByIdArgs(id));
     return photo ? mapPapanisasiPhotoRowToRecord(photo) : null;
   }
 }

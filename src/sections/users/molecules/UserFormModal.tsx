@@ -22,6 +22,7 @@ export interface UserFormValues {
   readonly role: DomainUserRole;
   readonly status: DomainAccountStatus;
   readonly mosqueId: string;
+  readonly districtCode: string;
 }
 
 export interface UserFormModalProps {
@@ -29,6 +30,7 @@ export interface UserFormModalProps {
   readonly editingUser: PublicUserDTO | null;
   readonly values: UserFormValues;
   readonly roleOptions: readonly { readonly value: string; readonly label: string }[];
+  readonly districtOptions: readonly { readonly value: string; readonly label: string }[];
   readonly statusOptions: readonly { readonly value: string; readonly label: string }[];
   readonly formError: string | null;
   readonly isSaving: boolean;
@@ -42,6 +44,7 @@ export function UserFormModal({
   editingUser,
   values,
   roleOptions,
+  districtOptions,
   statusOptions,
   formError,
   isSaving,
@@ -116,6 +119,17 @@ export function UserFormModal({
           onChange={(e) => onChange({ role: e.target.value as DomainUserRole })}
           options={[...roleOptions]}
         />
+
+        {values.role === UserRole.ADMIN_LTMNU ? (
+          <SelectField
+            label="Kecamatan Tanggung Jawab"
+            required
+            placeholder="Pilih kecamatan..."
+            value={values.districtCode}
+            onChange={(e) => onChange({ districtCode: e.target.value })}
+            options={[...districtOptions]}
+          />
+        ) : null}
 
         {values.role === UserRole.PENGURUS_MASJID ? (
           <TextField

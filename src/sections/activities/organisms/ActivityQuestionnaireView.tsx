@@ -180,10 +180,11 @@ export function ActivityQuestionnaireView({ initialAssessment }: ActivityQuestio
       {feedback ? (
         <div
           role="alert"
-          className={`rounded-lg border px-4 py-3 text-sm ${feedback.ok
+          className={`rounded-lg border px-4 py-3 text-sm ${
+            feedback.ok
               ? "border-[#16734f]/30 bg-[#eaf5ef] text-[#16734f]"
               : "border-[#fecaca] bg-[#fef2f2] text-[#b91c1c]"
-            }`}
+          }`}
         >
           {feedback.text}
         </div>

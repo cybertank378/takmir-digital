@@ -86,6 +86,9 @@ describe("RegisterPengurusUseCase", () => {
       async mosqueExists() {
         return true;
       },
+      async districtExists() {
+        return true;
+      },
     };
 
     const regionLookup: RegionLookupPort = {
@@ -138,7 +141,7 @@ describe("RegisterPengurusUseCase", () => {
         return {
           user,
           mosqueId: "mosque-1",
-          ltmnuCode: "LTMNU-367101-0001",
+          ltmnuCode: null,
         };
       },
     };
@@ -269,7 +272,7 @@ describe("RegisterPengurusUseCase", () => {
     // Assert
     expect(res.ok).toBe(true);
     if (res.ok) {
-      expect(res.value.ltmnuCode).toBe("LTMNU-367101-0001");
+      expect(res.value.ltmnuCode).toBeNull();
       expect(res.value.email).toBe("ahmad@masjid.or.id");
     }
     expect(sentEmails).toHaveLength(1);
@@ -284,7 +287,7 @@ describe("RegisterPengurusUseCase", () => {
         category: NotificationCategory.ACCOUNT,
         mosqueId: "mosque-1",
         mosqueName: "Masjid Al-Ittihad",
-        ltmnuCode: "LTMNU-367101-0001",
+        ltmnuCode: undefined,
         accountStatus: AccountStatus.MENUNGGU_VERIFIKASI_EMAIL,
         notes: "Pendaftaran pengurus baru (H. Ahmad Fauzi) untuk Masjid Al-Ittihad.",
       },

@@ -23,6 +23,7 @@ import {
   resetPasswordSchema,
   verifyEmailOtpSchema,
 } from "@/modules/auth/infrastructure/validators/auth.validator";
+import type { AuditLoggerPort } from "@/security/auditLogger";
 import type { AuthenticatedActor } from "@/security/Permissions";
 import { authRateLimiters } from "@/security/rateLimiter";
 
@@ -36,15 +37,44 @@ export class AuthController {
     private readonly resetPasswordUseCase: ResetPasswordUseCase,
     private readonly changePasswordUseCase: ChangePasswordUseCase,
     private readonly devQuickLoginUseCase: DevQuickLoginUseCase,
+    private readonly auditLogger?: AuditLoggerPort,
   ) {}
 
-  private enforceRateLimit(
+  private async safeAuditLog(entry: Parameters<AuditLoggerPort["log"]>[0]): Promise<void> {
+    if (!this.auditLogger) return;
+    try {
+      await this.auditLogger.log(entry);
+    } catch {
+      // Never break auth HTTP responses if audit logging fails
+    }
+  }
+
+  private async enforceRateLimit(
     request: Request,
     limiterKey: keyof typeof authRateLimiters,
-  ): NextResponse | null {
+  ): Promise<NextResponse | null> {
     const ip = getIpAddressFromHeaders(request.headers) ?? "unknown";
-    const status = authRateLimiters[limiterKey].consume(ip);
+    const status = await authRateLimiters[limiterKey].consume(ip);
     if (!status.allowed) {
+      let path = "";
+      try {
+        path = new URL(request.url).pathname;
+      } catch {
+        path = request.url;
+      }
+      await this.safeAuditLog({
+        action: "AUTH_RATE_LIMITED",
+        entityType: "RateLimit",
+        ipAddress: ip,
+        userAgent: request.headers.get("user-agent"),
+        metadata: {
+          limiterKey,
+          method: request.method,
+          path,
+          retryAfterSeconds: status.retryAfterSeconds,
+          reason: "RATE_LIMIT_EXCEEDED",
+        },
+      });
       const error = new RateLimitError();
       return NextResponse.json(
         { ok: false, code: error.code, message: error.message },
@@ -58,7 +88,7 @@ export class AuthController {
   }
 
   async register(request: Request) {
-    const limited = this.enforceRateLimit(request, "register");
+    const limited = await this.enforceRateLimit(request, "register");
     if (limited) return limited;
 
     const body: unknown = await request.json().catch(() => null);
@@ -75,7 +105,7 @@ export class AuthController {
   }
 
   async verifyEmail(request: Request) {
-    const limited = this.enforceRateLimit(request, "verifyEmail");
+    const limited = await this.enforceRateLimit(request, "verifyEmail");
     if (limited) return limited;
 
     const body: unknown = await request.json().catch(() => null);
@@ -92,7 +122,7 @@ export class AuthController {
   }
 
   async login(request: Request) {
-    const limited = this.enforceRateLimit(request, "login");
+    const limited = await this.enforceRateLimit(request, "login");
     if (limited) return limited;
 
     const body: unknown = await request.json().catch(() => null);
@@ -117,7 +147,7 @@ export class AuthController {
   }
 
   async forgotPassword(request: Request) {
-    const limited = this.enforceRateLimit(request, "forgotPassword");
+    const limited = await this.enforceRateLimit(request, "forgotPassword");
     if (limited) return limited;
 
     const body: unknown = await request.json().catch(() => null);
@@ -134,7 +164,7 @@ export class AuthController {
   }
 
   async resetPassword(request: Request) {
-    const limited = this.enforceRateLimit(request, "resetPassword");
+    const limited = await this.enforceRateLimit(request, "resetPassword");
     if (limited) return limited;
 
     const body: unknown = await request.json().catch(() => null);
@@ -151,7 +181,7 @@ export class AuthController {
   }
 
   async changePassword(request: Request, actor: AuthenticatedActor | null) {
-    const limited = this.enforceRateLimit(request, "resetPassword");
+    const limited = await this.enforceRateLimit(request, "resetPassword");
     if (limited) return limited;
 
     const body: unknown = await request.json().catch(() => null);
@@ -169,6 +199,17 @@ export class AuthController {
 
   me(actor: AuthenticatedActor | null, request?: NextRequest) {
     if (!actor) {
+      if (request?.cookies.has(SESSION_COOKIE_NAME)) {
+        void this.safeAuditLog({
+          action: "AUTH_SESSION_INVALID",
+          entityType: "Session",
+          ipAddress: getIpAddressFromHeaders(request.headers),
+          userAgent: request.headers.get("user-agent"),
+          metadata: {
+            reason: "EXPIRED_OR_REVOKED_SESSION_COOKIE",
+          },
+        });
+      }
       const response = resultToHttpResponse(
         err(new UnauthorizedError("Sesi tidak valid atau telah berakhir.")),
       );
@@ -187,7 +228,7 @@ export class AuthController {
   }
 
   async devQuickLogin(request: Request) {
-    const limited = this.enforceRateLimit(request, "login");
+    const limited = await this.enforceRateLimit(request, "login");
     if (limited) return limited;
 
     const body: unknown = await request.json().catch(() => null);

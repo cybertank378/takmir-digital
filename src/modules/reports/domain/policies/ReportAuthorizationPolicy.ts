@@ -6,8 +6,11 @@ import type { ReportActor } from "@/modules/reports/domain/types/ReportMetadata"
 
 export const ReportAuthorizationPolicy = {
   canExport(actor: ReportActor): boolean {
-    if (actor.role === UserRole.SUPER_ADMIN || actor.role === UserRole.ADMIN_LTMNU) {
+    if (actor.role === UserRole.SUPER_ADMIN) {
       return true;
+    }
+    if (actor.role === UserRole.ADMIN_LTMNU) {
+      return Boolean(actor.districtCode?.trim());
     }
     if (actor.role === UserRole.PENGURUS_MASJID) {
       return Boolean(actor.mosqueId);
@@ -17,6 +20,11 @@ export const ReportAuthorizationPolicy = {
 
   assertCanExport(actor: ReportActor): ForbiddenError | null {
     if (!this.canExport(actor)) {
+      if (actor.role === UserRole.ADMIN_LTMNU && !actor.districtCode?.trim()) {
+        return new ForbiddenError(
+          "Akun Admin LTMNU belum memiliki kecamatan tanggung jawab untuk mengunduh laporan resmi.",
+        );
+      }
       if (actor.role === UserRole.PENGURUS_MASJID && !actor.mosqueId) {
         return new ForbiddenError("Akun pengurus belum terhubung dengan data masjid/musholla.");
       }
@@ -36,6 +44,14 @@ export const ReportAuthorizationPolicy = {
       // Pengurus Masjid hanya boleh mengakses laporan masjid miliknya sendiri
       return {
         mosqueId: actor.mosqueId ?? undefined,
+      };
+    }
+    if (actor.role === UserRole.ADMIN_LTMNU) {
+      // Admin LTMNU dibatasi hanya pada kecamatan tanggung jawabnya
+      return {
+        ...filter,
+        districtCode: actor.districtCode?.trim() || undefined,
+        districtName: undefined,
       };
     }
     return filter;

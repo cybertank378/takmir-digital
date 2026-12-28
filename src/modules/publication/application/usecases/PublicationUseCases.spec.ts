@@ -16,8 +16,16 @@ import type {
 } from "@/modules/publication/domain/types/PublicationMetadata";
 
 describe("Publication Use Cases (Submit Batch 1-3 Photos, SLA 24h, Scope & SuperAdmin Approval)", () => {
-  const adminActor: PublicationActor = { userId: "admin-1", role: "ADMIN_LTMNU" };
-  const otherAdminActor: PublicationActor = { userId: "admin-2", role: "ADMIN_LTMNU" };
+  const adminActor: PublicationActor = {
+    userId: "admin-1",
+    role: "ADMIN_LTMNU",
+    districtCode: "367106",
+  };
+  const otherAdminActor: PublicationActor = {
+    userId: "admin-2",
+    role: "ADMIN_LTMNU",
+    districtCode: "367106",
+  };
   const superAdminActor: PublicationActor = { userId: "super-1", role: "SUPER_ADMIN" };
   const pengurusActor: PublicationActor = { userId: "pengurus-1", role: "PENGURUS_MASJID" };
 
@@ -41,6 +49,7 @@ describe("Publication Use Cases (Submit Batch 1-3 Photos, SLA 24h, Scope & Super
     mosqueId: "mosque-1",
     mosqueName: "Masjid Agung Al-Ittihad",
     mosqueLtmnuCode: "LTMNU-001",
+    mosqueDistrictCode: "367106",
     submittedById: "admin-1",
     submittedByName: "Admin LTMNU",
     chronology: validChronology,
@@ -79,6 +88,7 @@ describe("Publication Use Cases (Submit Batch 1-3 Photos, SLA 24h, Scope & Super
       options?.mosqueEligibility === undefined
         ? {
             id: "mosque-1",
+            districtCode: "367106",
             verificationStatus: "TERVERIFIKASI",
             publicationStatus: "BELUM_DIAJUKAN",
           }
@@ -341,5 +351,39 @@ describe("Publication Use Cases (Submit Batch 1-3 Photos, SLA 24h, Scope & Super
       reviewNotes: "Alasan penolakan yang cukup panjang.",
     });
     expect(doubleReview.ok).toBe(false);
+  });
+
+  it("rejects ADMIN_LTMNU submitting or reading publication for mosque outside their district", async () => {
+    const { createPublication, getPublicationById } = setup({
+      mosqueEligibility: {
+        id: "mosque-outside",
+        districtCode: "367101",
+        verificationStatus: "TERVERIFIKASI",
+        publicationStatus: "BELUM_DIAJUKAN",
+      },
+      initialRecords: [
+        buildRecord({
+          id: "req-outside",
+          mosqueId: "mosque-outside",
+          mosqueDistrictCode: "367101",
+        }),
+      ],
+    });
+
+    const submitDenied = await createPublication.execute(adminActor, {
+      mosqueId: "mosque-outside",
+      chronology: validChronology,
+      files: [buildFile()],
+    });
+    expect(submitDenied.ok).toBe(false);
+    if (!submitDenied.ok) {
+      expect(submitDenied.error.statusCode).toBe(403);
+    }
+
+    const readDenied = await getPublicationById.execute(adminActor, "req-outside");
+    expect(readDenied.ok).toBe(false);
+    if (!readDenied.ok) {
+      expect(readDenied.error.statusCode).toBe(403);
+    }
   });
 });

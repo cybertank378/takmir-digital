@@ -12,6 +12,7 @@
     "format": "biome format --write .",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
+    "test:integration": "node -e \"process.env.RUN_DB_INTEGRATION_TESTS='true'; require('node:child_process').execSync('npx vitest run src/modules/users/infrastructure/repo/PrismaUserRepository.spec.ts', { stdio: 'inherit' })\"",
     "db:validate": "prisma validate",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",

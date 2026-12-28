@@ -89,6 +89,9 @@ describe("VerifyEmailOtpUseCase", () => {
       async mosqueExists() {
         return true;
       },
+      async districtExists() {
+        return true;
+      },
     };
 
     const tokenRepo: AuthTokenRepositoryPort = {

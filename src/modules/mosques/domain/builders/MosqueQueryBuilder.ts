@@ -396,10 +396,35 @@ export function buildFindMosqueStatusesArgs(mosqueId: string) {
       id: true,
       name: true,
       ltmnuCode: true,
+      districtCode: true,
       verificationStatus: true,
       publicationStatus: true,
     },
   } satisfies Prisma.MosqueFindUniqueArgs;
+}
+
+export function buildFindMosqueForCodeGenerationArgs(mosqueId: string) {
+  return {
+    where: { id: mosqueId },
+    select: {
+      id: true,
+      ltmnuCode: true,
+      type: true,
+      districtCode: true,
+      subDistrictCode: true,
+    },
+  } satisfies Prisma.MosqueFindUniqueArgs;
+}
+
+export function buildListIssuedLtmnuCodesArgs() {
+  return {
+    where: {
+      ltmnuCode: { not: null },
+    },
+    select: {
+      ltmnuCode: true,
+    },
+  } satisfies Prisma.MosqueFindManyArgs;
 }
 
 export function buildTransitionVerificationAtomicArgs(input: {
@@ -411,6 +436,7 @@ export function buildTransitionVerificationAtomicArgs(input: {
   readonly notes: string;
   readonly auditAction: string;
   readonly audit: AtomicAuditInput;
+  readonly ltmnuCode?: string;
 }) {
   return {
     mosqueUpdateArgs: {
@@ -418,6 +444,7 @@ export function buildTransitionVerificationAtomicArgs(input: {
       data: {
         verificationStatus: input.toStatus,
         ...(input.toStatus === VerificationStatus.TERVERIFIKASI ? { verifiedAt: new Date() } : {}),
+        ...(input.ltmnuCode ? { ltmnuCode: input.ltmnuCode } : {}),
       },
     } satisfies Prisma.MosqueUpdateArgs,
     verificationLogArgs: {
@@ -442,6 +469,7 @@ export function buildTransitionVerificationAtomicArgs(input: {
         metadata: {
           fromStatus: input.fromStatus,
           toStatus: input.toStatus,
+          ...(input.ltmnuCode ? { issuedLtmnuCode: input.ltmnuCode } : {}),
         },
       },
     } satisfies Prisma.AuditLogCreateArgs,
@@ -541,10 +569,12 @@ export function buildListRegistrationsPaginatedArgs(filters: RegistrationListFil
   const pageSize = Math.min(100, Math.max(1, Math.floor(filters.pageSize ?? 10)));
   const search = filters.search?.trim();
   const status = filters.status?.trim();
+  const districtCode = filters.districtCode?.trim();
 
   const where: Prisma.UserWhereInput = {
     role: UserRole.PENGURUS_MASJID,
     ...(status && status !== "ALL" ? { status: status as AccountStatus } : {}),
+    ...(districtCode ? { mosque: { is: { districtCode } } } : {}),
     ...(search
       ? {
           OR: [
@@ -571,7 +601,10 @@ export function buildListRegistrationsPaginatedArgs(filters: RegistrationListFil
     countArgs: { where } satisfies Prisma.UserCountArgs,
     groupArgs: {
       by: ["status" as const],
-      where: { role: UserRole.PENGURUS_MASJID },
+      where: {
+        role: UserRole.PENGURUS_MASJID,
+        ...(districtCode ? { mosque: { is: { districtCode } } } : {}),
+      },
       _count: { _all: true as const },
     },
   };
@@ -584,7 +617,7 @@ export function buildFindRegistrationDecisionUserArgs(userId: string) {
       id: true,
       mosqueId: true,
       status: true,
-      mosque: { select: { name: true, ltmnuCode: true } },
+      mosque: { select: { name: true, ltmnuCode: true, districtCode: true } },
     },
   } satisfies Prisma.UserFindUniqueArgs;
 }

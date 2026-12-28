@@ -18,6 +18,7 @@ async function resolveReportsActor(_request: NextRequest): Promise<ReportActor |
     role: actor.role,
     name: actor.name,
     mosqueId: actor.mosqueId,
+    districtCode: actor.districtCode ?? null,
   };
 }
 

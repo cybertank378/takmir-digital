@@ -332,7 +332,7 @@ export class ReportExportService {
 
       detailedMosques.push({
         id: m.id,
-        ltmnuCode: m.ltmnuCode,
+        ltmnuCode: m.ltmnuCode ?? "-",
         tier,
         tierLabel,
         name: m.name,
@@ -410,7 +410,7 @@ export class ReportExportService {
             : "-";
 
         takmirRows.push({
-          mosqueLtmnuCode: m.ltmnuCode,
+          mosqueLtmnuCode: m.ltmnuCode ?? "-",
           mosqueName: m.name,
           districtName: m.district.name,
           fullName: t.fullName,
@@ -433,7 +433,7 @@ export class ReportExportService {
 
       for (const f of m.facilities) {
         facilityRows.push({
-          mosqueLtmnuCode: m.ltmnuCode,
+          mosqueLtmnuCode: m.ltmnuCode ?? "-",
           mosqueName: m.name,
           mosqueTypeLabel: typeLabel,
           districtName: m.district.name,
@@ -449,7 +449,7 @@ export class ReportExportService {
 
       for (const a of m.activityAssessments) {
         activityRows.push({
-          mosqueLtmnuCode: m.ltmnuCode,
+          mosqueLtmnuCode: m.ltmnuCode ?? "-",
           mosqueName: m.name,
           districtName: m.district.name,
           sectionCode: a.sectionCode,
@@ -693,8 +693,8 @@ export class ReportExportService {
         title:
           "LAPORAN RESMI EKSEKUTIF & AUDIT PENDATAAN MASJID, TAKMIR, FASILITAS, KEGIATAN & LAYANAN",
         subtitle:
-          "Dokumen Resmi Eksekutif PCNU / Lembaga Takmir Masjid Nahdlatul Ulama (LTMNU) Kota Tangerang",
-        signerLeft: "Pimpinan PCNU / Ketua LTMNU Kota Tangerang",
+          "Dokumen Resmi Eksekutif Lembaga Takmir Masjid Nahdlatul Ulama (LTMNU) Kota Tangerang",
+        signerLeft: "Ketua LTMNU Kota Tangerang",
         signerRight: "Penyusun & Auditor Sistem (Super Admin)",
       },
     };
@@ -1243,7 +1243,7 @@ export class ReportExportService {
 
     return {
       name: isManager ? "Ringkasan Masjid" : "Ringkasan Eksekutif",
-      institutionHeader: "LEMBAGA TAKMIR MASJID NAHDLATUL ULAMA (LTMNU) — PCNU KOTA TANGERANG",
+      institutionHeader: "LEMBAGA TAKMIR MASJID NAHDLATUL ULAMA (LTMNU) KOTA TANGERANG",
       title: payload.reportTitle,
       subtitle: `No. Dokumen: ${payload.documentNumber} | Dicetak: ${payload.generatedAtDisplay} | Penyusun: ${payload.generatedByName} (${payload.generatedByRole}) | Cakupan: ${payload.filterSummary}`,
       headers: ["No", "Indikator / Metrik Resmi", "Nilai", "Keterangan"],
@@ -1253,7 +1253,7 @@ export class ReportExportService {
   }
 
   generateExcelXml(payload: ComprehensiveReportPayload, type: ReportExportType): string {
-    const institutionHeader = "LEMBAGA TAKMIR MASJID NAHDLATUL ULAMA (LTMNU) — PCNU KOTA TANGERANG";
+    const institutionHeader = "LEMBAGA TAKMIR MASJID NAHDLATUL ULAMA (LTMNU) KOTA TANGERANG";
     const subtitle = `No. Dokumen: ${payload.documentNumber} | Dicetak: ${payload.generatedAtDisplay} | Penyusun: ${payload.generatedByName} | Cakupan: ${payload.filterSummary}`;
     const sheets: ExcelWorksheetDef[] = [];
 
@@ -1528,9 +1528,7 @@ export class ReportExportService {
     }
 
     const lines: string[] = [
-      ["LEMBAGA TAKMIR MASJID NAHDLATUL ULAMA (LTMNU) — PCNU KOTA TANGERANG"]
-        .map(escapeCsvCell)
-        .join(","),
+      ["LEMBAGA TAKMIR MASJID NAHDLATUL ULAMA (LTMNU) KOTA TANGERANG"].map(escapeCsvCell).join(","),
       [payload.reportTitle].map(escapeCsvCell).join(","),
       [
         `No. Dokumen: ${payload.documentNumber}`,
@@ -1595,7 +1593,7 @@ export class ReportExportService {
                 : this.getMosqueTable(payload);
 
     const metaLines = [
-      ["LEMBAGA TAKMIR MASJID NAHDLATUL ULAMA (LTMNU) — PCNU KOTA TANGERANG"],
+      ["LEMBAGA TAKMIR MASJID NAHDLATUL ULAMA (LTMNU) KOTA TANGERANG"],
       [
         `No. Dokumen: ${payload.documentNumber}`,
         `Dicetak pada: ${payload.generatedAtDisplay}`,

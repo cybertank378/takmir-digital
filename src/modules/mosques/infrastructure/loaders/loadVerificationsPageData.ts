@@ -2,6 +2,7 @@ import { ListMosquesAdminUseCase } from "@/modules/mosques/application/usecases/
 import type { AdminMosqueSummaryDTO } from "@/modules/mosques/domain/interfaces/MosqueVerificationRepositoryPort";
 import { PrismaMosqueVerificationRepository } from "@/modules/mosques/infrastructure/repo/PrismaMosqueVerificationRepository";
 import type { getAuthenticatedActor } from "@/security/AuthContext";
+import { resolveAdminDistrictScope } from "@/security/Permissions";
 
 type AuthenticatedActor = NonNullable<Awaited<ReturnType<typeof getAuthenticatedActor>>>;
 
@@ -24,11 +25,27 @@ function sortByVerificationPriority(
 }
 
 export async function loadVerificationsPageData(actor: AuthenticatedActor) {
+  const scopeCheck = resolveAdminDistrictScope(actor, "melihat data verifikasi");
+  if (!scopeCheck.ok) {
+    return {
+      initialData: {
+        items: [],
+        total: 0,
+        page: 1,
+        pageSize: 10,
+        totalPages: 1,
+        stats: { total: 0, waiting: 0, active: 0, rejected: 0 },
+      },
+      initialMosques: [],
+      scopeError: scopeCheck.error.message,
+    };
+  }
+
   const repo = new PrismaMosqueVerificationRepository();
   const listMosquesUseCase = new ListMosquesAdminUseCase(repo);
 
   const [initialData, mosquesResult] = await Promise.all([
-    repo.listRegistrationsPaginated({ page: 1, pageSize: 10 }),
+    repo.listRegistrationsPaginated({ page: 1, pageSize: 10, districtCode: scopeCheck.value }),
     listMosquesUseCase.execute(actor, {}),
   ]);
 
@@ -37,5 +54,6 @@ export async function loadVerificationsPageData(actor: AuthenticatedActor) {
   return {
     initialData,
     initialMosques,
+    scopeError: null,
   };
 }

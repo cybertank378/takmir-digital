@@ -35,14 +35,17 @@ describe("Branding Requests Use Cases (QR LTMNU & Plang)", () => {
       async listByMosque(mosqueId) {
         return [...requests.values()].filter((r) => r.mosqueId === mosqueId).map((r) => r.toDTO());
       },
-      async listAll() {
-        return [...requests.values()].map((r) => r.toDTO());
+      async listAll(districtCode) {
+        return [...requests.values()]
+          .filter((r) => !districtCode || r.mosqueDistrictCode === districtCode)
+          .map((r) => r.toDTO());
       },
       async create(input) {
         const now = new Date();
         const entity = BrandingRequestEntity.reconstitute(`br-${requests.size + 1}`, {
           mosqueId: input.mosqueId,
           mosqueName: "Masjid Al-Ittihad",
+          mosqueDistrictCode: "367106",
           requestedById: input.requestedById,
           type: input.type,
           status: "DIAJUKAN",
@@ -76,6 +79,7 @@ describe("Branding Requests Use Cases (QR LTMNU & Plang)", () => {
       userId: "u-admin",
       role: "ADMIN_LTMNU",
       mosqueId: null,
+      districtCode: "367106",
       sessionVersion: 1,
       name: "Admin LTMNU",
       email: "admin@ltmnu.or.id",
@@ -233,8 +237,10 @@ describe("Branding Requests Use Cases (QR LTMNU & Plang)", () => {
       async listByMosque(mosqueId) {
         return [...requests.values()].filter((r) => r.mosqueId === mosqueId).map((r) => r.toDTO());
       },
-      async listAll() {
-        return [...requests.values()].map((r) => r.toDTO());
+      async listAll(districtCode) {
+        return [...requests.values()]
+          .filter((r) => !districtCode || r.mosqueDistrictCode === districtCode)
+          .map((r) => r.toDTO());
       },
       async create(input) {
         const now = new Date("2026-12-13T12:00:00Z");
@@ -242,6 +248,7 @@ describe("Branding Requests Use Cases (QR LTMNU & Plang)", () => {
           mosqueId: input.mosqueId,
           mosqueName: mosqueState.name,
           mosqueLtmnuCode: mosqueState.ltmnuCode,
+          mosqueDistrictCode: "367106",
           requestedById: input.requestedById,
           type: input.type,
           status: "DIAJUKAN",
@@ -307,6 +314,7 @@ describe("Branding Requests Use Cases (QR LTMNU & Plang)", () => {
       userId: "u-al",
       role: UserRole.ADMIN_LTMNU,
       mosqueId: null,
+      districtCode: "367106",
       sessionVersion: 1,
       name: "Admin LTMNU",
       email: "al@ltmnu.or.id",
@@ -404,5 +412,131 @@ describe("Branding Requests Use Cases (QR LTMNU & Plang)", () => {
     );
     expect(plangSubmit.ok).toBe(true);
     expect(syncCalls.length).toBeGreaterThanOrEqual(3);
+  });
+
+  it("isolates ListBrandingRequestsUseCase and blocks cross-district ProcessBrandingRequestUseCase for ADMIN_LTMNU", async () => {
+    const requests = new Map<string, BrandingRequestEntity>();
+    const now = new Date();
+    requests.set(
+      "br-ciledug",
+      BrandingRequestEntity.reconstitute("br-ciledug", {
+        mosqueId: "mosque-ciledug",
+        mosqueName: "Masjid Ciledug",
+        mosqueDistrictCode: "367106",
+        requestedById: "u-1",
+        type: "QR_CODE_LTMNU",
+        status: "DIAJUKAN",
+        notes: null,
+        adminNotes: null,
+        processedAt: null,
+        createdAt: now,
+        updatedAt: now,
+      }),
+    );
+    requests.set(
+      "br-cipondoh",
+      BrandingRequestEntity.reconstitute("br-cipondoh", {
+        mosqueId: "mosque-cipondoh",
+        mosqueName: "Masjid Cipondoh",
+        mosqueDistrictCode: "367101",
+        requestedById: "u-2",
+        type: "QR_CODE_LTMNU",
+        status: "DIAJUKAN",
+        notes: null,
+        adminNotes: null,
+        processedAt: null,
+        createdAt: now,
+        updatedAt: now,
+      }),
+    );
+
+    const repo: BrandingRequestRepositoryPort = {
+      async findActiveByMosqueAndType() {
+        return null;
+      },
+      async findById(id) {
+        return requests.get(id) ?? null;
+      },
+      async listByMosque(mosqueId) {
+        return [...requests.values()].filter((r) => r.mosqueId === mosqueId).map((r) => r.toDTO());
+      },
+      async listAll(districtCode) {
+        return [...requests.values()]
+          .filter((r) => !districtCode || r.mosqueDistrictCode === districtCode)
+          .map((r) => r.toDTO());
+      },
+      async create() {
+        throw new Error("not used");
+      },
+      async update(entity) {
+        requests.set(entity.id, entity);
+        return entity.toDTO();
+      },
+    };
+
+    const auditLogger: AuditLoggerPort = { async log() {} };
+    const listUseCase = new ListBrandingRequestsUseCase(repo);
+    const processUseCase = new ProcessBrandingRequestUseCase(repo, auditLogger);
+
+    const adminCiledug: AuthenticatedActor = {
+      userId: "u-admin-ciledug",
+      role: UserRole.ADMIN_LTMNU,
+      mosqueId: null,
+      districtCode: "367106",
+      sessionVersion: 1,
+      name: "Admin Ciledug",
+      email: "ciledug@ltmnu.or.id",
+    };
+    const adminUnassigned: AuthenticatedActor = {
+      ...adminCiledug,
+      userId: "u-admin-unassigned",
+      districtCode: null,
+    };
+    const superAdmin: AuthenticatedActor = {
+      userId: "u-super",
+      role: UserRole.SUPER_ADMIN,
+      mosqueId: null,
+      sessionVersion: 1,
+      name: "Super Admin",
+      email: "super@ltmnu.or.id",
+    };
+
+    const unassignedList = await listUseCase.execute(adminUnassigned);
+    expect(unassignedList.ok).toBe(false);
+    if (!unassignedList.ok) {
+      expect(unassignedList.error).toBeInstanceOf(ForbiddenError);
+    }
+
+    const scopedList = await listUseCase.execute(adminCiledug);
+    expect(scopedList.ok).toBe(true);
+    if (scopedList.ok) {
+      expect(scopedList.value.map((r) => r.id)).toEqual(["br-ciledug"]);
+    }
+
+    const superList = await listUseCase.execute(superAdmin);
+    expect(superList.ok).toBe(true);
+    if (superList.ok) {
+      expect(superList.value).toHaveLength(2);
+    }
+
+    const meta = { ipAddress: null, userAgent: null };
+    const crossDistrictProcess = await processUseCase.execute(
+      adminCiledug,
+      { requestId: "br-cipondoh", status: "DIPROSES", adminNotes: "Lintas kecamatan" },
+      meta,
+    );
+    expect(crossDistrictProcess.ok).toBe(false);
+    if (!crossDistrictProcess.ok) {
+      expect(crossDistrictProcess.error).toBeInstanceOf(ForbiddenError);
+      expect(crossDistrictProcess.error.statusCode).toBe(403);
+      expect(crossDistrictProcess.error.message).toContain("memproses pengajuan layanan branding");
+    }
+
+    const ownDistrictProcess = await processUseCase.execute(
+      adminCiledug,
+      { requestId: "br-ciledug", status: "DIPROSES", adminNotes: "Sesuai wilayah" },
+      meta,
+    );
+    expect(ownDistrictProcess.ok).toBe(true);
   });
 });

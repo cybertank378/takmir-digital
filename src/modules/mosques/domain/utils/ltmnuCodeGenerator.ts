@@ -82,11 +82,48 @@ export function formatLtmnuRegistrationCode(params: FormatLtmnuCodeParams): stri
 }
 
 /**
- * Mengekstrak Tier (T1 | T2 | T3) dari kode registrasi LTMNU.
- * Kode format lama tanpa segmen tier akan dianggap sebagai default "T1".
+ * Mengekstrak nomor urut 5 digit di akhir kode registrasi LTMNU.
+ * Mengembalikan 0 jika null, undefined, atau format tidak dikenali.
  */
-export function parseLtmnuRegistrationTier(ltmnuCode: string): LtmnuRegistrationTier {
-  const match = /^LTMNU-(?:MA|MU)-(T[123])(?:\s|$)/.exec(ltmnuCode.trim());
+export function extractLtmnuSequenceNumber(ltmnuCode: string | null | undefined): number {
+  const trimmed = ltmnuCode?.trim();
+  if (!trimmed) {
+    return 0;
+  }
+  const match = /(\d{5})$/.exec(trimmed);
+  if (!match?.[1]) {
+    return 0;
+  }
+  const parsed = Number.parseInt(match[1], 10);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+}
+
+/**
+ * Menghitung nomor urut berikutnya menggunakan MAX(sequence) + 1 dari kode yang sudah terbit.
+ */
+export function computeNextLtmnuSequence(
+  existingCodes: readonly (string | null | undefined)[],
+): number {
+  let maxSeq = 0;
+  for (const code of existingCodes) {
+    const seq = extractLtmnuSequenceNumber(code);
+    if (seq > maxSeq) {
+      maxSeq = seq;
+    }
+  }
+  return maxSeq + 1;
+}
+
+/**
+ * Mengekstrak Tier (T1 | T2 | T3) dari kode registrasi LTMNU.
+ * Kode format lama tanpa segmen tier atau null akan dianggap sebagai default "T1".
+ */
+export function parseLtmnuRegistrationTier(ltmnuCode?: string | null): LtmnuRegistrationTier {
+  const trimmed = ltmnuCode?.trim();
+  if (!trimmed) {
+    return DEFAULT_LTMNU_TIER;
+  }
+  const match = /^LTMNU-(?:MA|MU)-(T[123])(?:\s|$)/.exec(trimmed);
   const extracted = match?.[1];
   if (extracted === "T1" || extracted === "T2" || extracted === "T3") {
     return extracted;
@@ -99,10 +136,13 @@ export function parseLtmnuRegistrationTier(ltmnuCode: string): LtmnuRegistration
  * Mendukung format baru ("LTMNU-MA-T1 367106100700001") maupun format lama ("LTMNU-MA-367106100700001").
  */
 export function upgradeLtmnuRegistrationTier(
-  ltmnuCode: string,
+  ltmnuCode: string | null | undefined,
   nextTier: LtmnuRegistrationTier,
 ): string {
-  const trimmed = ltmnuCode.trim();
+  const trimmed = ltmnuCode?.trim() ?? "";
+  if (!trimmed) {
+    return "";
+  }
   const withTierMatch = /^(LTMNU-(?:MA|MU))-(T[123])\s+(.+)$/.exec(trimmed);
   if (withTierMatch) {
     const [, prefix, currentTierRaw, suffix] = withTierMatch;
