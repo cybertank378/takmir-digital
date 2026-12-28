@@ -32,6 +32,7 @@ export interface ReviewPublicationPersistenceInput {
 
 export interface MosquePublicationEligibility {
   readonly id: string;
+  readonly districtCode?: string | null;
   readonly verificationStatus: VerificationStatus;
   readonly publicationStatus: PublicationStatus;
 }

@@ -14,10 +14,7 @@ import {
 import { useMemo, useState } from "react";
 import { HELP_ARTICLES, HELP_FAQS, type HelpArticle } from "@/sections/help/data/helpCatalog";
 import { HelpArticleDetailView } from "@/sections/help/molecules/HelpArticleDetailView";
-import {
-  type HelpCategoryKey,
-  HelpCategoryView,
-} from "@/sections/help/molecules/HelpCategoryView";
+import { type HelpCategoryKey, HelpCategoryView } from "@/sections/help/molecules/HelpCategoryView";
 import { Button } from "@/shared-ui/components/Button";
 import SearchField from "@/shared-ui/components/SearchField";
 

@@ -1,0 +1,1 @@
+ALTER TABLE "mosques" ALTER COLUMN "ltmnu_code" DROP NOT NULL;

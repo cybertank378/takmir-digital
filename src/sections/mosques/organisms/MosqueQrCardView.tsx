@@ -26,7 +26,7 @@ export function MosqueQrCardView({ mosque, backHref }: MosqueQrCardViewProps) {
 
   useEffect(() => {
     let active = true;
-    const verifyUrl = buildPublicMosqueProfileUrl(mosque.ltmnuCode);
+    const verifyUrl = buildPublicMosqueProfileUrl(mosque.ltmnuCode ?? mosque.id);
 
     generateStyledQrDataUrl({
       data: verifyUrl,
@@ -46,7 +46,7 @@ export function MosqueQrCardView({ mosque, backHref }: MosqueQrCardViewProps) {
     return () => {
       active = false;
     };
-  }, [mosque.ltmnuCode]);
+  }, [mosque.ltmnuCode, mosque.id]);
 
   const isVerified = mosque.verificationStatus === VerificationStatus.TERVERIFIKASI;
   const registrationYear = mosque.verifiedAt
@@ -63,12 +63,14 @@ export function MosqueQrCardView({ mosque, backHref }: MosqueQrCardViewProps) {
       await downloadQrCardPdf({
         mosqueName: mosque.name,
         districtName: mosque.districtName,
-        ltmnuCode: mosque.ltmnuCode,
+        ltmnuCode: mosque.ltmnuCode ?? "Menunggu Verifikasi",
         isVerified,
         registrationYear,
         qrDataUrl,
       });
-      showSuccessToast(`Kartu QR Code ${mosque.ltmnuCode} berhasil diunduh sebagai PDF.`);
+      showSuccessToast(
+        `Kartu QR Code ${mosque.ltmnuCode ?? mosque.name} berhasil diunduh sebagai PDF.`,
+      );
     } catch {
       showErrorToast("Gagal membuat file PDF Kartu QR Code.");
     } finally {
@@ -175,7 +177,9 @@ export function MosqueQrCardView({ mosque, backHref }: MosqueQrCardViewProps) {
                   <IdCard className="h-4 w-4 shrink-0 text-[#064d36]" strokeWidth={1.75} />
                   <span>ID REGISTRASI</span>
                 </span>
-                <span className="font-mono font-extrabold text-[#064d36]">{mosque.ltmnuCode}</span>
+                <span className="font-mono font-extrabold text-[#064d36]">
+                  {mosque.ltmnuCode ?? "Menunggu Verifikasi"}
+                </span>
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -216,7 +220,7 @@ export function MosqueQrCardView({ mosque, backHref }: MosqueQrCardViewProps) {
                 {qrDataUrl ? (
                   <Image
                     src={qrDataUrl}
-                    alt={`QR Code ${mosque.ltmnuCode}`}
+                    alt={`QR Code ${mosque.ltmnuCode ?? mosque.name}`}
                     width={208}
                     height={208}
                     unoptimized

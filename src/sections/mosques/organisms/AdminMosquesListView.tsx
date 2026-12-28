@@ -11,15 +11,28 @@ import TextField from "@/shared-ui/components/TextField";
 
 interface AdminMosquesListViewProps {
   initialMosques: readonly AdminMosqueSummaryDTO[];
+  assignedDistrictName?: string | null;
 }
 
-export function AdminMosquesListView({ initialMosques }: AdminMosquesListViewProps) {
+export function AdminMosquesListView({
+  initialMosques,
+  assignedDistrictName,
+}: AdminMosquesListViewProps) {
+  const isDistrictLocked = Boolean(assignedDistrictName);
   const [search, setSearch] = useState("");
   const [verificationFilter, setVerificationFilter] = useState("ALL");
   const [publicationFilter, setPublicationFilter] = useState("ALL");
-  const [districtFilter, setDistrictFilter] = useState("ALL");
+  const [districtFilter, setDistrictFilter] = useState(assignedDistrictName ?? "ALL");
 
   const districtOptions = useMemo(() => {
+    if (assignedDistrictName) {
+      return [
+        {
+          value: assignedDistrictName,
+          label: `Kec. ${assignedDistrictName} (Wilayah Tugas)`,
+        },
+      ];
+    }
     const names = Array.from(new Set(initialMosques.map((m) => m.districtName))).sort((a, b) =>
       a.localeCompare(b, "id"),
     );
@@ -27,7 +40,7 @@ export function AdminMosquesListView({ initialMosques }: AdminMosquesListViewPro
       { value: "ALL", label: "Semua Kecamatan" },
       ...names.map((name) => ({ value: name, label: name })),
     ];
-  }, [initialMosques]);
+  }, [assignedDistrictName, initialMosques]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -44,7 +57,7 @@ export function AdminMosquesListView({ initialMosques }: AdminMosquesListViewPro
       if (!q) return true;
       return (
         mosque.name.toLowerCase().includes(q) ||
-        mosque.ltmnuCode.toLowerCase().includes(q) ||
+        (mosque.ltmnuCode ?? "").toLowerCase().includes(q) ||
         mosque.districtName.toLowerCase().includes(q) ||
         mosque.subDistrictName.toLowerCase().includes(q)
       );
@@ -69,8 +82,11 @@ export function AdminMosquesListView({ initialMosques }: AdminMosquesListViewPro
           </div>
           <SelectField
             label="Kecamatan"
-            value={districtFilter}
-            onChange={(e) => setDistrictFilter(e.target.value)}
+            value={isDistrictLocked ? (assignedDistrictName ?? "ALL") : districtFilter}
+            disabled={isDistrictLocked}
+            onChange={(e) => {
+              if (!isDistrictLocked) setDistrictFilter(e.target.value);
+            }}
             options={districtOptions}
           />
           <SelectField

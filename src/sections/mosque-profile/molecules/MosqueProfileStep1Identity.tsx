@@ -104,7 +104,11 @@ export function MosqueProfileStep1Identity({
     <Card title="Bagian 1: Identitas, Lokasi, Kontak & Tanah">
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <TextField label="ID Masjid LTMNU" value={profile.ltmnuCode} disabled />
+          <TextField
+            label="ID Masjid LTMNU"
+            value={profile.ltmnuCode ?? "Menunggu Verifikasi"}
+            disabled
+          />
           <TextField
             label="Nama Masjid / Musholla"
             required

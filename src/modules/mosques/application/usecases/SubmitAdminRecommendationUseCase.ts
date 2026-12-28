@@ -10,7 +10,7 @@ import {
 import type { WorkflowNotificationPort } from "@/modules/notifications/application/dispatchers/AutonomousWorkflowNotifier";
 import { getAuditIpSalt } from "@/security/auditIpSalt";
 import { hashIpAddress } from "@/security/auditLogger";
-import { type AuthenticatedActor, assertRole } from "@/security/Permissions";
+import { type AuthenticatedActor, assertDistrictScope, assertRole } from "@/security/Permissions";
 
 export class SubmitAdminRecommendationUseCase {
   constructor(
@@ -35,6 +35,13 @@ export class SubmitAdminRecommendationUseCase {
     if (!mosque) {
       return err(new NotFoundError("Data masjid tidak ditemukan."));
     }
+
+    const districtCheck = assertDistrictScope(
+      roleCheck.value,
+      mosque.districtCode,
+      "mengirim rekomendasi verifikasi masjid",
+    );
+    if (!districtCheck.ok) return err(districtCheck.error);
 
     const transition = canSubmitAdminRecommendation(
       mosque.verificationStatus,
@@ -72,7 +79,7 @@ export class SubmitAdminRecommendationUseCase {
           mosqueId: mosque.id,
           referenceId: mosque.id,
           mosqueName: mosque.name,
-          ltmnuCode: mosque.ltmnuCode,
+          ltmnuCode: mosque.ltmnuCode ?? undefined,
           serviceLabel: "Verifikasi Masjid",
           verificationStatus: VerificationStatus.DIREKOMENDASIKAN,
           escalatedByAdminId: roleCheck.value.userId,
@@ -94,7 +101,7 @@ export class SubmitAdminRecommendationUseCase {
           mosqueId: mosque.id,
           referenceId: mosque.id,
           mosqueName: mosque.name,
-          ltmnuCode: mosque.ltmnuCode,
+          ltmnuCode: mosque.ltmnuCode ?? undefined,
           serviceLabel: "Verifikasi Masjid",
           verificationStatus: VerificationStatus.PERLU_REVISI,
           notes: trimmedNotes || undefined,

@@ -16,7 +16,7 @@ import type {
 } from "@/modules/mosques/domain/types/MosqueTypes";
 
 export interface MosqueProps {
-  readonly ltmnuCode: string;
+  readonly ltmnuCode: string | null;
   readonly name: string;
   readonly popularName: string | null;
   readonly type: DomainWorshipPlaceType;
@@ -112,7 +112,7 @@ export class MosqueEntity extends BaseEntity<MosqueProps> {
     return new MosqueEntity(id, props);
   }
 
-  get ltmnuCode(): string {
+  get ltmnuCode(): string | null {
     return this.props.ltmnuCode;
   }
 

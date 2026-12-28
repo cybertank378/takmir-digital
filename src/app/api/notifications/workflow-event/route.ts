@@ -9,5 +9,5 @@ import { createNotificationController } from "../_factory";
  * - PHASE_3_DECISION   (Super Admin -> Admin LTMNU + Pengurus Masjid)
  */
 export async function POST(request: NextRequest) {
-    return createNotificationController().handleTriggerWorkflowPhase(request);
+  return createNotificationController().handleTriggerWorkflowPhase(request);
 }

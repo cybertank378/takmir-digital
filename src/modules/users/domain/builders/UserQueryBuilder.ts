@@ -17,6 +17,7 @@ export function buildUserQuery(filter: UserQueryFilter = {}): UserQueryFilter {
 
 export const USER_WITH_MOSQUE_INCLUDE = {
   mosque: { select: { name: true } },
+  district: { select: { name: true } },
 } as const satisfies Prisma.UserInclude;
 
 export type UserWithMosqueRow = Prisma.UserGetPayload<{
@@ -32,10 +33,12 @@ export const USER_PUBLIC_SELECT = {
   role: true,
   status: true,
   mosqueId: true,
+  districtCode: true,
   emailVerifiedAt: true,
   lastLoginAt: true,
   createdAt: true,
   mosque: { select: { name: true } },
+  district: { select: { name: true } },
 } as const satisfies Prisma.UserSelect;
 
 export type UserPublicRow = Prisma.UserGetPayload<{
@@ -50,6 +53,8 @@ export const USER_SESSION_AUTH_SELECT = {
   role: true,
   status: true,
   mosqueId: true,
+  districtCode: true,
+  district: { select: { name: true } },
   sessionVersion: true,
 } as const satisfies Prisma.UserSelect;
 
@@ -96,26 +101,42 @@ export function buildFindUserByEmailOrUsernameArgs(identifier: string) {
   } satisfies Prisma.UserFindFirstArgs;
 }
 
-export function buildFindManyUsersArgs(filters: UserFilters) {
+export function buildUsersWhereInput(filters: UserFilters): Prisma.UserWhereInput {
   const search = filters.search?.trim();
 
   return {
-    where: {
-      role: filters.role,
-      status: filters.status,
-      ...(search
-        ? {
-            OR: [
-              { name: { contains: search, mode: "insensitive" } },
-              { email: { contains: search, mode: "insensitive" } },
-              { username: { contains: search, mode: "insensitive" } },
-            ],
-          }
-        : {}),
-    },
+    role: filters.role,
+    status: filters.status,
+    ...(search
+      ? {
+          OR: [
+            { name: { contains: search, mode: "insensitive" } },
+            { email: { contains: search, mode: "insensitive" } },
+            { username: { contains: search, mode: "insensitive" } },
+          ],
+        }
+      : {}),
+  };
+}
+
+export function buildFindManyUsersArgs(filters: UserFilters) {
+  const where = buildUsersWhereInput(filters);
+  const shouldPaginate = filters.page !== undefined || filters.limit !== undefined;
+  const page = Math.max(1, Math.floor(filters.page ?? 1));
+  const limit = Math.min(100, Math.max(1, Math.floor(filters.limit ?? 10)));
+
+  return {
+    where,
     select: USER_PUBLIC_SELECT,
     orderBy: { createdAt: "desc" as const },
+    ...(shouldPaginate ? { skip: (page - 1) * limit, take: limit } : {}),
   } satisfies Prisma.UserFindManyArgs;
+}
+
+export function buildCountManyUsersArgs(filters: UserFilters) {
+  return {
+    where: buildUsersWhereInput(filters),
+  } satisfies Prisma.UserCountArgs;
 }
 
 export function buildUserRoleGroupArgs() {
@@ -136,6 +157,7 @@ export function buildCreateUserArgs(input: CreateUserPersistenceInput) {
       role: input.role,
       status: input.status,
       mosqueId: input.mosqueId,
+      districtCode: input.districtCode ?? null,
       emailVerifiedAt: input.emailVerifiedAt,
     },
     include: USER_WITH_MOSQUE_INCLUDE,
@@ -153,6 +175,7 @@ export function buildUpdateUserArgs(user: UserEntity) {
       status: user.status,
       sessionVersion: user.sessionVersion,
       mosqueId: user.mosqueId,
+      districtCode: user.districtCode,
       emailVerifiedAt: user.emailVerifiedAt,
     },
     include: USER_WITH_MOSQUE_INCLUDE,
@@ -163,6 +186,32 @@ export function buildDeleteUserArgs(id: string) {
   return {
     where: { id },
   } satisfies Prisma.UserDeleteArgs;
+}
+
+export function buildFindUserDeletionContextArgs(id: string) {
+  return {
+    where: { id },
+    select: {
+      id: true,
+      role: true,
+      mosqueId: true,
+    },
+  } satisfies Prisma.UserFindUniqueArgs;
+}
+
+export function buildCountOtherMosqueUsersArgs(mosqueId: string, excludeUserId: string) {
+  return {
+    where: {
+      mosqueId,
+      id: { not: excludeUserId },
+    },
+  } satisfies Prisma.UserCountArgs;
+}
+
+export function buildDeleteMosqueByIdArgs(mosqueId: string) {
+  return {
+    where: { id: mosqueId },
+  } satisfies Prisma.MosqueDeleteArgs;
 }
 
 export function buildUpdateLastLoginArgs(userId: string, loggedInAt: Date) {
@@ -197,4 +246,10 @@ export function buildMosqueExistsCountArgs(mosqueId: string) {
   return {
     where: { id: mosqueId },
   } satisfies Prisma.MosqueCountArgs;
+}
+
+export function buildDistrictExistsCountArgs(districtCode: string) {
+  return {
+    where: { code: districtCode },
+  } satisfies Prisma.DistrictCountArgs;
 }

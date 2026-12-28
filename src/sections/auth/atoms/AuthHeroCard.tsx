@@ -86,7 +86,8 @@ export function AuthHeroCard({ title, subtitle }: AuthHeroCardProps) {
 
         <div className="hidden space-y-6 pt-4 lg:block">
           <h2 className="font-display text-2xl font-bold leading-snug tracking-tight text-white">
-            Sistem Pendataan &amp; Manajemen Takmir Masjid serta Musholla Berhaluan/Berkarakter ASWAJA di Kota Tangerang
+            Sistem Pendataan &amp; Manajemen Takmir Masjid serta Musholla Berhaluan/Berkarakter
+            ASWAJA di Kota Tangerang
           </h2>
           <div className="space-y-4">
             {HIGHLIGHTS.map((item) => {

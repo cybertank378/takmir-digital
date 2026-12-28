@@ -60,10 +60,7 @@ export function AdminMosqueVerificationWorkspace({
       if (districtFilter !== "ALL" && m.districtName !== districtFilter) {
         return false;
       }
-      if (
-        statusFilter === "BELUM_TERVERIFIKASI" &&
-        m.verificationStatus === "TERVERIFIKASI"
-      ) {
+      if (statusFilter === "BELUM_TERVERIFIKASI" && m.verificationStatus === "TERVERIFIKASI") {
         return false;
       }
       if (statusFilter === "MENUNGGU_VERIFIKASI" && !WAITING_STATUSES.has(m.verificationStatus)) {
@@ -80,7 +77,7 @@ export function AdminMosqueVerificationWorkspace({
       if (!q) return true;
       return (
         m.name.toLowerCase().includes(q) ||
-        m.ltmnuCode.toLowerCase().includes(q) ||
+        (m.ltmnuCode ?? "").toLowerCase().includes(q) ||
         m.districtName.toLowerCase().includes(q)
       );
     });

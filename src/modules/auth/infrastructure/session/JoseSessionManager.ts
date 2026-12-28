@@ -29,6 +29,7 @@ export class JoseSessionManager implements SessionManagerPort {
     return new SignJWT({
       role: payload.role,
       mosqueId: payload.mosqueId,
+      districtCode: payload.districtCode ?? null,
       sessionVersion: payload.sessionVersion,
     })
       .setProtectedHeader({ alg: "HS256" })
@@ -54,11 +55,13 @@ export class JoseSessionManager implements SessionManagerPort {
       }
 
       const mosqueId = typeof payload.mosqueId === "string" ? payload.mosqueId : null;
+      const districtCode = typeof payload.districtCode === "string" ? payload.districtCode : null;
 
       return {
         userId: payload.sub,
         role: payload.role,
         mosqueId,
+        districtCode,
         sessionVersion: payload.sessionVersion,
       };
     } catch {

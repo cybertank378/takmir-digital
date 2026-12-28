@@ -47,8 +47,9 @@ export function createAuthController(): AuthController {
     new LoginUseCase(userRepo, passwordHasher, sessionManager, auditLogger),
     new LogoutUseCase(userRepo, sessionManager, auditLogger),
     new RequestPasswordResetUseCase(userRepo, tokenRepo, otpGenerator, emailSender, auditLogger),
-    new ResetPasswordUseCase(userRepo, tokenRepo, otpGenerator, passwordHasher),
-    new ChangePasswordUseCase(userRepo, passwordHasher, sessionManager),
+    new ResetPasswordUseCase(userRepo, tokenRepo, otpGenerator, passwordHasher, auditLogger),
+    new ChangePasswordUseCase(userRepo, passwordHasher, sessionManager, auditLogger),
     new DevQuickLoginUseCase(userRepo, sessionManager, auditLogger),
+    auditLogger,
   );
 }

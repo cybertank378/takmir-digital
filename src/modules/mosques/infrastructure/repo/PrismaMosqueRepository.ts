@@ -33,7 +33,7 @@ import type {
 export class PrismaMosqueRepository implements MosqueRepositoryPort {
   async findMosqueBasicIdentity(mosqueId: string): Promise<{
     readonly name: string;
-    readonly ltmnuCode: string;
+    readonly ltmnuCode: string | null;
     readonly verificationStatus: VerificationStatus;
     readonly publicationStatus: PublicationStatus;
   } | null> {

@@ -9,6 +9,7 @@ import type {
 
 export interface BrandingRequestQueryFilter {
   readonly mosqueId?: string;
+  readonly districtCode?: string;
   readonly status?: DomainBrandingRequestStatus;
 }
 
@@ -17,6 +18,7 @@ export function buildBrandingRequestQuery(
 ): BrandingRequestQueryFilter {
   return {
     mosqueId: filter.mosqueId?.trim() || undefined,
+    districtCode: filter.districtCode?.trim() || undefined,
     status: filter.status,
   };
 }
@@ -25,6 +27,7 @@ export const BRANDING_REQUEST_MOSQUE_SELECT = {
   select: {
     name: true,
     ltmnuCode: true,
+    districtCode: true,
   },
 } as const;
 
@@ -43,6 +46,7 @@ export function buildFindMosqueBrandingEligibilityArgs(mosqueId: string) {
       id: true,
       name: true,
       ltmnuCode: true,
+      districtCode: true,
       verificationStatus: true,
       publicationStatus: true,
     },
@@ -91,8 +95,9 @@ export function buildListBrandingRequestsByMosqueArgs(mosqueId: string) {
   } satisfies Prisma.BrandingRequestFindManyArgs;
 }
 
-export function buildListAllBrandingRequestsArgs() {
+export function buildListAllBrandingRequestsArgs(districtCode?: string) {
   return {
+    ...(districtCode ? { where: { mosque: { is: { districtCode } } } } : {}),
     include: BRANDING_REQUEST_INCLUDE,
     orderBy: { createdAt: "desc" as const },
   } satisfies Prisma.BrandingRequestFindManyArgs;

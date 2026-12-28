@@ -11,6 +11,7 @@ export interface BrandingRequestProps {
   readonly mosqueId: string;
   readonly mosqueName: string;
   readonly mosqueLtmnuCode?: string;
+  readonly mosqueDistrictCode?: string | null;
   readonly requestedById: string;
   readonly type: DomainBrandingRequestType;
   readonly status: DomainBrandingRequestStatus;
@@ -32,6 +33,10 @@ export class BrandingRequestEntity extends BaseEntity<BrandingRequestProps> {
 
   get mosqueId(): string {
     return this.props.mosqueId;
+  }
+
+  get mosqueDistrictCode(): string | null {
+    return this.props.mosqueDistrictCode ?? null;
   }
 
   get type(): DomainBrandingRequestType {

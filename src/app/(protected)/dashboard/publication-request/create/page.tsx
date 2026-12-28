@@ -4,14 +4,14 @@ import { getAuthenticatedActor } from "@/security/AuthContext";
 import { canAccess } from "@/security/fieldGuard";
 
 export default async function CreatePublicationRequestPage() {
-    const actor = await getAuthenticatedActor();
-    if (!actor) {
-        redirect("/login");
-    }
+  const actor = await getAuthenticatedActor();
+  if (!actor) {
+    redirect("/login");
+  }
 
-    if (!canAccess(actor.role, "mosque:publication:request")) {
-        redirect("/dashboard/publication-request");
-    }
+  if (!canAccess(actor.role, "mosque:publication:request")) {
+    redirect("/dashboard/publication-request");
+  }
 
-    return <CreatePublicationSection />;
+  return <CreatePublicationSection />;
 }

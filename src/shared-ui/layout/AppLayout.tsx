@@ -117,9 +117,7 @@ export default function AppLayout({
           ref={mainRef}
           className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto scroll-smooth overscroll-y-contain"
         >
-          <div className="w-full px-3 pt-4 pb-24 sm:px-4 md:px-6 md:py-6 md:pb-8">
-            {children}
-          </div>
+          <div className="w-full px-3 pt-4 pb-24 sm:px-4 md:px-6 md:py-6 md:pb-8">{children}</div>
         </main>
       </div>
 

@@ -40,6 +40,7 @@ describe("UserEntity", () => {
       sessionVersion: 1,
       mosqueId: null,
       mosqueName: null,
+      districtCode: "367106",
       emailVerifiedAt: baseDate,
       lastLoginAt: null,
       createdAt: baseDate,
@@ -58,6 +59,7 @@ describe("UserEntity", () => {
         role: "ADMIN_LTMNU",
         status: "NONAKTIF",
         mosqueId: null,
+        districtCode: "367106",
       },
       baseDate,
     );

@@ -36,7 +36,7 @@ export function mapPortalMosqueRowToCandidate(
 ): RawPublicMosqueCandidate {
   return {
     id: row.id,
-    ltmnuCode: row.ltmnuCode,
+    ltmnuCode: row.ltmnuCode ?? "",
     name: row.name,
     popularName: row.popularName,
     type: row.type,

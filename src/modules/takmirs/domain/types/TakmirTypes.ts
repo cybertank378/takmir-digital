@@ -13,7 +13,7 @@ export const NU_ORG_CATALOG: Readonly<
     orgNames: [
       "PBNU (Pengurus Besar NU)",
       "PWNU Banten",
-      "PCNU Kota Tangerang",
+      "LTMNU Kota Tangerang",
       "MWCNU Kecamatan",
       "PRNU (Pengurus Ranting NU)",
     ],

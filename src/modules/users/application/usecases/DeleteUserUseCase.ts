@@ -50,18 +50,21 @@ export class DeleteUserUseCase {
 
     await this.userRepository.delete(targetId);
 
+    const deletedMosqueId = existing.role === UserRole.PENGURUS_MASJID ? existing.mosqueId : null;
+
     if (this.auditLogger) {
       await this.auditLogger.log({
         action: "ADMIN_DELETE_ACCOUNT",
         entityType: "User",
         entityId: existing.id,
         userId: currentActor.userId,
-        mosqueId: existing.mosqueId,
+        mosqueId: existing.role === UserRole.PENGURUS_MASJID ? null : existing.mosqueId,
         ipAddress: meta?.ipAddress ?? null,
         userAgent: meta?.userAgent ?? null,
         metadata: {
           deletedUsername: existing.username,
           deletedRole: existing.role,
+          deletedMosqueId,
         },
       });
     }

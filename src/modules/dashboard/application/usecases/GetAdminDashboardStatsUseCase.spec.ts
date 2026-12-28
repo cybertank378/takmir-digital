@@ -43,6 +43,7 @@ describe("GetAdminDashboardStatsUseCase", () => {
       userId: "u-2",
       role: "ADMIN_LTMNU",
       mosqueId: null,
+      districtCode: "367106",
       sessionVersion: 1,
       name: "Admin",
       email: "a@ltmnu.or.id",

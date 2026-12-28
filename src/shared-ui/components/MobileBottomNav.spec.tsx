@@ -3,10 +3,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { BarChart3, Home, Map as MapIcon, Settings, Users } from "lucide-react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PortalMobileBottomNav } from "@/sections/portal/molecules/PortalMobileBottomNav";
-import {
-  MobileBottomNav,
-  type MobileBottomNavItem,
-} from "@/shared-ui/components/MobileBottomNav";
+import { MobileBottomNav, type MobileBottomNavItem } from "@/shared-ui/components/MobileBottomNav";
 
 afterEach(() => {
   cleanup();
@@ -61,11 +58,7 @@ describe("MobileBottomNav", () => {
   it("mendukung mode icon-only dengan aria-label, title, dan sr-only text", () => {
     const onSelect = vi.fn();
     render(
-      <MobileBottomNav
-        items={SIX_ITEMS.slice(0, 3)}
-        onSelect={onSelect}
-        displayMode="icon-only"
-      />,
+      <MobileBottomNav items={SIX_ITEMS.slice(0, 3)} onSelect={onSelect} displayMode="icon-only" />,
     );
 
     const homeBtn = screen.getByRole("button", { name: "Dashboard Utama" });
@@ -76,11 +69,7 @@ describe("MobileBottomNav", () => {
   it("mendukung mode text-only tanpa merender ikon pada bar utama", () => {
     const onSelect = vi.fn();
     render(
-      <MobileBottomNav
-        items={SIX_ITEMS.slice(0, 3)}
-        onSelect={onSelect}
-        displayMode="text-only"
-      />,
+      <MobileBottomNav items={SIX_ITEMS.slice(0, 3)} onSelect={onSelect} displayMode="text-only" />,
     );
 
     const homeBtn = screen.getByRole("button", { name: "Dashboard Utama" });

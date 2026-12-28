@@ -6,7 +6,11 @@ import type {
   AdminMosqueSummaryDTO,
   MosqueVerificationRepositoryPort,
 } from "@/modules/mosques/domain/interfaces/MosqueVerificationRepositoryPort";
-import { type AuthenticatedActor, assertRole } from "@/security/Permissions";
+import {
+  type AuthenticatedActor,
+  assertRole,
+  resolveAdminDistrictScope,
+} from "@/security/Permissions";
 
 export class ListMosquesAdminUseCase {
   constructor(private readonly repo: MosqueVerificationRepositoryPort) {}
@@ -18,7 +22,14 @@ export class ListMosquesAdminUseCase {
     const roleCheck = assertRole(actor, [UserRole.ADMIN_LTMNU, UserRole.SUPER_ADMIN]);
     if (!roleCheck.ok) return err(roleCheck.error);
 
-    const list = await this.repo.listMosquesAdmin(filters);
+    const scopeCheck = resolveAdminDistrictScope(roleCheck.value, "melihat daftar masjid");
+    if (!scopeCheck.ok) return err(scopeCheck.error);
+
+    const scopedFilters: AdminMosqueListFilters = scopeCheck.value
+      ? { ...filters, districtCode: scopeCheck.value }
+      : filters;
+
+    const list = await this.repo.listMosquesAdmin(scopedFilters);
     return ok(list);
   }
 }

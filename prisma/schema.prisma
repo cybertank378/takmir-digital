@@ -122,6 +122,7 @@ model District {
   isActive     Boolean       @default(true) @map("is_active")
   subDistricts SubDistrict[]
   mosques      Mosque[]
+  users        User[]
   createdAt    DateTime      @default(now()) @map("created_at")
   updatedAt    DateTime      @updatedAt @map("updated_at")
 
@@ -207,12 +208,14 @@ model User {
   status          AccountStatus @default(MENUNGGU_VERIFIKASI_EMAIL)
   sessionVersion  Int           @default(1) @map("session_version")
   mosqueId        String?       @map("mosque_id") @db.Uuid
+  districtCode    String?       @map("district_code") @db.VarChar(16)
   emailVerifiedAt DateTime?     @map("email_verified_at")
   lastLoginAt     DateTime?     @map("last_login_at")
   createdAt       DateTime      @default(now()) @map("created_at")
   updatedAt       DateTime      @updatedAt @map("updated_at")
 
   mosque                       Mosque?                @relation(fields: [mosqueId], references: [id], onDelete: SetNull)
+  district                     District?              @relation(fields: [districtCode], references: [code], onDelete: SetNull)
   authTokens                   AuthToken[]
   versionHistories             MosqueVersionHistory[] @relation("VersionChangedBy")
   adminVerifications           VerificationLog[]      @relation("VerificationAdmin")
@@ -227,6 +230,7 @@ model User {
 
   @@index([role, status])
   @@index([mosqueId])
+  @@index([districtCode])
   @@map("users")
 }
 
@@ -254,7 +258,7 @@ model AuthToken {
 
 model Mosque {
   id                   String               @id @default(uuid()) @db.Uuid
-  ltmnuCode            String               @unique @map("ltmnu_code") @db.VarChar(32)
+  ltmnuCode            String?              @unique @map("ltmnu_code") @db.VarChar(32)
   name                 String               @db.VarChar(200)
   popularName          String?              @map("popular_name") @db.VarChar(200)
   type                 WorshipPlaceType     @default(MASJID)

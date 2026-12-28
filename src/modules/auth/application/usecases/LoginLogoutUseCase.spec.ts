@@ -75,6 +75,9 @@ describe("LoginUseCase & LogoutUseCase", () => {
       async mosqueExists() {
         return true;
       },
+      async districtExists() {
+        return true;
+      },
     };
 
     const hasher: PasswordHasherPort = {
@@ -172,9 +175,9 @@ describe("LoginUseCase & LogoutUseCase", () => {
     expect(auditLogs[0]?.action).toBe("AUTH_LOGIN_FAILED");
   });
 
-  it("rejects unverified or inactive account with ForbiddenError", async () => {
+  it("rejects unverified or inactive account with ForbiddenError and logs AUTH_LOGIN_BLOCKED", async () => {
     // Arrange
-    const { loginUseCase } = createDeps("MENUNGGU_VERIFIKASI_EMAIL");
+    const { loginUseCase, auditLogs } = createDeps("MENUNGGU_VERIFIKASI_EMAIL");
 
     // Act
     const res = await loginUseCase.execute(
@@ -185,11 +188,13 @@ describe("LoginUseCase & LogoutUseCase", () => {
     // Assert
     expect(res.ok).toBe(false);
     if (!res.ok) expect(res.error).toBeInstanceOf(ForbiddenError);
+    expect(auditLogs[0]?.action).toBe("AUTH_LOGIN_BLOCKED");
+    expect(auditLogs[0]?.metadata).toMatchObject({ reason: "EMAIL_NOT_VERIFIED" });
   });
 
   it("rejects unknown user with UnauthorizedError and inactive user with ForbiddenError", async () => {
     // Arrange
-    const { loginUseCase } = createDeps("NONAKTIF");
+    const { loginUseCase, auditLogs } = createDeps("NONAKTIF");
 
     // Act
     const unknownRes = await loginUseCase.execute(
@@ -206,6 +211,10 @@ describe("LoginUseCase & LogoutUseCase", () => {
     if (!unknownRes.ok) expect(unknownRes.error).toBeInstanceOf(UnauthorizedError);
     expect(inactiveRes.ok).toBe(false);
     if (!inactiveRes.ok) expect(inactiveRes.error).toBeInstanceOf(ForbiddenError);
+    expect(auditLogs[0]?.action).toBe("AUTH_LOGIN_FAILED");
+    expect(auditLogs[0]?.metadata).toMatchObject({ reason: "USER_NOT_FOUND" });
+    expect(auditLogs[1]?.action).toBe("AUTH_LOGIN_BLOCKED");
+    expect(auditLogs[1]?.metadata).toMatchObject({ reason: "ACCOUNT_INACTIVE" });
   });
 
   it("clears session cookie and increments sessionVersion on logout to invalidate all sessions", async () => {
@@ -234,5 +243,18 @@ describe("LoginUseCase & LogoutUseCase", () => {
     expect(res.ok).toBe(true);
     expect(getCookieToken()).toBeNull();
     expect(getSessionVersion()).toBe(4);
+  });
+
+  it("logs AUTH_LOGOUT_ANONYMOUS when logout is called without an active session", async () => {
+    const { logoutUseCase, auditLogs } = createDeps("AKTIF");
+
+    const res = await logoutUseCase.execute(null, {
+      ipAddress: "127.0.0.1",
+      userAgent: "Vitest",
+    });
+
+    expect(res.ok).toBe(true);
+    expect(auditLogs[0]?.action).toBe("AUTH_LOGOUT_ANONYMOUS");
+    expect(auditLogs[0]?.metadata).toMatchObject({ reason: "NO_ACTIVE_SESSION" });
   });
 });

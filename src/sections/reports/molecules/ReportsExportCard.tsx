@@ -12,6 +12,7 @@ import { SelectField } from "@/shared-ui/components/SelectField";
 
 interface ReportsExportCardProps {
   readonly actorRole: DomainUserRole;
+  readonly assignedDistrictName?: string | null;
   readonly districtStats: readonly DistrictStatRow[];
   readonly totalMosques: number;
   readonly onPreparePrintReport: (report: ComprehensiveReportPayload) => void;
@@ -37,12 +38,16 @@ const MOSQUE_TYPE_OPTIONS = [
 
 export function ReportsExportCard({
   actorRole,
+  assignedDistrictName,
   districtStats,
   totalMosques,
   onPreparePrintReport,
 }: ReportsExportCardProps) {
   const reportsApi = useReportsApi();
-  const [selectedDistrict, setSelectedDistrict] = useState("");
+  const isDistrictLocked = actorRole === UserRole.ADMIN_LTMNU && Boolean(assignedDistrictName);
+  const [selectedDistrict, setSelectedDistrict] = useState(
+    isDistrictLocked ? (assignedDistrictName ?? "") : "",
+  );
   const [selectedStatus, setSelectedStatus] = useState("");
   const [selectedType, setSelectedType] = useState("");
   const [activeAction, setActiveAction] = useState<"excel" | "csv" | "pdf" | null>(null);
@@ -51,16 +56,23 @@ export function ReportsExportCard({
   const isSuperAdmin = actorRole === UserRole.SUPER_ADMIN;
   const isManager = actorRole === UserRole.PENGURUS_MASJID;
 
-  const districtOptions = useMemo(
-    () => [
+  const districtOptions = useMemo(() => {
+    if (isDistrictLocked && assignedDistrictName) {
+      return [
+        {
+          value: assignedDistrictName,
+          label: `Kec. ${assignedDistrictName} (Wilayah Tugas)`,
+        },
+      ];
+    }
+    return [
       { value: "", label: `Semua Kecamatan (${districtStats.length} wilayah)` },
       ...districtStats.map((d) => ({
         value: d.districtName,
         label: `${d.districtName} (${d.total})`,
       })),
-    ],
-    [districtStats],
-  );
+    ];
+  }, [assignedDistrictName, districtStats, isDistrictLocked]);
 
   const includedSections = useMemo(() => {
     if (isManager) {
@@ -146,7 +158,9 @@ export function ReportsExportCard({
           <p className="text-xs text-[#64748b]">
             Seluruh data masjid ({totalMosques} data), pengurus takmir, inventaris fasilitas,
             kegiatan 7 bidang, dan rekapitulasi digabung dalam{" "}
-            <strong className="text-[#172b24]">satu dokumen resmi berkop PCNU / LTMNU</strong>{" "}
+            <strong className="text-[#172b24]">
+              satu dokumen resmi berkop LTMNU Kota Tangerang
+            </strong>{" "}
             sesuai hak akses peran Anda.
           </p>
         </div>
@@ -209,8 +223,11 @@ export function ReportsExportCard({
         <div className="mt-4 grid grid-cols-1 gap-3 rounded-xl border border-[#e2e8f0] bg-[#f8fafc] p-3.5 sm:grid-cols-3">
           <SelectField
             label="Filter Kecamatan"
-            value={selectedDistrict}
-            onChange={(e) => setSelectedDistrict(e.target.value)}
+            value={isDistrictLocked ? (assignedDistrictName ?? "") : selectedDistrict}
+            disabled={isDistrictLocked}
+            onChange={(e) => {
+              if (!isDistrictLocked) setSelectedDistrict(e.target.value);
+            }}
             options={districtOptions}
           />
           <SelectField

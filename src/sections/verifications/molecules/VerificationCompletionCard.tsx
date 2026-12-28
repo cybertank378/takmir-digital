@@ -18,14 +18,7 @@ export function VerificationCompletionCard({
       <div className="mt-3 flex items-center gap-3">
         <div className="relative h-14 w-14 shrink-0">
           <svg className="h-14 w-14 -rotate-90" viewBox="0 0 60 60" aria-hidden="true">
-            <circle
-              cx="30"
-              cy="30"
-              r={ringRadius}
-              fill="none"
-              stroke="#e2e8f0"
-              strokeWidth="6"
-            />
+            <circle cx="30" cy="30" r={ringRadius} fill="none" stroke="#e2e8f0" strokeWidth="6" />
             <circle
               cx="30"
               cy="30"

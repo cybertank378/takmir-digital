@@ -31,6 +31,13 @@ export class DevQuickLoginUseCase {
     const username = DEV_USERNAMES[role];
     const user = await this.userRepo.findByUsername(username);
     if (!user) {
+      await this.auditLogger.log({
+        action: "AUTH_DEV_QUICK_LOGIN_FAILED",
+        entityType: "User",
+        ipAddress: meta.ipAddress,
+        userAgent: meta.userAgent,
+        metadata: { role, username, reason: "DEV_USER_NOT_SEEDED" },
+      });
       return err(
         new NotFoundError(
           `Akun pengujian "${username}" belum di-seed. Jalankan npm run db:seed:dev terlebih dahulu.`,
@@ -39,6 +46,16 @@ export class DevQuickLoginUseCase {
     }
 
     if (!user.isActive()) {
+      await this.auditLogger.log({
+        action: "AUTH_DEV_QUICK_LOGIN_FAILED",
+        entityType: "User",
+        entityId: user.id,
+        userId: user.id,
+        mosqueId: user.mosqueId,
+        ipAddress: meta.ipAddress,
+        userAgent: meta.userAgent,
+        metadata: { role, username, reason: "ACCOUNT_INACTIVE", status: user.status },
+      });
       return err(new ForbiddenError("Akun pengujian saat ini tidak aktif."));
     }
 
@@ -48,6 +65,7 @@ export class DevQuickLoginUseCase {
       userId: user.id,
       role: user.role,
       mosqueId: user.mosqueId,
+      districtCode: user.districtCode,
       sessionVersion: nextSessionVersion,
     });
 

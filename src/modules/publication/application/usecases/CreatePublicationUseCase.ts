@@ -16,6 +16,7 @@ import type { PublicationRepositoryPort } from "@/modules/publication/domain/int
 import { mapPublicationToDTO } from "@/modules/publication/domain/mappers/PublicationMapper";
 import { assertCanSubmitPublication } from "@/modules/publication/domain/policies/PublicationAuthorizationPolicy";
 import type { PublicationActor } from "@/modules/publication/domain/types/PublicationMetadata";
+import { assertMosqueInAdminScope } from "@/security/Permissions";
 
 const MIME_TO_EXT: Readonly<Record<string, string>> = {
   "image/jpeg": "jpg",
@@ -82,6 +83,15 @@ export class CreatePublicationUseCase {
     const mosque = await this.repository.findMosqueEligibility(dto.mosqueId);
     if (!mosque) {
       return err(new DomainError("NOT_FOUND", "Data masjid tidak ditemukan.", 404));
+    }
+
+    const districtCheck = assertMosqueInAdminScope(
+      actor,
+      { districtCode: mosque.districtCode },
+      "mengajukan publikasi",
+    );
+    if (!districtCheck.ok) {
+      return districtCheck;
     }
 
     if (mosque.verificationStatus !== "TERVERIFIKASI") {

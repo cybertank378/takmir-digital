@@ -6,7 +6,7 @@ import { createNotificationController } from "../../_factory";
  * Mengambil statistik antrean pengiriman WAHA saat ini (Super Admin / CRON_SECRET).
  */
 export async function GET(request: NextRequest) {
-    return createNotificationController().handleGetQueueStats(request);
+  return createNotificationController().handleGetQueueStats(request);
 }
 
 /**
@@ -14,5 +14,5 @@ export async function GET(request: NextRequest) {
  * Memproses / menguras antrean notifikasi WAHA yang PENDING atau jatuh tempo retry dari PostgreSQL.
  */
 export async function POST(request: NextRequest) {
-    return createNotificationController().handleProcessQueue(request);
+  return createNotificationController().handleProcessQueue(request);
 }

@@ -54,15 +54,16 @@ describe("CloudflareR2StorageService", () => {
       "takmir-digital/avatars/u1/photo.webp",
     );
 
-    expect(() =>
-      new CloudflareR2StorageService({
-        accountId: "acc-1",
-        accessKeyId: "k",
-        secretAccessKey: "s",
-        bucket: "takmir-bucket",
-        publicBaseUrl: "pub-12345.r2.dev",
-        client: createMockS3Client(async () => ({})),
-      }),
+    expect(
+      () =>
+        new CloudflareR2StorageService({
+          accountId: "acc-1",
+          accessKeyId: "k",
+          secretAccessKey: "s",
+          bucket: "takmir-bucket",
+          publicBaseUrl: "pub-12345.r2.dev",
+          client: createMockS3Client(async () => ({})),
+        }),
     ).toThrow("publicBaseUrl for Cloudflare R2 storage must start with http:// or https://");
   });
 
@@ -191,9 +192,7 @@ describe("CloudflareR2StorageService", () => {
     );
     await expect(storage.read("../etc/passwd.txt")).rejects.toThrow("Invalid storageKey");
     await expect(storage.remove("/root/secret.png")).rejects.toThrow("Invalid storageKey");
-    await expect(() => storage.resolvePublicUrl("../etc/passwd.txt")).toThrow(
-      "Invalid storageKey",
-    );
+    await expect(() => storage.resolvePublicUrl("../etc/passwd.txt")).toThrow("Invalid storageKey");
   });
 });
 

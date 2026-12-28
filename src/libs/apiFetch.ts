@@ -1,16 +1,16 @@
 export type ApiCallResult<TData> =
   | {
-    readonly ok: true;
-    readonly data: TData;
-    readonly status: number;
-  }
+      readonly ok: true;
+      readonly data: TData;
+      readonly status: number;
+    }
   | {
-    readonly ok: false;
-    readonly message: string;
-    readonly code?: string;
-    readonly fieldErrors?: Readonly<Record<string, readonly string[]>>;
-    readonly status: number;
-  };
+      readonly ok: false;
+      readonly message: string;
+      readonly code?: string;
+      readonly fieldErrors?: Readonly<Record<string, readonly string[]>>;
+      readonly status: number;
+    };
 
 interface RawApiErrorPayload {
   readonly ok?: boolean;

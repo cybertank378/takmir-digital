@@ -1,5 +1,5 @@
 import type { AdminDashboardStatsDTO } from "@/modules/dashboard/domain/types/AdminDashboardTypes";
 
 export interface AdminDashboardRepositoryPort {
-  getAdminStats(): Promise<AdminDashboardStatsDTO>;
+  getAdminStats(districtCode?: string): Promise<AdminDashboardStatsDTO>;
 }

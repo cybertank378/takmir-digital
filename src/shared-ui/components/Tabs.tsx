@@ -138,9 +138,7 @@ export default function Tabs<T extends string = string>({
 
   const { mobile, tablet, desktop } = responsiveLimits;
   const [menuOpen, setMenuOpen] = useState(false);
-  const [autoMaxTabs, setAutoMaxTabs] = useState<number>(() =>
-    Math.max(1, mobile),
-  );
+  const [autoMaxTabs, setAutoMaxTabs] = useState<number>(() => Math.max(1, mobile));
 
   useEffect(() => {
     if (!responsiveOverflow || typeof maxVisibleTabs === "number") return;
@@ -168,12 +166,9 @@ export default function Tabs<T extends string = string>({
   }, [desktop, maxVisibleTabs, mobile, responsiveOverflow, tablet]);
 
   const effectiveMaxVisibleTabs =
-    typeof maxVisibleTabs === "number"
-      ? Math.max(1, maxVisibleTabs)
-      : autoMaxTabs;
+    typeof maxVisibleTabs === "number" ? Math.max(1, maxVisibleTabs) : autoMaxTabs;
 
-  const hasOverflow =
-    responsiveOverflow && items.length > effectiveMaxVisibleTabs;
+  const hasOverflow = responsiveOverflow && items.length > effectiveMaxVisibleTabs;
 
   // Bagi tab per kelompok dengan clamping agar bar selalu penuh (misal tetap 2 item meski total tab ganjil)
   const { displayedItems, menuItems, isOverflowActive } = useMemo(() => {
@@ -191,15 +186,9 @@ export default function Tabs<T extends string = string>({
     );
     const activeGroupIndex = Math.floor(activeIndex / effectiveMaxVisibleTabs);
     const maxStartIndex = Math.max(0, items.length - effectiveMaxVisibleTabs);
-    const startIndex = Math.min(
-      activeGroupIndex * effectiveMaxVisibleTabs,
-      maxStartIndex,
-    );
+    const startIndex = Math.min(activeGroupIndex * effectiveMaxVisibleTabs, maxStartIndex);
 
-    const currentGroup = items.slice(
-      startIndex,
-      startIndex + effectiveMaxVisibleTabs,
-    );
+    const currentGroup = items.slice(startIndex, startIndex + effectiveMaxVisibleTabs);
     const currentGroupValues = new Set(currentGroup.map((item) => item.value));
 
     return {
@@ -213,10 +202,7 @@ export default function Tabs<T extends string = string>({
     if (!menuOpen) return;
 
     const handleClickOutside = (event: MouseEvent) => {
-      if (
-        menuContainerRef.current &&
-        !menuContainerRef.current.contains(event.target as Node)
-      ) {
+      if (menuContainerRef.current && !menuContainerRef.current.contains(event.target as Node)) {
         setMenuOpen(false);
       }
     };
@@ -251,10 +237,7 @@ export default function Tabs<T extends string = string>({
     handleSelect(item.value);
   };
 
-  const handleTabKeyDown = (
-    event: KeyboardEvent<HTMLButtonElement>,
-    index: number,
-  ) => {
+  const handleTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     const position = enabledDisplayedIndexes.indexOf(index);
     if (position === -1 || enabledDisplayedIndexes.length === 0) return;
 
@@ -265,8 +248,7 @@ export default function Tabs<T extends string = string>({
     }
     if (event.key === "ArrowLeft") {
       nextPosition =
-        (position - 1 + enabledDisplayedIndexes.length) %
-        enabledDisplayedIndexes.length;
+        (position - 1 + enabledDisplayedIndexes.length) % enabledDisplayedIndexes.length;
     }
     if (event.key === "Home") nextPosition = 0;
     if (event.key === "End") nextPosition = enabledDisplayedIndexes.length - 1;
@@ -280,15 +262,10 @@ export default function Tabs<T extends string = string>({
 
   return (
     <div ref={rootRef} className={clsx("relative w-full min-w-0 max-w-full", className)}>
-      <div
-        role="tablist"
-        aria-label={ariaLabel}
-        className={containerStyles[variant]}
-      >
+      <div role="tablist" aria-label={ariaLabel} className={containerStyles[variant]}>
         {displayedItems.map((item, index) => {
           const isActive = item.value === value;
-          const icon =
-            typeof item.icon === "function" ? item.icon(isActive) : item.icon;
+          const icon = typeof item.icon === "function" ? item.icon(isActive) : item.icon;
 
           return (
             <button
@@ -315,9 +292,7 @@ export default function Tabs<T extends string = string>({
                 <span
                   className={clsx(
                     "grid h-9 w-9 shrink-0 place-items-center rounded-lg",
-                    isActive
-                      ? "bg-[#d7ecdf] text-[#16734f]"
-                      : "bg-[#f1f5f9] text-[#475569]",
+                    isActive ? "bg-[#d7ecdf] text-[#16734f]" : "bg-[#f1f5f9] text-[#475569]",
                   )}
                 >
                   {icon}
@@ -380,10 +355,7 @@ export default function Tabs<T extends string = string>({
               >
                 {menuItems.map((item) => {
                   const isActive = item.value === value;
-                  const icon =
-                    typeof item.icon === "function"
-                      ? item.icon(isActive)
-                      : item.icon;
+                  const icon = typeof item.icon === "function" ? item.icon(isActive) : item.icon;
 
                   return (
                     <button
@@ -400,9 +372,7 @@ export default function Tabs<T extends string = string>({
                       )}
                     >
                       <span className="flex min-w-0 flex-1 items-start gap-2.5 overflow-hidden">
-                        {icon ? (
-                          <span className="mt-0.5 shrink-0">{icon}</span>
-                        ) : null}
+                        {icon ? <span className="mt-0.5 shrink-0">{icon}</span> : null}
                         <span className="min-w-0 flex-1 overflow-hidden">
                           <span className="block break-words whitespace-normal [overflow-wrap:anywhere]">
                             {item.label}
@@ -415,10 +385,7 @@ export default function Tabs<T extends string = string>({
                         </span>
                       </span>
                       {isActive ? (
-                        <Check
-                          className="mt-0.5 h-4 w-4 shrink-0 text-[#16734f]"
-                          strokeWidth={2}
-                        />
+                        <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#16734f]" strokeWidth={2} />
                       ) : null}
                     </button>
                   );

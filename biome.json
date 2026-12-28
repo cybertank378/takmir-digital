@@ -16,7 +16,10 @@
       "!**/.next",
       "!**/node_modules",
       "!**/coverage",
-      "!**/prisma/migrations"
+      "!**/prisma/migrations",
+      "!**/waha_sessions",
+      "!**/backups",
+      "!**/logs"
     ]
   },
   "formatter": {

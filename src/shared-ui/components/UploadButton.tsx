@@ -16,10 +16,7 @@ export interface UploadButtonProps {
   readonly onSelectFile?: (file: File) => void;
   readonly onSelectFiles?: (files: readonly File[]) => void;
   readonly onChange?: (event: ChangeEvent<HTMLInputElement>) => void;
-  readonly onUpload?: (
-    file: File,
-    onProgress: (percent: number) => void,
-  ) => Promise<void> | void;
+  readonly onUpload?: (file: File, onProgress: (percent: number) => void) => Promise<void> | void;
 }
 
 export function UploadButton({
@@ -75,9 +72,7 @@ export function UploadButton({
   };
 
   const buttonText =
-    isUploading && progress !== null
-      ? `Mengunggah (${progress}%)...`
-      : children ?? label;
+    isUploading && progress !== null ? `Mengunggah (${progress}%)...` : (children ?? label);
 
   return (
     <div className={className}>

@@ -46,29 +46,35 @@ export type DashboardLatestUserRow = Prisma.UserGetPayload<{
   select: typeof DASHBOARD_LATEST_USER_SELECT;
 }>;
 
-export function buildDashboardDistrictsArgs() {
+export function buildDashboardDistrictsArgs(districtCode?: string) {
   return {
+    ...(districtCode ? { where: { code: districtCode } } : {}),
     select: DASHBOARD_DISTRICT_SELECT,
     orderBy: { name: "asc" as const },
   } satisfies Prisma.DistrictFindManyArgs;
 }
 
-export function buildDashboardMosquesArgs() {
+export function buildDashboardMosquesArgs(districtCode?: string) {
   return {
+    ...(districtCode ? { where: { districtCode } } : {}),
     select: DASHBOARD_MOSQUE_SELECT,
   } satisfies Prisma.MosqueFindManyArgs;
 }
 
-export function buildDashboardStatusGroupArgs() {
+export function buildDashboardStatusGroupArgs(districtCode?: string) {
   return {
+    ...(districtCode ? { where: { districtCode } } : {}),
     by: ["verificationStatus" as const],
     _count: { _all: true as const },
   };
 }
 
-export function buildDashboardLatestUsersArgs() {
+export function buildDashboardLatestUsersArgs(districtCode?: string) {
   return {
-    where: { role: UserRole.PENGURUS_MASJID },
+    where: {
+      role: UserRole.PENGURUS_MASJID,
+      ...(districtCode ? { mosque: { is: { districtCode } } } : {}),
+    },
     select: DASHBOARD_LATEST_USER_SELECT,
     orderBy: { createdAt: "desc" as const },
     take: 5,

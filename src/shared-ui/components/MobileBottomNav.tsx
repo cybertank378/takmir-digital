@@ -50,10 +50,7 @@ export function MobileBottomNav({
   const [moreOpen, setMoreOpen] = useState(false);
   const navRef = useRef<HTMLElement>(null);
 
-  const clampedMaxSlots = Math.min(
-    DEFAULT_MAX_SLOTS,
-    Math.max(2, Math.floor(maxSlots)),
-  );
+  const clampedMaxSlots = Math.min(DEFAULT_MAX_SLOTS, Math.max(2, Math.floor(maxSlots)));
   const hasOverflow = items.length > clampedMaxSlots;
   const visibleItems = hasOverflow
     ? items.slice(0, clampedMaxSlots - 1)

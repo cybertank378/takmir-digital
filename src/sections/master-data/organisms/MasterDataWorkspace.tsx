@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpen, Building2, ClipboardList, MapPin } from "lucide-react";
+import { BookOpen, ClipboardList, MapPin } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type {
   ActivitySectionCode,
@@ -17,9 +17,9 @@ import { MasterDataSummaryCards } from "@/sections/master-data/molecules/MasterD
 import { MasterDataTable } from "@/sections/master-data/molecules/MasterDataTable";
 import Card from "@/shared-ui/components/Card";
 import Divider from "@/shared-ui/components/Divider";
+import { MasjidIcon } from "@/shared-ui/components/Icons";
 import { Modal } from "@/shared-ui/components/Modal";
 import Tabs, { type TabItem } from "@/shared-ui/components/Tabs";
-import { MasjidIcon } from "@/shared-ui/components/Icons";
 
 const ENTITY_TABS: readonly TabItem<MasterDataEntity>[] = [
   {
@@ -203,11 +203,11 @@ export function MasterDataWorkspace({ canModify = false }: MasterDataWorkspacePr
   const inactiveOnPage = useMemo(() => items.filter((item) => !item.isActive).length, [items]);
   const hasActiveFilters = Boolean(
     search.trim() ||
-    statusFilter !== "all" ||
-    districtCodeFilter ||
-    categoryFilter ||
-    sectionCode ||
-    referenceTypeFilter,
+      statusFilter !== "all" ||
+      districtCodeFilter ||
+      categoryFilter ||
+      sectionCode ||
+      referenceTypeFilter,
   );
 
   return (

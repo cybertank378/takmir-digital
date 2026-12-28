@@ -7,6 +7,7 @@ export interface BrandingRequestDTO {
   readonly mosqueId: string;
   readonly mosqueName: string;
   readonly mosqueLtmnuCode?: string;
+  readonly mosqueDistrictCode?: string | null;
   readonly requestedById: string;
   readonly type: DomainBrandingRequestType;
   readonly status: DomainBrandingRequestStatus;
@@ -21,6 +22,7 @@ export interface MosqueBrandingEligibility {
   readonly id: string;
   readonly name: string;
   readonly ltmnuCode: string;
+  readonly districtCode?: string | null;
   readonly verificationStatus: string;
   readonly publicationStatus: string;
 }
