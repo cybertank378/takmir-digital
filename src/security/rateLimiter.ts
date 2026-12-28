@@ -5,10 +5,27 @@ export interface RateLimitResult {
 }
 
 /**
+ * Port abstrak rate limiter sehingga implementasi in-memory (dev/single-instance)
+ * dapat diganti dengan store terdistribusi (Redis/Upstash) pada produksi multi-instance.
+ */
+export interface RateLimiterPort {
+  consume(key: string, now?: number): RateLimitResult | Promise<RateLimitResult>;
+}
+
+export type AuthRateLimiterKey =
+  | "login"
+  | "register"
+  | "forgotPassword"
+  | "verifyEmail"
+  | "resetPassword";
+
+export type AuthRateLimiters = Readonly<Record<AuthRateLimiterKey, RateLimiterPort>>;
+
+/**
  * In-memory sliding-window rate limiter with bounded key capacity to prevent
  * unbounded memory growth under distributed abuse.
  */
-export class SlidingWindowRateLimiter {
+export class SlidingWindowRateLimiter implements RateLimiterPort {
   private readonly hits = new Map<string, number[]>();
 
   constructor(
@@ -52,10 +69,40 @@ export class SlidingWindowRateLimiter {
 
 const FIFTEEN_MINUTES_MS = 15 * 60 * 1000;
 
-export const authRateLimiters = {
-  login: new SlidingWindowRateLimiter(10, FIFTEEN_MINUTES_MS),
-  register: new SlidingWindowRateLimiter(5, FIFTEEN_MINUTES_MS),
-  forgotPassword: new SlidingWindowRateLimiter(5, FIFTEEN_MINUTES_MS),
-  verifyEmail: new SlidingWindowRateLimiter(10, FIFTEEN_MINUTES_MS),
-  resetPassword: new SlidingWindowRateLimiter(10, FIFTEEN_MINUTES_MS),
-} as const;
+export function createInMemoryAuthRateLimiters(): AuthRateLimiters {
+  return {
+    login: new SlidingWindowRateLimiter(10, FIFTEEN_MINUTES_MS),
+    register: new SlidingWindowRateLimiter(5, FIFTEEN_MINUTES_MS),
+    forgotPassword: new SlidingWindowRateLimiter(5, FIFTEEN_MINUTES_MS),
+    verifyEmail: new SlidingWindowRateLimiter(10, FIFTEEN_MINUTES_MS),
+    resetPassword: new SlidingWindowRateLimiter(10, FIFTEEN_MINUTES_MS),
+  };
+}
+
+let activeAuthRateLimiters: AuthRateLimiters = createInMemoryAuthRateLimiters();
+
+export function setAuthRateLimiters(store: AuthRateLimiters): void {
+  activeAuthRateLimiters = store;
+}
+
+export function getAuthRateLimiter(key: AuthRateLimiterKey): RateLimiterPort {
+  return activeAuthRateLimiters[key];
+}
+
+export const authRateLimiters: AuthRateLimiters = {
+  get login() {
+    return activeAuthRateLimiters.login;
+  },
+  get register() {
+    return activeAuthRateLimiters.register;
+  },
+  get forgotPassword() {
+    return activeAuthRateLimiters.forgotPassword;
+  },
+  get verifyEmail() {
+    return activeAuthRateLimiters.verifyEmail;
+  },
+  get resetPassword() {
+    return activeAuthRateLimiters.resetPassword;
+  },
+};

@@ -7,7 +7,7 @@ import { canStartReview } from "@/modules/mosques/domain/policies/VerificationSt
 import type { WorkflowNotificationPort } from "@/modules/notifications/application/dispatchers/AutonomousWorkflowNotifier";
 import { getAuditIpSalt } from "@/security/auditIpSalt";
 import { hashIpAddress } from "@/security/auditLogger";
-import { type AuthenticatedActor, assertRole } from "@/security/Permissions";
+import { type AuthenticatedActor, assertDistrictScope, assertRole } from "@/security/Permissions";
 
 export class StartMosqueReviewUseCase {
   constructor(
@@ -28,6 +28,13 @@ export class StartMosqueReviewUseCase {
     if (!mosque) {
       return err(new NotFoundError("Data masjid tidak ditemukan."));
     }
+
+    const districtCheck = assertDistrictScope(
+      roleCheck.value,
+      mosque.districtCode,
+      "memulai pemeriksaan verifikasi masjid",
+    );
+    if (!districtCheck.ok) return err(districtCheck.error);
 
     const transition = canStartReview(mosque.verificationStatus);
     if (!transition.ok) return err(transition.error);
@@ -57,7 +64,7 @@ export class StartMosqueReviewUseCase {
         category: NotificationCategory.VERIFICATION,
         mosqueId: mosque.id,
         mosqueName: mosque.name,
-        ltmnuCode: mosque.ltmnuCode,
+        ltmnuCode: mosque.ltmnuCode ?? undefined,
         verificationStatus: VerificationStatus.DALAM_PEMERIKSAAN,
         notes: "Pemeriksaan berkas masjid dimulai oleh Admin LTMNU.",
       });

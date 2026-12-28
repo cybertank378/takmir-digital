@@ -15,6 +15,7 @@ export interface AdminCreateUserRequestDTO {
   readonly role: DomainUserRole;
   readonly status: DomainAccountStatus;
   readonly mosqueId: string | null;
+  readonly districtCode?: string | null;
 }
 
 export interface AdminUpdateUserRequestDTO {
@@ -25,6 +26,7 @@ export interface AdminUpdateUserRequestDTO {
   readonly role: DomainUserRole;
   readonly status: DomainAccountStatus;
   readonly mosqueId: string | null;
+  readonly districtCode?: string | null;
 }
 
 export interface DeleteUserRequestDTO {

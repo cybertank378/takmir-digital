@@ -45,8 +45,7 @@ export default async function DashboardQrCardPage({ searchParams }: QrCardPagePr
       ? "/dashboard/facilities"
       : `/dashboard/mosques/${targetMosqueId}`;
 
-  const isEligibleForQr =
-    result.value.verificationStatus === VerificationStatus.TERVERIFIKASI;
+  const isEligibleForQr = result.value.verificationStatus === VerificationStatus.TERVERIFIKASI;
 
   if (!isEligibleForQr) {
     return (

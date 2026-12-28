@@ -67,6 +67,7 @@ async function seedDevAccounts() {
         email: "superadmin.dev@takmirdigital.local",
         name: "Super Admin Dev",
         mosqueId: null,
+        districtCode: null,
       },
       {
         role: "ADMIN_LTMNU" as const,
@@ -74,6 +75,7 @@ async function seedDevAccounts() {
         email: "admin.ltmnu.dev@takmirdigital.local",
         name: "Admin LTMNU Dev",
         mosqueId: null,
+        districtCode: subDistrict.districtCode,
       },
       {
         role: "PENGURUS_MASJID" as const,
@@ -81,6 +83,7 @@ async function seedDevAccounts() {
         email: "pengurus.dev@takmirdigital.local",
         name: "Pengurus Masjid Dev",
         mosqueId: devMosque.id,
+        districtCode: null,
       },
     ];
 
@@ -94,6 +97,7 @@ async function seedDevAccounts() {
           role: acc.role,
           status: "AKTIF",
           mosqueId: acc.mosqueId,
+          districtCode: acc.districtCode,
           emailVerifiedAt: now,
         },
         create: {
@@ -104,6 +108,7 @@ async function seedDevAccounts() {
           role: acc.role,
           status: "AKTIF",
           mosqueId: acc.mosqueId,
+          districtCode: acc.districtCode,
           emailVerifiedAt: now,
         },
       });

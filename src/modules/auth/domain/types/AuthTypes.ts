@@ -8,6 +8,7 @@ export interface SessionPayload {
   readonly userId: string;
   readonly role: DomainUserRole;
   readonly mosqueId: string | null;
+  readonly districtCode?: string | null;
   readonly sessionVersion: number;
 }
 

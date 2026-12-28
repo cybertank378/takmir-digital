@@ -13,6 +13,15 @@ export interface UserFilters {
   readonly search?: string;
   readonly role?: DomainUserRole;
   readonly status?: DomainAccountStatus;
+  readonly page?: number;
+  readonly limit?: number;
+}
+
+export interface UsersPaginationMeta {
+  readonly page: number;
+  readonly limit: number;
+  readonly total: number;
+  readonly totalPages: number;
 }
 
 export interface AccountDashboardStats {
@@ -32,6 +41,8 @@ export interface PublicUserDTO {
   readonly status: DomainAccountStatus;
   readonly mosqueId: string | null;
   readonly mosqueName: string | null;
+  readonly districtCode: string | null;
+  readonly districtName: string | null;
   readonly emailVerifiedAt: Date | null;
   readonly lastLoginAt: Date | null;
   readonly createdAt: Date;

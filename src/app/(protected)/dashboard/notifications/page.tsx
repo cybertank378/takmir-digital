@@ -4,14 +4,14 @@ import NotificationsSection from "@/sections/notifications/pages/NotificationsSe
 import { getAuthenticatedActor } from "@/security/AuthContext";
 
 export const metadata: Metadata = {
-    title: "Pusat Notifikasi | TakmirDigital LTMNU Kota Tangerang",
+  title: "Pusat Notifikasi | TakmirDigital LTMNU Kota Tangerang",
 };
 
 export default async function NotificationsPage() {
-    const actor = await getAuthenticatedActor();
-    if (!actor) {
-        redirect("/login");
-    }
+  const actor = await getAuthenticatedActor();
+  if (!actor) {
+    redirect("/login");
+  }
 
-    return <NotificationsSection role={actor.role} />;
+  return <NotificationsSection role={actor.role} />;
 }

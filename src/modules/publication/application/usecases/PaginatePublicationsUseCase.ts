@@ -7,6 +7,7 @@ import { mapPublicationToDTO } from "@/modules/publication/domain/mappers/Public
 import { assertCanViewPublication } from "@/modules/publication/domain/policies/PublicationAuthorizationPolicy";
 import type { PublicationFilter } from "@/modules/publication/domain/types/PublicationFilter";
 import type { PublicationActor } from "@/modules/publication/domain/types/PublicationMetadata";
+import { resolveAdminDistrictScope } from "@/security/Permissions";
 
 export class PaginatePublicationsUseCase {
   constructor(private readonly repository: PublicationRepositoryPort) {}
@@ -20,8 +21,29 @@ export class PaginatePublicationsUseCase {
       return authResult;
     }
 
-    const scopedFilter: PublicationFilter =
-      actor.role === "ADMIN_LTMNU" ? { ...filter, submittedById: actor.userId } : filter;
+    let scopedFilter: PublicationFilter = filter;
+    if (actor.role === "ADMIN_LTMNU") {
+      const scopeCheck = resolveAdminDistrictScope(
+        {
+          userId: actor.userId,
+          role: actor.role,
+          mosqueId: null,
+          districtCode: actor.districtCode,
+          sessionVersion: 1,
+          name: "",
+          email: "",
+        },
+        "melihat daftar pengajuan publikasi",
+      );
+      if (!scopeCheck.ok) {
+        return scopeCheck;
+      }
+      scopedFilter = {
+        ...filter,
+        submittedById: actor.userId,
+        districtCode: scopeCheck.value,
+      };
+    }
 
     const query = buildPublicationQuery(scopedFilter);
     const { items, total } = await this.repository.paginate(query);

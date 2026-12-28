@@ -31,7 +31,12 @@ export class SuperAdminDecideVerificationUseCase {
       readonly notes: string;
     },
     meta: RequestMetadata,
-  ): Promise<Result<{ readonly status: SuperAdminVerificationDecision }, DomainError>> {
+  ): Promise<
+    Result<
+      { readonly status: SuperAdminVerificationDecision; readonly ltmnuCode: string | null },
+      DomainError
+    >
+  > {
     const roleCheck = assertRole(actor, [UserRole.SUPER_ADMIN]);
     if (!roleCheck.ok) return err(roleCheck.error);
 
@@ -50,7 +55,7 @@ export class SuperAdminDecideVerificationUseCase {
     const trimmedIp = meta.ipAddress?.trim() ?? "";
     const finalNotes = input.notes.trim() || "Disetujui oleh Super Admin LTMNU Kota Tangerang.";
 
-    await this.repo.transitionVerificationAtomic({
+    const txResult = await this.repo.transitionVerificationAtomic({
       mosqueId: mosque.id,
       fromStatus: mosque.verificationStatus,
       toStatus: transition.value,
@@ -64,6 +69,9 @@ export class SuperAdminDecideVerificationUseCase {
         userAgent: meta.userAgent,
       },
     });
+
+    const effectiveLtmnuCode =
+      (txResult && "ltmnuCode" in txResult ? txResult.ltmnuCode : mosque.ltmnuCode) ?? null;
 
     if (this.workflowNotifier) {
       const verificationStatus =
@@ -82,7 +90,7 @@ export class SuperAdminDecideVerificationUseCase {
         mosqueId: mosque.id,
         referenceId: mosque.id,
         mosqueName: mosque.name,
-        ltmnuCode: mosque.ltmnuCode,
+        ltmnuCode: effectiveLtmnuCode ?? undefined,
         serviceLabel: "Verifikasi Masjid",
         verificationStatus,
         notes: finalNotes,
@@ -97,6 +105,6 @@ export class SuperAdminDecideVerificationUseCase {
       }
     }
 
-    return ok({ status: transition.value });
+    return ok({ status: transition.value, ltmnuCode: effectiveLtmnuCode });
   }
 }

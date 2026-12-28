@@ -20,7 +20,7 @@ export interface BrandingRequestRepositoryPort {
   ): Promise<BrandingRequestEntity | null>;
   findById(requestId: string): Promise<BrandingRequestEntity | null>;
   listByMosque(mosqueId: string): Promise<readonly BrandingRequestDTO[]>;
-  listAll(): Promise<readonly BrandingRequestDTO[]>;
+  listAll(districtCode?: string): Promise<readonly BrandingRequestDTO[]>;
   create(input: CreateBrandingRequestInput): Promise<BrandingRequestDTO>;
   update(entity: BrandingRequestEntity): Promise<BrandingRequestDTO>;
   findMosqueEligibility?(mosqueId: string): Promise<MosqueBrandingEligibility | null>;

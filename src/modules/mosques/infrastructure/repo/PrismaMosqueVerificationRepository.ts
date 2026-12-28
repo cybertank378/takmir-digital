@@ -1,10 +1,12 @@
-import { PublicationStatus } from "@/libs/enums";
+import { PublicationStatus, VerificationStatus } from "@/libs/enums";
 import { type Prisma, prisma } from "@/libs/prisma";
 import {
   buildDecidePublicationAtomicArgs,
   buildDecideRegistrationAccountTxArgs,
+  buildFindMosqueForCodeGenerationArgs,
   buildFindMosqueStatusesArgs,
   buildFindRegistrationDecisionUserArgs,
+  buildListIssuedLtmnuCodesArgs,
   buildListMosquesAdminArgs,
   buildListRegistrationsArgs,
   buildListRegistrationsPaginatedArgs,
@@ -32,16 +34,27 @@ import type {
   DomainPublicationStatus,
   DomainVerificationStatus,
 } from "@/modules/mosques/domain/types/MosqueTypes";
+import {
+  computeNextLtmnuSequence,
+  formatLtmnuRegistrationCode,
+} from "@/modules/mosques/domain/utils/ltmnuCodeGenerator";
 
 export class PrismaMosqueVerificationRepository implements MosqueVerificationRepositoryPort {
   async findMosqueStatuses(mosqueId: string): Promise<{
     readonly id: string;
     readonly name: string;
-    readonly ltmnuCode: string;
+    readonly ltmnuCode: string | null;
+    readonly districtCode: string;
     readonly verificationStatus: DomainVerificationStatus;
     readonly publicationStatus: DomainPublicationStatus;
   } | null> {
     return prisma.mosque.findUnique(buildFindMosqueStatusesArgs(mosqueId));
+  }
+
+  async findRegistrationDistrictCode(userId: string): Promise<string | null | undefined> {
+    const row = await prisma.user.findUnique(buildFindRegistrationDecisionUserArgs(userId));
+    if (!row) return undefined;
+    return row.mosque?.districtCode ?? null;
   }
 
   async transitionVerificationAtomic(input: {
@@ -53,14 +66,43 @@ export class PrismaMosqueVerificationRepository implements MosqueVerificationRep
     readonly notes: string;
     readonly auditAction: string;
     readonly audit: AtomicAuditInput;
-  }): Promise<void> {
-    const { mosqueUpdateArgs, verificationLogArgs, auditLogArgs } =
-      buildTransitionVerificationAtomicArgs(input);
+  }): Promise<{ readonly ltmnuCode: string | null }> {
+    return prisma.$transaction(async (tx: Prisma.TransactionClient) => {
+      let issuedCode: string | null = null;
+      let generatedCode: string | undefined;
 
-    await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
+      if (input.toStatus === VerificationStatus.TERVERIFIKASI) {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(3671001)`;
+        const current = await tx.mosque.findUnique(
+          buildFindMosqueForCodeGenerationArgs(input.mosqueId),
+        );
+        if (current && !current.ltmnuCode) {
+          const issuedRows = await tx.mosque.findMany(buildListIssuedLtmnuCodesArgs());
+          const nextSeq = computeNextLtmnuSequence(issuedRows.map((row) => row.ltmnuCode));
+          issuedCode = formatLtmnuRegistrationCode({
+            type: current.type,
+            tier: "T1",
+            districtCode: current.districtCode,
+            subDistrictCode: current.subDistrictCode,
+            sequence: nextSeq,
+          });
+          generatedCode = issuedCode;
+        } else {
+          issuedCode = current?.ltmnuCode ?? null;
+        }
+      }
+
+      const { mosqueUpdateArgs, verificationLogArgs, auditLogArgs } =
+        buildTransitionVerificationAtomicArgs({
+          ...input,
+          ltmnuCode: generatedCode,
+        });
+
       await tx.mosque.update(mosqueUpdateArgs);
       await tx.verificationLog.create(verificationLogArgs);
       await tx.auditLog.create(auditLogArgs);
+
+      return { ltmnuCode: issuedCode };
     });
   }
 
@@ -159,7 +201,7 @@ export class PrismaMosqueVerificationRepository implements MosqueVerificationRep
       ...updated,
       mosqueId: existing.mosqueId,
       mosqueName: existing.mosque?.name,
-      ltmnuCode: existing.mosque?.ltmnuCode,
+      ltmnuCode: existing.mosque?.ltmnuCode ?? undefined,
     };
   }
 }

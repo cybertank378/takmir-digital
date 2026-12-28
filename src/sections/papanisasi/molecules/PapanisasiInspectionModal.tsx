@@ -1,13 +1,6 @@
 "use client";
 
-import {
-  AlertCircle,
-  Check,
-  ChevronLeft,
-  ChevronRight,
-  RotateCcw,
-  X,
-} from "lucide-react";
+import { AlertCircle, Check, ChevronLeft, ChevronRight, RotateCcw, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { PapanisasiReviewDecision } from "@/modules/papanisasi/domain/dto/PapanisasiRequestDTO";
 import type { PapanisasiResponseDTO } from "@/modules/papanisasi/domain/dto/PapanisasiResponseDTO";

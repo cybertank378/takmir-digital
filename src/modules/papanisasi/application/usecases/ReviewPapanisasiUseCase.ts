@@ -11,6 +11,7 @@ import { mapPapanisasiToDTO } from "@/modules/papanisasi/domain/mappers/Papanisa
 import { assertCanApprovePapanisasi } from "@/modules/papanisasi/domain/policies/PapanisasiAuthorizationPolicy";
 import type { PapanisasiActor } from "@/modules/papanisasi/domain/types/PapanisasiMetadata";
 import type { AuditLoggerPort } from "@/security/auditLogger";
+import { assertMosqueInAdminScope } from "@/security/Permissions";
 
 export class ReviewPapanisasiUseCase {
   constructor(
@@ -31,6 +32,15 @@ export class ReviewPapanisasiUseCase {
     if (!existing) {
       return err(new DomainError("NOT_FOUND", "Data pengajuan papanisasi tidak ditemukan.", 404));
     }
+
+    const districtCheck = assertMosqueInAdminScope(
+      actor,
+      {
+        districtCode: existing.mosqueDistrictCode,
+      },
+      "meninjau pengajuan papanisasi",
+    );
+    if (!districtCheck.ok) return districtCheck;
 
     const transitionResult = PapanisasiEntity.validateReviewTransition(
       existing.status,

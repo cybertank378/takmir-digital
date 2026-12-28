@@ -144,12 +144,7 @@ export function VerificationDetailPanel({
               <p className="text-xs text-[#64748b]">
                 Mulai pemeriksaan berkas sebelum memberikan rekomendasi verifikasi.
               </p>
-              <Button
-                type="button"
-                loading={isSubmitting}
-                leftIcon={Play}
-                onClick={onStartReview}
-              >
+              <Button type="button" loading={isSubmitting} leftIcon={Play} onClick={onStartReview}>
                 Mulai Pemeriksaan
               </Button>
             </div>

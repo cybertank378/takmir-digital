@@ -82,6 +82,9 @@ describe("RequestPasswordResetUseCase & ResetPasswordUseCase", () => {
       async mosqueExists() {
         return true;
       },
+      async districtExists() {
+        return true;
+      },
     };
 
     const tokenRepo: AuthTokenRepositoryPort = {
@@ -124,7 +127,12 @@ describe("RequestPasswordResetUseCase & ResetPasswordUseCase", () => {
       },
     };
 
-    const auditLogger: AuditLoggerPort = { async log() {} };
+    const auditLogs: Array<{ action: string; metadata?: Record<string, unknown> }> = [];
+    const auditLogger: AuditLoggerPort = {
+      async log(entry) {
+        auditLogs.push({ action: entry.action, metadata: entry.metadata });
+      },
+    };
     let latestSignedSessionVersion = 0;
     const sessionManager: SessionManagerPort = {
       signSession: async (payload) => {
@@ -139,6 +147,7 @@ describe("RequestPasswordResetUseCase & ResetPasswordUseCase", () => {
     return {
       now,
       sentEmails,
+      auditLogs,
       getUser: () => user,
       getLatestSessionVersion: () => latestSignedSessionVersion,
       requestUseCase: new RequestPasswordResetUseCase(
@@ -148,8 +157,19 @@ describe("RequestPasswordResetUseCase & ResetPasswordUseCase", () => {
         emailSender,
         auditLogger,
       ),
-      resetUseCase: new ResetPasswordUseCase(userRepo, tokenRepo, otpGenerator, passwordHasher),
-      changeUseCase: new ChangePasswordUseCase(userRepo, passwordHasher, sessionManager),
+      resetUseCase: new ResetPasswordUseCase(
+        userRepo,
+        tokenRepo,
+        otpGenerator,
+        passwordHasher,
+        auditLogger,
+      ),
+      changeUseCase: new ChangePasswordUseCase(
+        userRepo,
+        passwordHasher,
+        sessionManager,
+        auditLogger,
+      ),
       loginUseCase: new LoginUseCase(userRepo, passwordHasher, sessionManager, auditLogger),
     };
   };
@@ -323,8 +343,9 @@ describe("RequestPasswordResetUseCase & ResetPasswordUseCase", () => {
     expect(newLogin.ok).toBe(true);
   });
 
-  it("verifies ChangePasswordUseCase checks current password, rotates sessionVersion, and allows re-login", async () => {
-    const { changeUseCase, loginUseCase, getUser, getLatestSessionVersion, now } = setup();
+  it("verifies ChangePasswordUseCase checks current password, rotates sessionVersion, logs audit events, and allows re-login", async () => {
+    const { changeUseCase, loginUseCase, auditLogs, getUser, getLatestSessionVersion, now } =
+      setup();
     const meta = { ipAddress: "127.0.0.1", userAgent: "Vitest" };
     const actor = {
       userId: "u-1",
@@ -346,6 +367,8 @@ describe("RequestPasswordResetUseCase & ResetPasswordUseCase", () => {
       now,
     );
     expect(wrongCurrent.ok).toBe(false);
+    expect(auditLogs.at(-1)?.action).toBe("AUTH_CHANGE_PASSWORD_FAILED");
+    expect(auditLogs.at(-1)?.metadata).toMatchObject({ reason: "INVALID_CURRENT_PASSWORD" });
 
     const changed = await changeUseCase.execute(
       actor,
@@ -360,6 +383,11 @@ describe("RequestPasswordResetUseCase & ResetPasswordUseCase", () => {
     expect(changed.ok).toBe(true);
     expect(getUser().sessionVersion).toBe(2);
     expect(getLatestSessionVersion()).toBe(2);
+    expect(auditLogs.at(-1)?.action).toBe("AUTH_CHANGE_PASSWORD_SUCCESS");
+    expect(auditLogs.at(-1)?.metadata).toMatchObject({
+      role: "PENGURUS_MASJID",
+      sessionVersion: 2,
+    });
 
     const loginNew = await loginUseCase.execute(
       { identifier: "ahmad", password: "ChangedPass#2026!" },

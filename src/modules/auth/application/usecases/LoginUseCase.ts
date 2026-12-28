@@ -58,6 +58,16 @@ export class LoginUseCase {
     }
 
     if (user.status === "MENUNGGU_VERIFIKASI_EMAIL") {
+      await this.auditLogger.log({
+        action: "AUTH_LOGIN_BLOCKED",
+        entityType: "User",
+        entityId: user.id,
+        userId: user.id,
+        mosqueId: user.mosqueId,
+        ipAddress: meta.ipAddress,
+        userAgent: meta.userAgent,
+        metadata: { reason: "EMAIL_NOT_VERIFIED", status: user.status },
+      });
       return err(
         new ForbiddenError(
           "Akun belum terverifikasi. Silakan verifikasi email dengan kode OTP 6 digit terlebih dahulu.",
@@ -66,6 +76,16 @@ export class LoginUseCase {
     }
 
     if (!user.isActive()) {
+      await this.auditLogger.log({
+        action: "AUTH_LOGIN_BLOCKED",
+        entityType: "User",
+        entityId: user.id,
+        userId: user.id,
+        mosqueId: user.mosqueId,
+        ipAddress: meta.ipAddress,
+        userAgent: meta.userAgent,
+        metadata: { reason: "ACCOUNT_INACTIVE", status: user.status },
+      });
       return err(
         new ForbiddenError("Akun Anda saat ini tidak aktif. Hubungi Admin LTMNU Kota Tangerang."),
       );
@@ -77,6 +97,7 @@ export class LoginUseCase {
       userId: user.id,
       role: user.role,
       mosqueId: user.mosqueId,
+      districtCode: user.districtCode,
       sessionVersion: nextSessionVersion,
     });
 
@@ -90,6 +111,11 @@ export class LoginUseCase {
       mosqueId: user.mosqueId,
       ipAddress: meta.ipAddress,
       userAgent: meta.userAgent,
+      metadata: {
+        role: user.role,
+        districtCode: user.districtCode,
+        sessionVersion: nextSessionVersion,
+      },
     });
 
     return ok(user.toPublicDTO());

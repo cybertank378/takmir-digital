@@ -11,9 +11,9 @@ import { ApprovalDetailPanel } from "@/sections/approvals/organisms/ApprovalDeta
 import { ApprovalsAnalyticsRow } from "@/sections/approvals/organisms/ApprovalsAnalyticsRow";
 import { ApprovalsListPanel } from "@/sections/approvals/organisms/ApprovalsListPanel";
 import {
-  ATTENTION_STATUSES,
   type ApprovalDecision,
   type ApprovalKpiStats,
+  ATTENTION_STATUSES,
   type CompletionStatItem,
   type DistrictRecapItem,
   PENDING_STATUSES,
@@ -132,7 +132,7 @@ export function SuperAdminApprovalsWorkspace({
       if (!q) return true;
       return (
         m.name.toLowerCase().includes(q) ||
-        m.ltmnuCode.toLowerCase().includes(q) ||
+        (m.ltmnuCode ?? "").toLowerCase().includes(q) ||
         m.districtName.toLowerCase().includes(q)
       );
     });

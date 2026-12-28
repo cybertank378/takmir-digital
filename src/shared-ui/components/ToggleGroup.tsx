@@ -54,13 +54,9 @@ export default function ToggleGroup<T extends string = string>({
   };
 
   return (
-    <div
-      role="group"
+    <fieldset
       aria-label={ariaLabel}
-      className={clsx(
-        "inline-flex rounded-xl border border-[#e2e8f0] bg-[#f4f7f5] p-1",
-        className,
-      )}
+      className={clsx("inline-flex rounded-xl border border-[#e2e8f0] bg-[#f4f7f5] p-1", className)}
     >
       {options.map((opt) => {
         const isActive = current === opt.value;
@@ -86,6 +82,6 @@ export default function ToggleGroup<T extends string = string>({
           </button>
         );
       })}
-    </div>
+    </fieldset>
   );
 }

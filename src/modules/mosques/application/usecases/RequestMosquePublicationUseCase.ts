@@ -73,7 +73,7 @@ export class RequestMosquePublicationUseCase {
         mosqueId: mosque.id,
         referenceId: mosque.id,
         mosqueName: mosque.name,
-        ltmnuCode: mosque.ltmnuCode,
+        ltmnuCode: mosque.ltmnuCode ?? undefined,
         serviceLabel: "Publikasi Masjid",
         publicationStatus: PublicationStatus.MENUNGGU_PERSETUJUAN,
         submitterUserId: roleCheck.value.userId,

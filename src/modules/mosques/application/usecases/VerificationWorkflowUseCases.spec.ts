@@ -43,6 +43,7 @@ describe("2-Stage Verification, Segregation of Duties & Publication Use Cases", 
         if (mosqueId !== "mosque-1") return null;
         return {
           id: "mosque-1",
+          districtCode: "367106",
           verificationStatus,
           publicationStatus,
         };
@@ -50,6 +51,10 @@ describe("2-Stage Verification, Segregation of Duties & Publication Use Cases", 
       async transitionVerificationAtomic(input) {
         verificationStatus = input.toStatus;
         txLogs.push(`${input.fromStatus}->${input.toStatus}:${input.auditAction}`);
+        if (input.toStatus === VerificationStatus.TERVERIFIKASI) {
+          return { ltmnuCode: "LTMNU-MA-T1 367106100700001" };
+        }
+        return undefined;
       },
       async decidePublicationAtomic(input) {
         publicationStatus = input.decision;
@@ -106,6 +111,7 @@ describe("2-Stage Verification, Segregation of Duties & Publication Use Cases", 
       userId: "admin-1",
       role: "ADMIN_LTMNU",
       mosqueId: null,
+      districtCode: "367106",
       sessionVersion: 1,
       name: "Admin LTMNU",
       email: "admin@ltmnu.or.id",
@@ -195,6 +201,9 @@ describe("2-Stage Verification, Segregation of Duties & Publication Use Cases", 
     expect(r1.ok).toBe(true);
     expect(r2.ok).toBe(true);
     expect(r3.ok).toBe(true);
+    if (r3.ok) {
+      expect(r3.value.ltmnuCode).toBe("LTMNU-MA-T1 367106100700001");
+    }
     expect(r4.ok).toBe(true);
     expect(getStatuses()).toEqual({
       verificationStatus: "TERVERIFIKASI",
@@ -218,6 +227,7 @@ describe("2-Stage Verification, Segregation of Duties & Publication Use Cases", 
       expect.objectContaining({
         category: NotificationCategory.VERIFICATION,
         mosqueId: "mosque-1",
+        ltmnuCode: "LTMNU-MA-T1 367106100700001",
         verificationStatus: VerificationStatus.TERVERIFIKASI,
       }),
     );
@@ -658,5 +668,91 @@ describe("2-Stage Verification, Segregation of Duties & Publication Use Cases", 
         notes: "Data KTP tidak sesuai",
       }),
     });
+  });
+
+  it("rejects ADMIN_LTMNU from reviewing or recommending mosques outside their assigned district", async () => {
+    const { startReview, recommend, adminLtmnu } = setup("DIAJUKAN");
+    const otherDistrictAdmin: AuthenticatedActor = {
+      ...adminLtmnu,
+      userId: "admin-other",
+      districtCode: "367101",
+    };
+    const meta = { ipAddress: "127.0.0.1", userAgent: "Vitest" };
+
+    const reviewDenied = await startReview.execute(otherDistrictAdmin, "mosque-1", meta);
+    expect(reviewDenied.ok).toBe(false);
+    if (!reviewDenied.ok) {
+      expect(reviewDenied.error).toBeInstanceOf(ForbiddenError);
+    }
+
+    const recommendSetup = setup("DALAM_PEMERIKSAAN");
+    const recommendDenied = await recommendSetup.recommend.execute(
+      otherDistrictAdmin,
+      {
+        mosqueId: "mosque-1",
+        decision: "DIREKOMENDASIKAN",
+        notes: "Lintas kecamatan",
+      },
+      meta,
+    );
+    expect(recommendDenied.ok).toBe(false);
+    if (!recommendDenied.ok) {
+      expect(recommendDenied.error).toBeInstanceOf(ForbiddenError);
+    }
+
+    const allowedReview = await startReview.execute(adminLtmnu, "mosque-1", meta);
+    expect(allowedReview.ok).toBe(true);
+    const dummyRecommendCheck = await recommend.execute(
+      otherDistrictAdmin,
+      { mosqueId: "mosque-1", decision: "PERLU_REVISI", notes: "Test" },
+      meta,
+    );
+    expect(dummyRecommendCheck.ok).toBe(false);
+  });
+
+  it("forces ADMIN_LTMNU districtCode filter in ListMosquesAdminUseCase", async () => {
+    let capturedDistrict: string | undefined;
+    const { adminLtmnu, superAdmin } = setup("DIAJUKAN");
+    const scopedRepo: MosqueVerificationRepositoryPort = {
+      async findMosqueStatuses() {
+        return null;
+      },
+      async transitionVerificationAtomic() {
+        return undefined;
+      },
+      async decidePublicationAtomic() {},
+      async listMosquesAdmin(filters) {
+        capturedDistrict = filters.districtCode;
+        return [];
+      },
+      async listVersionHistories() {
+        return [];
+      },
+      async listRegistrations() {
+        return [];
+      },
+      async listRegistrationsPaginated() {
+        return {
+          items: [],
+          total: 0,
+          page: 1,
+          pageSize: 10,
+          totalPages: 1,
+          stats: { total: 0, waiting: 0, active: 0, rejected: 0 },
+        };
+      },
+      async decideRegistrationAccount() {
+        return null;
+      },
+    };
+    const listUseCase = new ListMosquesAdminUseCase(scopedRepo);
+
+    const adminRes = await listUseCase.execute(adminLtmnu, { districtCode: "367101" });
+    expect(adminRes.ok).toBe(true);
+    expect(capturedDistrict).toBe("367106");
+
+    const superRes = await listUseCase.execute(superAdmin, { districtCode: "367101" });
+    expect(superRes.ok).toBe(true);
+    expect(capturedDistrict).toBe("367101");
   });
 });

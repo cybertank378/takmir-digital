@@ -32,6 +32,20 @@ export class LogoutUseCase {
         mosqueId: actor.mosqueId,
         ipAddress: meta.ipAddress,
         userAgent: meta.userAgent,
+        metadata: {
+          role: actor.role,
+          districtCode: actor.districtCode ?? null,
+        },
+      });
+    } else {
+      await this.auditLogger.log({
+        action: "AUTH_LOGOUT_ANONYMOUS",
+        entityType: "Session",
+        ipAddress: meta.ipAddress,
+        userAgent: meta.userAgent,
+        metadata: {
+          reason: "NO_ACTIVE_SESSION",
+        },
       });
     }
 

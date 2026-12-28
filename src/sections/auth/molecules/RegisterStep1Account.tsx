@@ -130,12 +130,7 @@ export function RegisterStep1Account({
       </div>
 
       <div className="pt-2">
-        <Button
-          type="button"
-          size="lg"
-          onClick={onNextStep}
-          className="w-full active:scale-[0.99]"
-        >
+        <Button type="button" size="lg" onClick={onNextStep} className="w-full active:scale-[0.99]">
           <span>Lanjut ke Data Masjid</span>
           <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />
         </Button>

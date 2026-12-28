@@ -21,9 +21,14 @@ import {
 interface ReportsAnalyticsWorkspaceProps {
   readonly mosques: readonly AdminMosqueSummaryDTO[];
   readonly actorRole: DomainUserRole;
+  readonly assignedDistrictName?: string | null;
 }
 
-export function ReportsAnalyticsWorkspace({ mosques, actorRole }: ReportsAnalyticsWorkspaceProps) {
+export function ReportsAnalyticsWorkspace({
+  mosques,
+  actorRole,
+  assignedDistrictName,
+}: ReportsAnalyticsWorkspaceProps) {
   const [printReport, setPrintReport] = useState<ComprehensiveReportPayload | null>(null);
   const summary = useMemo(() => buildReportsSummary(mosques), [mosques]);
   const radarData = useMemo(() => buildRadarStatusData(summary), [summary]);
@@ -37,6 +42,7 @@ export function ReportsAnalyticsWorkspace({ mosques, actorRole }: ReportsAnalyti
 
         <ReportsExportCard
           actorRole={actorRole}
+          assignedDistrictName={assignedDistrictName}
           districtStats={districtStats}
           totalMosques={summary.total}
           onPreparePrintReport={setPrintReport}

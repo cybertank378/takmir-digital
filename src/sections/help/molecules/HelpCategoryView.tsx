@@ -96,9 +96,7 @@ export function HelpCategoryView({
           <h1 className="text-2xl font-bold text-[#073f35]">
             Pertanyaan yang Sering Diajukan (FAQ)
           </h1>
-          <p className="mt-1 text-sm text-[#687b72]">
-            Pilih pertanyaan untuk melihat jawabannya.
-          </p>
+          <p className="mt-1 text-sm text-[#687b72]">Pilih pertanyaan untuk melihat jawabannya.</p>
         </div>
         <div className="space-y-3">
           {HELP_FAQS.map((faq) => {
@@ -204,9 +202,7 @@ export function HelpCategoryView({
         </p>
       </div>
       <div className="rounded-2xl border border-[#dce7e1] bg-white p-5 shadow-xs">
-        <h2 className="text-base font-bold text-[#174c43]">
-          TakmirDigital Masa Khidmat 2026–2031
-        </h2>
+        <h2 className="text-base font-bold text-[#174c43]">TakmirDigital Masa Khidmat 2026–2031</h2>
         <p className="mt-2 text-sm leading-relaxed text-[#425b50]">
           Seluruh modul pendataan (Profil Masjid 5 Tahap, Data Pengurus &amp; Amanah NU, Inventaris
           56 Fasilitas, Asesmen 7 Bidang Kegiatan, serta penerbitan Kartu QR Code LTMNU) telah aktif

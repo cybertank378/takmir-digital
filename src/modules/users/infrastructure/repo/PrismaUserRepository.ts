@@ -1,13 +1,18 @@
-import type { AccountStatus, UserRole } from "@/libs/enums";
+import { type AccountStatus, UserRole } from "@/libs/enums";
 import { prisma } from "@/libs/prisma";
 import {
+  buildCountManyUsersArgs,
+  buildCountOtherMosqueUsersArgs,
   buildCreateUserArgs,
+  buildDeleteMosqueByIdArgs,
   buildDeleteUserArgs,
+  buildDistrictExistsCountArgs,
   buildFindManyUsersArgs,
   buildFindUserByEmailArgs,
   buildFindUserByEmailOrUsernameArgs,
   buildFindUserByIdArgs,
   buildFindUserByUsernameArgs,
+  buildFindUserDeletionContextArgs,
   buildFindUserSessionAuthArgs,
   buildIncrementSessionVersionArgs,
   buildMosqueExistsCountArgs,
@@ -41,6 +46,8 @@ export class PrismaUserRepository implements UserRepositoryPort {
     readonly role: UserRole;
     readonly status: AccountStatus;
     readonly mosqueId: string | null;
+    readonly districtCode: string | null;
+    readonly district: { readonly name: string } | null;
     readonly sessionVersion: number;
   } | null> {
     return prisma.user.findUnique(buildFindUserSessionAuthArgs(id));
@@ -71,6 +78,10 @@ export class PrismaUserRepository implements UserRepositoryPort {
     return rows.map(mapUserPublicRowToDTO);
   }
 
+  async countMany(filters: UserFilters): Promise<number> {
+    return prisma.user.count(buildCountManyUsersArgs(filters));
+  }
+
   async getDashboardStats(): Promise<AccountDashboardStats> {
     const grouped = await prisma.user.groupBy(buildUserRoleGroupArgs());
     return mapUserRoleGroupToStats(grouped);
@@ -87,7 +98,23 @@ export class PrismaUserRepository implements UserRepositoryPort {
   }
 
   async delete(id: string): Promise<void> {
-    await prisma.user.delete(buildDeleteUserArgs(id));
+    await prisma.$transaction(async (tx) => {
+      const target = await tx.user.findUnique(buildFindUserDeletionContextArgs(id));
+      if (!target) {
+        return;
+      }
+
+      if (target.role === UserRole.PENGURUS_MASJID && target.mosqueId) {
+        const otherUsersCount = await tx.user.count(
+          buildCountOtherMosqueUsersArgs(target.mosqueId, target.id),
+        );
+        if (otherUsersCount === 0) {
+          await tx.mosque.delete(buildDeleteMosqueByIdArgs(target.mosqueId));
+        }
+      }
+
+      await tx.user.delete(buildDeleteUserArgs(id));
+    });
   }
 
   async updateLastLogin(userId: string, loggedInAt: Date): Promise<void> {
@@ -106,6 +133,11 @@ export class PrismaUserRepository implements UserRepositoryPort {
 
   async mosqueExists(mosqueId: string): Promise<boolean> {
     const count = await prisma.mosque.count(buildMosqueExistsCountArgs(mosqueId));
+    return count > 0;
+  }
+
+  async districtExists(districtCode: string): Promise<boolean> {
+    const count = await prisma.district.count(buildDistrictExistsCountArgs(districtCode));
     return count > 0;
   }
 }

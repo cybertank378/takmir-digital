@@ -10,6 +10,7 @@ export interface NormalizedPublicationQuery {
   readonly search?: string;
   readonly status?: PublicationFilter["status"];
   readonly mosqueId?: string;
+  readonly districtCode?: string;
   readonly submittedById?: string;
   readonly overdueOnly: boolean;
   readonly page: number;
@@ -26,6 +27,7 @@ export function buildPublicationQuery(filter: PublicationFilter): NormalizedPubl
     search,
     status: filter.status,
     mosqueId: filter.mosqueId,
+    districtCode: filter.districtCode?.trim() || undefined,
     submittedById: filter.submittedById,
     overdueOnly: Boolean(filter.overdueOnly),
     page,
@@ -40,6 +42,7 @@ export const PUBLICATION_REQUEST_INCLUDE = {
       id: true,
       name: true,
       ltmnuCode: true,
+      districtCode: true,
     },
   },
   submittedBy: {
@@ -70,6 +73,7 @@ export function buildFindMosquePublicationEligibilityArgs(mosqueId: string) {
     where: { id: mosqueId },
     select: {
       id: true,
+      districtCode: true,
       verificationStatus: true,
       publicationStatus: true,
     },
@@ -133,6 +137,10 @@ export function buildPaginatePublicationArgs(query: NormalizedPublicationQuery) 
 
   if (query.mosqueId) {
     where.mosqueId = query.mosqueId;
+  }
+
+  if (query.districtCode) {
+    where.mosque = { is: { districtCode: query.districtCode } };
   }
 
   if (query.overdueOnly) {

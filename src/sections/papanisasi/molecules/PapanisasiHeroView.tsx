@@ -49,7 +49,9 @@ export function PapanisasiHeroView({ items, totalCount }: PapanisasiHeroViewProp
             key={stat.label}
             className="flex items-center gap-3 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs"
           >
-            <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${stat.tone}`}>
+            <div
+              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${stat.tone}`}
+            >
               <Icon className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
             </div>
             <div className="min-w-0">

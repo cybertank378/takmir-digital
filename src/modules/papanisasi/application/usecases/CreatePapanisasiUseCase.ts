@@ -18,6 +18,7 @@ import { mapPapanisasiToDTO } from "@/modules/papanisasi/domain/mappers/Papanisa
 import { assertCanCreatePapanisasi } from "@/modules/papanisasi/domain/policies/PapanisasiAuthorizationPolicy";
 import type { PapanisasiActor } from "@/modules/papanisasi/domain/types/PapanisasiMetadata";
 import type { AuditLoggerPort } from "@/security/auditLogger";
+import { assertMosqueInAdminScope } from "@/security/Permissions";
 
 const MIME_TO_EXT: Readonly<Record<string, string>> = {
   "image/jpeg": "jpg",
@@ -83,6 +84,13 @@ export class CreatePapanisasiUseCase {
     if (!mosque) {
       return err(new DomainError("NOT_FOUND", "Data masjid tidak ditemukan.", 404));
     }
+
+    const districtCheck = assertMosqueInAdminScope(
+      actor,
+      { districtCode: mosque.districtCode },
+      "mengajukan papanisasi",
+    );
+    if (!districtCheck.ok) return districtCheck;
 
     if (mosque.verificationStatus !== "TERVERIFIKASI") {
       return err(

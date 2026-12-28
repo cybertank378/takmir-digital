@@ -11,10 +11,7 @@ import { PortalNoticeBanner } from "@/sections/portal/atoms/PortalNoticeBanner";
 import { PortalBannerSection } from "@/sections/portal/molecules/PortalBannerSection";
 import { PortalChartsView } from "@/sections/portal/molecules/PortalChartsView";
 import { PortalDirectorySection } from "@/sections/portal/molecules/PortalDirectorySection";
-import {
-  PortalHeader,
-  type PortalNavItem,
-} from "@/sections/portal/molecules/PortalHeader";
+import { PortalHeader, type PortalNavItem } from "@/sections/portal/molecules/PortalHeader";
 import { PortalHeroView } from "@/sections/portal/molecules/PortalHeroView";
 import {
   type MobileTabId,
@@ -23,10 +20,7 @@ import {
 import { Card } from "@/shared-ui/components/Card";
 
 const PublicLeafletMap = dynamic(
-  () =>
-    import("@/sections/portal/organisms/PublicLeafletMap").then(
-      (mod) => mod.PublicLeafletMap,
-    ),
+  () => import("@/sections/portal/organisms/PublicLeafletMap").then((mod) => mod.PublicLeafletMap),
   {
     ssr: false,
     loading: () => (
@@ -58,10 +52,7 @@ const HASH_TO_MOBILE_TAB: Record<string, MobileTabId> = {
   "#direktori": "direktori",
 };
 
-export function PublicPortalWorkspace({
-  dashboard,
-  initialDirectory,
-}: PublicPortalWorkspaceProps) {
+export function PublicPortalWorkspace({ dashboard, initialDirectory }: PublicPortalWorkspaceProps) {
   const router = useRouter();
   const [activeMobileTab, setActiveMobileTab] = useState<MobileTabId>("beranda");
 
@@ -81,9 +72,7 @@ export function PublicPortalWorkspace({
         setActiveMobileTab(targetTab);
         if (hash === "#tentang") {
           window.setTimeout(() => {
-            document
-              .querySelector("#tentang")
-              ?.scrollIntoView({ behavior: "smooth" });
+            document.querySelector("#tentang")?.scrollIntoView({ behavior: "smooth" });
           }, 50);
         } else {
           window.scrollTo({ top: 0, behavior: "smooth" });
@@ -101,8 +90,7 @@ export function PublicPortalWorkspace({
   };
 
   const { summary } = dashboard;
-  const totalPublished =
-    summary.totalPublishedMosques + summary.totalPublishedMushollas;
+  const totalPublished = summary.totalPublishedMosques + summary.totalPublishedMushollas;
 
   return (
     <div className="min-h-screen overflow-x-clip bg-[#f4f7f5] pb-28 text-[#172b24] md:pb-0">
@@ -118,11 +106,7 @@ export function PublicPortalWorkspace({
           onScrollToSection={handleScrollToSection}
         />
 
-        <div
-          className={
-            activeMobileTab === "beranda" ? "block" : "hidden md:block"
-          }
-        >
+        <div className={activeMobileTab === "beranda" ? "block" : "hidden md:block"}>
           <PortalNoticeBanner
             totalPublished={totalPublished}
             totalVerified={summary.totalVerifiedEntities}
@@ -133,32 +117,25 @@ export function PublicPortalWorkspace({
 
         <section
           id="rekap-data"
-          className={`space-y-5 md:space-y-6 ${activeMobileTab === "beranda" || activeMobileTab === "statistik"
-            ? "block"
-            : "hidden md:block"
-            }`}
+          className={`space-y-5 md:space-y-6 ${
+            activeMobileTab === "beranda" || activeMobileTab === "statistik"
+              ? "block"
+              : "hidden md:block"
+          }`}
         >
-          <div
-            className={
-              activeMobileTab === "statistik" ? "block" : "hidden md:block"
-            }
-          >
+          <div className={activeMobileTab === "statistik" ? "block" : "hidden md:block"}>
             <h2 className="font-display text-xl font-bold text-[#172b24]">
               Statistik &amp; Grafik Pendataan
             </h2>
             <p className="text-sm text-[#64748b]">
-              Visualisasi sebaran 13 kecamatan dan status verifikasi masjid dan
-              musholla di Kota Tangerang.
+              Visualisasi sebaran 13 kecamatan dan status verifikasi masjid dan musholla di Kota
+              Tangerang.
             </p>
           </div>
 
           <PortalHeroView summary={summary} />
 
-          <div
-            className={
-              activeMobileTab === "statistik" ? "block" : "hidden md:block"
-            }
-          >
+          <div className={activeMobileTab === "statistik" ? "block" : "hidden md:block"}>
             <PortalChartsView
               districtRecaps={dashboard.districtRecaps}
               statusDistribution={dashboard.statusDistribution}
@@ -168,8 +145,7 @@ export function PublicPortalWorkspace({
 
         <section
           id="peta-sebaran"
-          className={`space-y-4 ${activeMobileTab === "peta" ? "block" : "hidden md:block"
-            }`}
+          className={`space-y-4 ${activeMobileTab === "peta" ? "block" : "hidden md:block"}`}
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
@@ -208,20 +184,17 @@ export function PublicPortalWorkspace({
 
         <section
           id="tentang"
-          className={
-            activeMobileTab === "beranda" ? "block" : "hidden md:block"
-          }
+          className={activeMobileTab === "beranda" ? "block" : "hidden md:block"}
         >
           <Card title="Tentang TakmirDigital">
             <p className="text-sm leading-relaxed text-[#64748b]">
-              TakmirDigital merupakan platform resmi pendataan, verifikasi, dan pemetaan
-              masjid serta mushollah yang berhaluan/berkarakter ahlussunnah wal jamaah
-              (ASWAJA) yang telah di validasi, registrasi dan dipublikasi oleh Lembaga
-              Takmir Masjid Nahdlatul Ulama (LTMNU) Kota Tangerang Masa Khidmat
-              2026-2031.{" "}
+              TakmirDigital merupakan platform resmi pendataan, verifikasi, dan pemetaan masjid
+              serta mushollah yang berhaluan/berkarakter ahlussunnah wal jamaah (ASWAJA) yang telah
+              di validasi, registrasi dan dipublikasi oleh Lembaga Takmir Masjid Nahdlatul Ulama
+              (LTMNU) Kota Tangerang Masa Khidmat 2026-2031.{" "}
               <strong className="font-bold">
-                Data pribadi pengurus tidak ditampilkan pada portal publik demi
-                perlindungan privasi.
+                Data pribadi pengurus tidak ditampilkan pada portal publik demi perlindungan
+                privasi.
               </strong>
             </p>
           </Card>
@@ -229,16 +202,14 @@ export function PublicPortalWorkspace({
       </main>
 
       <footer
-        className={`mt-8 border-t border-[#e2e8f0] bg-white py-6 text-center text-xs text-[#64748b] md:mt-12 ${activeMobileTab === "beranda" ? "block" : "hidden md:block"
-          }`}
+        className={`mt-8 border-t border-[#e2e8f0] bg-white py-6 text-center text-xs text-[#64748b] md:mt-12 ${
+          activeMobileTab === "beranda" ? "block" : "hidden md:block"
+        }`}
       >
         &copy; {new Date().getFullYear()} LTMNU Kota Tangerang: TakmirDigital.
       </footer>
 
-      <PortalMobileBottomNav
-        activeTab={activeMobileTab}
-        onSelectTab={handleSelectMobileTab}
-      />
+      <PortalMobileBottomNav activeTab={activeMobileTab} onSelectTab={handleSelectMobileTab} />
     </div>
   );
 }

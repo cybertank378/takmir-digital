@@ -1,3 +1,4 @@
+import type { ProfileUserRow } from "@/modules/profile/domain/builders/ProfileQueryBuilder";
 import type { ProfileResponseDTO } from "@/modules/profile/domain/dto/ProfileResponseDTO";
 import { ProfileEntity, type ProfileProps } from "@/modules/profile/domain/entities/ProfileEntity";
 import { ProfileCode } from "@/modules/profile/domain/value-objects/ProfileCode";
@@ -18,13 +19,14 @@ export interface ProfileRecord {
 }
 
 export class ProfileMapper {
-  public static toDomain(record: ProfileRecord): ProfileEntity {
+  public static toDomain(record: ProfileRecord | ProfileUserRow): ProfileEntity {
+    const codeValue = "code" in record ? record.code : undefined;
     const fallbackCode = `USR-${record.id.slice(0, 8).toUpperCase()}`;
     const resolvedName = record.name.trim() || record.email;
 
     const props: ProfileProps = {
       userId: record.id,
-      code: ProfileCode.create(record.code || fallbackCode),
+      code: ProfileCode.create(codeValue || fallbackCode),
       name: resolvedName,
       email: record.email,
       username: record.username ?? null,

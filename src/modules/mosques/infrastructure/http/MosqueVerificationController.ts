@@ -22,7 +22,11 @@ import {
   superAdminPublicationSchema,
   superAdminVerificationSchema,
 } from "@/modules/mosques/infrastructure/validators/verification.validator";
-import { type AuthenticatedActor, assertRole } from "@/security/Permissions";
+import {
+  type AuthenticatedActor,
+  assertRole,
+  resolveAdminDistrictScope,
+} from "@/security/Permissions";
 
 export class MosqueVerificationController {
   constructor(
@@ -122,6 +126,14 @@ export class MosqueVerificationController {
       return resultToHttpResponse(roleCheck);
     }
 
+    const scopeCheck = resolveAdminDistrictScope(
+      roleCheck.value,
+      "melihat daftar pendaftaran akun pengurus",
+    );
+    if (!scopeCheck.ok) {
+      return resultToHttpResponse(scopeCheck);
+    }
+
     const url = new URL(request.url);
     const parsed = listRegistrationsQuerySchema.safeParse({
       search: url.searchParams.get("search") || undefined,
@@ -133,7 +145,10 @@ export class MosqueVerificationController {
       return resultToHttpResponse(err(handleZodError(parsed.error)));
     }
 
-    const result = await this.repo.listRegistrationsPaginated(parsed.data);
+    const result = await this.repo.listRegistrationsPaginated({
+      ...parsed.data,
+      districtCode: scopeCheck.value,
+    });
     return resultToHttpResponse({ ok: true, value: result }, 200);
   }
 

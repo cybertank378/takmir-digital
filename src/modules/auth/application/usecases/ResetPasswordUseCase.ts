@@ -10,6 +10,7 @@ import type {
 import type { UserRepositoryPort } from "@/modules/users/domain/interfaces/UserRepositoryPort";
 import { Email } from "@/modules/users/domain/value-objects/Email";
 import { PlainPassword } from "@/modules/users/domain/value-objects/PlainPassword";
+import type { AuditLoggerPort } from "@/security/auditLogger";
 
 export interface ResetPasswordInput {
   readonly email: string;
@@ -24,11 +25,12 @@ export class ResetPasswordUseCase {
     private readonly tokenRepo: AuthTokenRepositoryPort,
     private readonly otpGenerator: OtpGeneratorPort,
     private readonly passwordHasher: PasswordHasherPort,
+    private readonly auditLogger?: AuditLoggerPort,
   ) {}
 
   async execute(
     input: ResetPasswordInput,
-    _meta: RequestMetadata,
+    meta: RequestMetadata,
     now = new Date(),
   ): Promise<Result<{ readonly message: string }, DomainError>> {
     const emailVo = Email.create(input.email);
@@ -56,6 +58,13 @@ export class ResetPasswordUseCase {
 
     const user = await this.userRepo.findByEmail(emailVo.value.value);
     if (!user) {
+      await this.auditLogger?.log({
+        action: "AUTH_RESET_PASSWORD_FAILED",
+        entityType: "User",
+        ipAddress: meta.ipAddress,
+        userAgent: meta.userAgent,
+        metadata: { email: emailVo.value.value, reason: "USER_NOT_FOUND" },
+      });
       return err(
         new ValidationError("Kode OTP tidak valid atau sudah kedaluwarsa", {
           otp: ["Periksa kembali email dan kode OTP Anda"],
@@ -65,6 +74,15 @@ export class ResetPasswordUseCase {
 
     const token = await this.tokenRepo.findLatestActiveByUserAndType(user.id, "PASSWORD_RESET");
     if (!token) {
+      await this.auditLogger?.log({
+        action: "AUTH_RESET_PASSWORD_FAILED",
+        entityType: "AuthToken",
+        userId: user.id,
+        mosqueId: user.mosqueId,
+        ipAddress: meta.ipAddress,
+        userAgent: meta.userAgent,
+        metadata: { reason: "TOKEN_NOT_FOUND" },
+      });
       return err(
         new ValidationError("Kode OTP tidak valid atau sudah kedaluwarsa", {
           otp: ["Silakan ajukan ulang reset password"],
@@ -73,6 +91,16 @@ export class ResetPasswordUseCase {
     }
 
     if (token.isLocked(now)) {
+      await this.auditLogger?.log({
+        action: "AUTH_RESET_PASSWORD_FAILED",
+        entityType: "AuthToken",
+        entityId: token.id,
+        userId: user.id,
+        mosqueId: user.mosqueId,
+        ipAddress: meta.ipAddress,
+        userAgent: meta.userAgent,
+        metadata: { reason: "TOKEN_LOCKED", attempts: token.attempts },
+      });
       return err(
         new ValidationError(
           "Terlalu banyak percobaan gagal. Reset password dikunci selama 15 menit.",
@@ -82,6 +110,16 @@ export class ResetPasswordUseCase {
     }
 
     if (token.isExpired(now)) {
+      await this.auditLogger?.log({
+        action: "AUTH_RESET_PASSWORD_FAILED",
+        entityType: "AuthToken",
+        entityId: token.id,
+        userId: user.id,
+        mosqueId: user.mosqueId,
+        ipAddress: meta.ipAddress,
+        userAgent: meta.userAgent,
+        metadata: { reason: "TOKEN_EXPIRED" },
+      });
       return err(
         new ValidationError("Kode OTP sudah kedaluwarsa", {
           otp: ["Kode OTP hanya berlaku selama 15 menit"],
@@ -94,6 +132,16 @@ export class ResetPasswordUseCase {
     if (!isMatch) {
       const updatedToken = token.recordFailedAttempt(now);
       await this.tokenRepo.update(updatedToken);
+      await this.auditLogger?.log({
+        action: "AUTH_RESET_PASSWORD_FAILED",
+        entityType: "AuthToken",
+        entityId: token.id,
+        userId: user.id,
+        mosqueId: user.mosqueId,
+        ipAddress: meta.ipAddress,
+        userAgent: meta.userAgent,
+        metadata: { reason: "INVALID_OTP", attempts: updatedToken.attempts },
+      });
       return err(
         new ValidationError("Kode OTP tidak sesuai", {
           otp: ["Periksa kembali kode OTP 6 digit Anda"],
@@ -106,6 +154,20 @@ export class ResetPasswordUseCase {
 
     await this.userRepo.update(updatedUser);
     await this.tokenRepo.update(token.consume(now));
+
+    await this.auditLogger?.log({
+      action: "AUTH_RESET_PASSWORD_SUCCESS",
+      entityType: "User",
+      entityId: updatedUser.id,
+      userId: updatedUser.id,
+      mosqueId: updatedUser.mosqueId,
+      ipAddress: meta.ipAddress,
+      userAgent: meta.userAgent,
+      metadata: {
+        role: updatedUser.role,
+        sessionVersion: updatedUser.sessionVersion,
+      },
+    });
 
     return ok({
       message:

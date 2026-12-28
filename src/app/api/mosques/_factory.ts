@@ -16,10 +16,7 @@ import { PrismaAuditLogRepository } from "@/security/PrismaAuditLogRepository";
 export function createMosquesController(): MosquesController {
   const repo = new PrismaMosqueRepository();
   const fileStorage = createFileStorageService();
-  const auditLogger = new PrismaAuditLogger(
-    new PrismaAuditLogRepository(),
-    getAuditIpSalt(),
-  );
+  const auditLogger = new PrismaAuditLogger(new PrismaAuditLogRepository(), getAuditIpSalt());
   const workflowNotifier = createAutonomousWorkflowNotifier();
 
   return new MosquesController(

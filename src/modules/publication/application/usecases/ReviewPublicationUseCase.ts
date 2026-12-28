@@ -9,6 +9,7 @@ import type { PublicationRepositoryPort } from "@/modules/publication/domain/int
 import { mapPublicationToDTO } from "@/modules/publication/domain/mappers/PublicationMapper";
 import { assertCanReviewPublication } from "@/modules/publication/domain/policies/PublicationAuthorizationPolicy";
 import type { PublicationActor } from "@/modules/publication/domain/types/PublicationMetadata";
+import { assertMosqueInAdminScope } from "@/security/Permissions";
 
 export class ReviewPublicationUseCase {
   constructor(
@@ -28,6 +29,17 @@ export class ReviewPublicationUseCase {
     const existing = await this.repository.findById(dto.publicationRequestId);
     if (!existing) {
       return err(new DomainError("NOT_FOUND", "Data pengajuan publikasi tidak ditemukan.", 404));
+    }
+
+    const districtCheck = assertMosqueInAdminScope(
+      actor,
+      {
+        districtCode: existing.mosqueDistrictCode,
+      },
+      "meninjau pengajuan publikasi",
+    );
+    if (!districtCheck.ok) {
+      return districtCheck;
     }
 
     const transitionResult = PublicationEntity.validateReviewTransition(

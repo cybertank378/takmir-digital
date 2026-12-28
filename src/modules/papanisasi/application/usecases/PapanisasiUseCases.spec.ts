@@ -15,6 +15,7 @@ function createRecord(overrides: Partial<PapanisasiRequestRecord> = {}): Papanis
     mosqueId: "22222222-2222-4222-8222-222222222222",
     mosqueName: "Masjid Al-Fattah",
     mosqueLtmnuCode: "LTMNU-TNG-001",
+    mosqueDistrictCode: "367106",
     mosqueDistrictName: "Cipondoh",
     submittedById: "33333333-3333-4333-8333-333333333333",
     submittedByName: "Admin LTMNU",
@@ -48,6 +49,7 @@ function createMocks() {
       id: "22222222-2222-4222-8222-222222222222",
       name: "Masjid Al-Fattah",
       ltmnuCode: "LTMNU-TNG-001",
+      districtCode: "367106",
       verificationStatus: VerificationStatus.TERVERIFIKASI,
     })),
     hasActiveRequestForMosque: vi.fn(async () => false),
@@ -94,7 +96,12 @@ describe("PapanisasiUseCases", () => {
     const useCase = new CreatePapanisasiUseCase(repo, fileStorage, auditLogger, notifier);
 
     const res = await useCase.execute(
-      { userId: "33333333-3333-4333-8333-333333333333", role: UserRole.ADMIN_LTMNU, name: "Admin" },
+      {
+        userId: "33333333-3333-4333-8333-333333333333",
+        role: UserRole.ADMIN_LTMNU,
+        name: "Admin",
+        districtCode: "367106",
+      },
       {
         mosqueId: "22222222-2222-4222-8222-222222222222",
         positionDescription: "Dipasang di sisi kanan gerbang utama menghadap jalan raya.",
@@ -216,5 +223,35 @@ describe("PapanisasiUseCases", () => {
         actionUrl: "/dashboard/papanisasi",
       }),
     );
+  });
+
+  it("menolak ADMIN_LTMNU mengajukan papanisasi untuk masjid di luar kecamatannya", async () => {
+    const { repo, fileStorage, auditLogger, notifier } = createMocks();
+    const useCase = new CreatePapanisasiUseCase(repo, fileStorage, auditLogger, notifier);
+
+    const denied = await useCase.execute(
+      {
+        userId: "33333333-3333-4333-8333-333333333333",
+        role: UserRole.ADMIN_LTMNU,
+        districtCode: "367101",
+      },
+      {
+        mosqueId: "22222222-2222-4222-8222-222222222222",
+        positionDescription: "Dipasang di sisi kanan gerbang utama menghadap jalan raya.",
+        files: [
+          {
+            fileName: "posisi-plang.jpg",
+            mimeType: "image/jpeg",
+            sizeBytes: 1024,
+            buffer: Buffer.from([1, 2, 3]),
+          },
+        ],
+      },
+    );
+
+    expect(denied.ok).toBe(false);
+    if (!denied.ok) {
+      expect(denied.error.statusCode).toBe(403);
+    }
   });
 });

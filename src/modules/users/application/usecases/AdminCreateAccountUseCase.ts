@@ -25,6 +25,7 @@ export interface AdminCreateAccountInput {
   readonly role: DomainUserRole;
   readonly status: DomainAccountStatus;
   readonly mosqueId?: string | null;
+  readonly districtCode?: string | null;
 }
 
 export interface AdminCreateAccountContext {
@@ -89,6 +90,22 @@ export class AdminCreateAccountUseCase {
       }
     }
 
+    const districtCode = input.districtCode?.trim() || null;
+    if (input.role === UserRole.ADMIN_LTMNU) {
+      if (!districtCode) {
+        return err(
+          new ValidationError("Admin LTMNU wajib memiliki kecamatan tanggung jawab", {
+            districtCode: ["Kecamatan tanggung jawab wajib dipilih untuk peran ADMIN_LTMNU"],
+          }),
+        );
+      }
+
+      const exists = await this.userRepo.districtExists(districtCode);
+      if (!exists) {
+        return err(new NotFoundError("Kecamatan dengan kode tersebut tidak ditemukan"));
+      }
+    }
+
     const existingEmail = await this.userRepo.findByEmail(emailVo.value.value);
     if (existingEmail) {
       return err(new ConflictError("Email sudah terdaftar pada akun lain"));
@@ -109,6 +126,7 @@ export class AdminCreateAccountUseCase {
       role: input.role,
       status: input.status,
       mosqueId: input.role === UserRole.PENGURUS_MASJID ? mosqueId : null,
+      districtCode: input.role === UserRole.ADMIN_LTMNU ? districtCode : null,
       emailVerifiedAt: input.status === "AKTIF" ? new Date() : null,
     });
 
@@ -120,7 +138,11 @@ export class AdminCreateAccountUseCase {
       mosqueId: created.mosqueId,
       ipAddress: ctx.ipAddress,
       userAgent: ctx.userAgent,
-      metadata: { targetRole: created.role, targetStatus: created.status },
+      metadata: {
+        targetRole: created.role,
+        targetStatus: created.status,
+        districtCode: created.districtCode,
+      },
     });
 
     return ok(created.toPublicDTO());

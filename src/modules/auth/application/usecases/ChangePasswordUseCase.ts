@@ -6,6 +6,7 @@ import type { RequestMetadata } from "@/modules/auth/application/usecases/Regist
 import type { SessionManagerPort } from "@/modules/auth/domain/interfaces/AuthPorts";
 import type { UserRepositoryPort } from "@/modules/users/domain/interfaces/UserRepositoryPort";
 import { PlainPassword } from "@/modules/users/domain/value-objects/PlainPassword";
+import type { AuditLoggerPort } from "@/security/auditLogger";
 import { type AuthenticatedActor, assertAuthenticated } from "@/security/Permissions";
 
 export interface ChangePasswordInput {
@@ -19,12 +20,13 @@ export class ChangePasswordUseCase {
     private readonly userRepo: UserRepositoryPort,
     private readonly passwordHasher: PasswordHasherPort,
     private readonly sessionManager: SessionManagerPort,
+    private readonly auditLogger?: AuditLoggerPort,
   ) {}
 
   async execute(
     actor: AuthenticatedActor | null,
     input: ChangePasswordInput,
-    _meta: RequestMetadata,
+    meta: RequestMetadata,
     now = new Date(),
   ): Promise<Result<{ readonly message: string }, DomainError>> {
     const authCheck = assertAuthenticated(actor);
@@ -46,6 +48,16 @@ export class ChangePasswordUseCase {
     }
 
     if (input.currentPassword === input.newPassword) {
+      await this.auditLogger?.log({
+        action: "AUTH_CHANGE_PASSWORD_FAILED",
+        entityType: "User",
+        entityId: authCheck.value.userId,
+        userId: authCheck.value.userId,
+        mosqueId: authCheck.value.mosqueId,
+        ipAddress: meta.ipAddress,
+        userAgent: meta.userAgent,
+        metadata: { reason: "SAME_AS_CURRENT" },
+      });
       return err(
         new ValidationError("Password baru harus berbeda dari password saat ini", {
           newPassword: ["Gunakan password baru yang berbeda dari password lama"],
@@ -60,6 +72,16 @@ export class ChangePasswordUseCase {
 
     const currentValid = await this.passwordHasher.verify(user.passwordHash, input.currentPassword);
     if (!currentValid) {
+      await this.auditLogger?.log({
+        action: "AUTH_CHANGE_PASSWORD_FAILED",
+        entityType: "User",
+        entityId: user.id,
+        userId: user.id,
+        mosqueId: user.mosqueId,
+        ipAddress: meta.ipAddress,
+        userAgent: meta.userAgent,
+        metadata: { reason: "INVALID_CURRENT_PASSWORD" },
+      });
       return err(
         new ValidationError("Password saat ini tidak sesuai", {
           currentPassword: ["Periksa kembali password Anda saat ini"],
@@ -76,9 +98,24 @@ export class ChangePasswordUseCase {
       userId: updatedUser.id,
       role: updatedUser.role,
       mosqueId: updatedUser.mosqueId,
+      districtCode: updatedUser.districtCode,
       sessionVersion: updatedUser.sessionVersion,
     });
     await this.sessionManager.setSessionCookie(newToken);
+
+    await this.auditLogger?.log({
+      action: "AUTH_CHANGE_PASSWORD_SUCCESS",
+      entityType: "User",
+      entityId: updatedUser.id,
+      userId: updatedUser.id,
+      mosqueId: updatedUser.mosqueId,
+      ipAddress: meta.ipAddress,
+      userAgent: meta.userAgent,
+      metadata: {
+        role: updatedUser.role,
+        sessionVersion: updatedUser.sessionVersion,
+      },
+    });
 
     return ok({
       message: "Password berhasil diubah. Gunakan password baru Anda saat login berikutnya.",

@@ -4,9 +4,10 @@ import { prisma } from "@/libs/prisma";
 import type { PublicUserDTO } from "@/modules/users/domain/types/UserTypes";
 import { PrismaUserRepository } from "@/modules/users/infrastructure/repo/PrismaUserRepository";
 
-const hasDatabaseUrl = Boolean(process.env.DATABASE_URL);
+const shouldRunDbIntegration =
+  process.env.RUN_DB_INTEGRATION_TESTS === "true" && Boolean(process.env.DATABASE_URL);
 
-describe.skipIf(!hasDatabaseUrl)("PrismaUserRepository (Integration)", () => {
+describe.skipIf(!shouldRunDbIntegration)("PrismaUserRepository (Integration)", () => {
   const repo = new PrismaUserRepository();
   const createdUserIds: string[] = [];
 

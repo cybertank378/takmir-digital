@@ -1,6 +1,7 @@
 import type { PasswordHasherPort } from "@/core/application/ports/PasswordHasherPort";
 import { err, ok, type Result } from "@/core/base/Result";
 import { type DomainError, NotFoundError } from "@/core/errors/DomainError";
+import { ValidationError } from "@/core/errors/ValidationError";
 import { UserRole } from "@/libs/enums";
 import type { UserRepositoryPort } from "@/modules/users/domain/interfaces/UserRepositoryPort";
 import type {
@@ -21,6 +22,7 @@ export interface AdminUpdateAccountInput {
   readonly role: DomainUserRole;
   readonly status: DomainAccountStatus;
   readonly mosqueId?: string | null;
+  readonly districtCode?: string | null;
 }
 
 export interface AdminUpdateAccountContext {
@@ -67,6 +69,22 @@ export class AdminUpdateAccountUseCase {
       }
     }
 
+    const districtCode = input.districtCode?.trim() || null;
+    if (input.role === UserRole.ADMIN_LTMNU) {
+      if (!districtCode) {
+        return err(
+          new ValidationError("Admin LTMNU wajib memiliki kecamatan tanggung jawab", {
+            districtCode: ["Kecamatan tanggung jawab wajib dipilih untuk peran ADMIN_LTMNU"],
+          }),
+        );
+      }
+
+      const districtFound = await this.userRepo.districtExists(districtCode);
+      if (!districtFound) {
+        return err(new NotFoundError("Kecamatan dengan kode tersebut tidak ditemukan"));
+      }
+    }
+
     const now = new Date();
     const updatedResult = target.adminUpdate(
       {
@@ -75,6 +93,7 @@ export class AdminUpdateAccountUseCase {
         role: input.role,
         status: input.status,
         mosqueId,
+        districtCode: input.role === UserRole.ADMIN_LTMNU ? districtCode : null,
       },
       now,
     );
@@ -110,6 +129,7 @@ export class AdminUpdateAccountUseCase {
         newRole: saved.role,
         previousStatus: target.status,
         newStatus: saved.status,
+        districtCode: saved.districtCode,
         passwordUpdated,
         sessionVersion: saved.sessionVersion,
       },

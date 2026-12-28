@@ -130,8 +130,8 @@ const TextField = forwardRef<HTMLInputElement, Props>(
               finalError && "border-red-500 focus:ring-2 focus:ring-red-200",
               success && !finalError && "border-green-500 focus:ring-2 focus:ring-green-200",
               !finalError &&
-              !success &&
-              "border-gray-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200",
+                !success &&
+                "border-gray-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200",
               LeftIcon && "pl-9",
               (RightIcon || (enablePasswordToggle && isPassword)) && "pr-9",
               disabled && "bg-gray-100 text-gray-400 cursor-not-allowed",

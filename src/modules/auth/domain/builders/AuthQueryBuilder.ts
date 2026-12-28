@@ -86,20 +86,10 @@ export function buildRegionCountArgs(districtCode: string, subDistrictCode: stri
   } satisfies Prisma.SubDistrictCountArgs;
 }
 
-export function buildFindMosqueIdByLtmnuCodeArgs(ltmnuCode: string) {
-  return {
-    where: { ltmnuCode },
-    select: { id: true },
-  } satisfies Prisma.MosqueFindUniqueArgs;
-}
-
-export function buildCreateRegistrationMosqueArgs(
-  ltmnuCode: string,
-  mosque: RegistrationTransactionInput["mosque"],
-) {
+export function buildCreateRegistrationMosqueArgs(mosque: RegistrationTransactionInput["mosque"]) {
   return {
     data: {
-      ltmnuCode,
+      ltmnuCode: null,
       name: mosque.name,
       type: mosque.type,
       districtCode: mosque.districtCode,

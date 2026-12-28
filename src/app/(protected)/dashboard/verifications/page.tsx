@@ -4,7 +4,11 @@ import { loadVerificationsPageData } from "@/modules/mosques/infrastructure/load
 import { VerificationsSection } from "@/sections/verifications/pages/VerificationsSection";
 import { getAuthenticatedActor } from "@/security/AuthContext";
 
-export default async function VerificationsPage() {
+interface VerificationsPageProps {
+  readonly searchParams?: Promise<{ readonly mode?: string }>;
+}
+
+export default async function VerificationsPage({ searchParams }: VerificationsPageProps) {
   const actor = await getAuthenticatedActor();
   if (!actor) {
     redirect("/login");
@@ -13,13 +17,22 @@ export default async function VerificationsPage() {
     redirect("/dashboard");
   }
 
-  const { initialData, initialMosques } = await loadVerificationsPageData(actor);
+  const resolvedSearchParams = searchParams ? await searchParams : {};
+  const initialMode = resolvedSearchParams.mode === "accounts" ? "accounts" : "mosques";
+
+  const { initialData, initialMosques, scopeError } = await loadVerificationsPageData(actor);
+
+  const assignedDistrictName =
+    actor.role === UserRole.ADMIN_LTMNU ? (actor.districtName ?? actor.districtCode ?? null) : null;
 
   return (
     <VerificationsSection
       initialData={initialData}
       initialMosques={initialMosques}
       userRole={actor.role}
+      assignedDistrictName={assignedDistrictName}
+      initialMode={initialMode}
+      scopeError={scopeError}
     />
   );
 }

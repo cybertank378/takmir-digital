@@ -35,6 +35,8 @@ export async function getAuthenticatedActor(): Promise<AuthenticatedActor | null
     userId: user.id,
     role: user.role,
     mosqueId: user.mosqueId,
+    districtCode: user.districtCode ?? null,
+    districtName: user.district?.name ?? null,
     sessionVersion: user.sessionVersion,
     name: user.name,
     email: user.email,

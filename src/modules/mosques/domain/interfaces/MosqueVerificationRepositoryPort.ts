@@ -15,7 +15,7 @@ export interface AdminMosqueListFilters {
 
 export interface AdminMosqueSummaryDTO {
   readonly id: string;
-  readonly ltmnuCode: string;
+  readonly ltmnuCode: string | null;
   readonly name: string;
   readonly type: DomainWorshipPlaceType;
   readonly districtName: string;
@@ -74,7 +74,7 @@ export interface PendingRegistrationDTO {
   readonly createdAt: Date;
   readonly mosque: {
     readonly id: string;
-    readonly ltmnuCode: string;
+    readonly ltmnuCode: string | null;
     readonly name: string;
     readonly type: DomainWorshipPlaceType;
     readonly districtName: string;
@@ -86,6 +86,7 @@ export interface PendingRegistrationDTO {
 export interface RegistrationListFilters {
   readonly search?: string;
   readonly status?: string;
+  readonly districtCode?: string;
   readonly page?: number;
   readonly pageSize?: number;
 }
@@ -116,10 +117,12 @@ export interface MosqueVerificationRepositoryPort {
   findMosqueStatuses(mosqueId: string): Promise<{
     readonly id: string;
     readonly name?: string;
-    readonly ltmnuCode?: string;
+    readonly ltmnuCode?: string | null;
+    readonly districtCode?: string;
     readonly verificationStatus: DomainVerificationStatus;
     readonly publicationStatus: DomainPublicationStatus;
   } | null>;
+  findRegistrationDistrictCode?(userId: string): Promise<string | null | undefined>;
   transitionVerificationAtomic(input: {
     readonly mosqueId: string;
     readonly fromStatus: DomainVerificationStatus;
@@ -129,7 +132,7 @@ export interface MosqueVerificationRepositoryPort {
     readonly notes: string;
     readonly auditAction: string;
     readonly audit: AtomicAuditInput;
-  }): Promise<void>;
+  }): Promise<{ readonly ltmnuCode: string | null } | undefined>;
   decidePublicationAtomic(input: {
     readonly mosqueId: string;
     readonly decision: PublicationDecision;
@@ -150,6 +153,6 @@ export interface MosqueVerificationRepositoryPort {
     readonly status: string;
     readonly mosqueId?: string | null;
     readonly mosqueName?: string;
-    readonly ltmnuCode?: string;
+    readonly ltmnuCode?: string | null;
   } | null>;
 }

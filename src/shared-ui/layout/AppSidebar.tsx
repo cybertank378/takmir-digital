@@ -124,7 +124,9 @@ export default function AppSidebar({
   );
 
   const normalizedAvatarSrc =
-    profileData !== null ? resolvedProfileAvatar : avatarSrc?.trim() || resolvedProfileAvatar || null;
+    profileData !== null
+      ? resolvedProfileAvatar
+      : avatarSrc?.trim() || resolvedProfileAvatar || null;
 
   const handleToggleCollapse = () => {
     setCollapsed((prev) => !prev);
@@ -148,8 +150,9 @@ export default function AppSidebar({
 
     return (
       <div
-        className={`flex h-screen flex-col border-r border-[#115a3d] bg-[#16734f] text-white transition-all duration-200 ${isCollapsedView ? "w-20" : "w-[264px]"
-          }`}
+        className={`flex h-screen flex-col border-r border-[#115a3d] bg-[#16734f] text-white transition-all duration-200 ${
+          isCollapsedView ? "w-20" : "w-[264px]"
+        }`}
       >
         {/* 1. HEADER */}
         <div
@@ -214,8 +217,9 @@ export default function AppSidebar({
         {/* 2. NAVIGATION */}
         <nav
           aria-label="Navigasi Sidebar"
-          className={`flex-1 overflow-y-auto bg-[#16734f] py-4 ${isCollapsedView ? "px-2" : "px-3.5"
-            }`}
+          className={`flex-1 overflow-y-auto bg-[#16734f] py-4 ${
+            isCollapsedView ? "px-2" : "px-3.5"
+          }`}
         >
           <div className="space-y-5">
             {groups.map((group: SidebarGroup, index: number) => (
@@ -251,8 +255,9 @@ export default function AppSidebar({
 
         {/* 3. FOOTER */}
         <div
-          className={`border-t border-white/15 bg-[#16734f] ${isCollapsedView ? "p-2.5" : "space-y-2.5 p-3.5"
-            }`}
+          className={`border-t border-white/15 bg-[#16734f] ${
+            isCollapsedView ? "p-2.5" : "space-y-2.5 p-3.5"
+          }`}
         >
           {isCollapsedView ? (
             <div className="flex flex-col items-center gap-2.5">

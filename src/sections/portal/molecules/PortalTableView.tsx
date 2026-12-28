@@ -21,7 +21,9 @@ export function PortalTableView({ districtRecaps, embedded = false }: PortalTabl
         <TableRow className="border-b border-[#e2e8f0] text-xs font-semibold text-[#64748b]">
           <TableHeaderCell className="px-3 py-3">Kecamatan</TableHeaderCell>
           <TableHeaderCell className="px-3 py-3 text-right">Masjid (Verif / Total)</TableHeaderCell>
-          <TableHeaderCell className="px-3 py-3 text-right">Musholla (Verif / Total)</TableHeaderCell>
+          <TableHeaderCell className="px-3 py-3 text-right">
+            Musholla (Verif / Total)
+          </TableHeaderCell>
           <TableHeaderCell className="px-3 py-3 text-right">Publik</TableHeaderCell>
           <TableHeaderCell className="px-3 py-3 text-right">Kelengkapan</TableHeaderCell>
         </TableRow>

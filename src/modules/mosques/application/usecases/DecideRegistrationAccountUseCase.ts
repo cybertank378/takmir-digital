@@ -7,7 +7,7 @@ import type { MosqueVerificationRepositoryPort } from "@/modules/mosques/domain/
 import type { WorkflowNotificationPort } from "@/modules/notifications/application/dispatchers/AutonomousWorkflowNotifier";
 import { getAuditIpSalt } from "@/security/auditIpSalt";
 import { hashIpAddress } from "@/security/auditLogger";
-import { type AuthenticatedActor, assertRole } from "@/security/Permissions";
+import { type AuthenticatedActor, assertDistrictScope, assertRole } from "@/security/Permissions";
 
 export class DecideRegistrationAccountUseCase {
   constructor(
@@ -35,6 +35,19 @@ export class DecideRegistrationAccountUseCase {
           notes: ["Alasan penolakan wajib diisi"],
         }),
       );
+    }
+
+    if (roleCheck.value.role === UserRole.ADMIN_LTMNU && this.repo.findRegistrationDistrictCode) {
+      const targetDistrictCode = await this.repo.findRegistrationDistrictCode(input.userId);
+      if (targetDistrictCode === undefined) {
+        return err(new NotFoundError("Akun pendaftaran tidak ditemukan."));
+      }
+      const districtCheck = assertDistrictScope(
+        roleCheck.value,
+        targetDistrictCode,
+        "memproses persetujuan pendaftaran akun pengurus",
+      );
+      if (!districtCheck.ok) return err(districtCheck.error);
     }
 
     const trimmedIp = meta.ipAddress?.trim() ?? "";
@@ -65,7 +78,7 @@ export class DecideRegistrationAccountUseCase {
         category: NotificationCategory.ACCOUNT,
         mosqueId: updated.mosqueId ?? undefined,
         mosqueName: updated.mosqueName,
-        ltmnuCode: updated.ltmnuCode,
+        ltmnuCode: updated.ltmnuCode ?? undefined,
         accountStatus,
         targetUserIds: [updated.id],
         notes: trimmedNotes || undefined,

@@ -23,6 +23,7 @@ async function resolvePapanisasiActor(_request: NextRequest): Promise<Papanisasi
     role: actor.role,
     name: actor.name,
     mosqueId: actor.mosqueId,
+    districtCode: actor.districtCode ?? null,
   };
 }
 
