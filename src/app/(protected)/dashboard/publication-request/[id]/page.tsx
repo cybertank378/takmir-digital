@@ -9,7 +9,7 @@ export default async function PublicationRequestDetailPage({
 }: PublicationRequestDetailPageProps) {
   const { id } = await params;
 
-  if (!id || !id.trim()) {
+  if (!id?.trim()) {
     redirect("/dashboard/publications");
   }
 

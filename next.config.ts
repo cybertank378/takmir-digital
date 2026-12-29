@@ -89,7 +89,7 @@ const nextConfig: NextConfig = {
       })),
     ],
   },
-  allowedDevOrigins: ["192.168.88.8"],
+  allowedDevOrigins: Array.from(new Set(["192.168.88.8", ...extraDevOrigins])),
   turbopack: {
     root: path.resolve(__dirname),
   },
