@@ -121,7 +121,9 @@
 }
 
 .leaflet-container img.leaflet-tile {
+  /* biome-ignore lint/complexity/noImportantStyles: override Tailwind Preflight img max-width for Leaflet tiles */
   max-width: none !important;
+  /* biome-ignore lint/complexity/noImportantStyles: override Tailwind Preflight img max-height for Leaflet tiles */
   max-height: none !important;
 }
 

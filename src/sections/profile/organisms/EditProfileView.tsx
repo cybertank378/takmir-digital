@@ -15,7 +15,7 @@ export interface EditProfileViewProps {
   readonly uploadingAvatar?: boolean;
   readonly onUploadAvatar?: (file: File) => Promise<void>;
   readonly onRemoveAvatar?: () => Promise<void>;
-  readonly onSubmit?: (payload: UpdateProfileRequestDTO) => Promise<void>;
+  readonly onSubmit?: (payload: UpdateProfileRequestDTO) => Promise<boolean> | Promise<void>;
   readonly onCancel?: () => void;
 }
 
@@ -99,16 +99,18 @@ export function EditProfileView({
     }
   };
 
-  const handleSubmit = async (payload: UpdateProfileRequestDTO) => {
+  const handleSubmit = async (payload: UpdateProfileRequestDTO): Promise<boolean> => {
     if (propOnSubmit) {
-      await propOnSubmit(payload);
-      return;
+      const result = await propOnSubmit(payload);
+      return result !== false;
     }
     setFeedback(null);
     const updated = await updateMyProfile(payload);
     if (updated) {
       setFeedback("Profil berhasil disimpan.");
+      return true;
     }
+    return false;
   };
 
   const avatarSrc =

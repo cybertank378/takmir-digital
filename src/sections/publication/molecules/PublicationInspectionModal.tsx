@@ -3,6 +3,7 @@
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import type { PublicationResponseDTO } from "@/modules/publication/domain/dto/PublicationResponseDTO";
 import { getPublicationEvidenceUrl } from "@/modules/publication/presentation/hooks/usePublicationApi";
 import { PublicationDetailCard } from "@/sections/publication/molecules/PublicationDetailCard";
@@ -59,7 +60,7 @@ export function PublicationInspectionModal({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isOpen, onClose, totalSlides]);
 
-  if (!isOpen || !publication) {
+  if (!isOpen || !publication || typeof document === "undefined") {
     return null;
   }
 
@@ -76,7 +77,7 @@ export function PublicationInspectionModal({
     setActiveSlide((prev) => (prev + 1) % totalSlides);
   };
 
-  return (
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
@@ -94,7 +95,7 @@ export function PublicationInspectionModal({
         }
       }}
     >
-      <div className="w-full max-w-6xl overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-xl sm:p-5">
+      <div className="relative z-[60] max-h-[85dvh] w-full max-w-6xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))] shadow-xl sm:p-5">
         {/* Header Modal */}
         <div className="flex items-start justify-between gap-3 border-b border-slate-200 pb-2.5">
           <div className="min-w-0">
@@ -244,6 +245,7 @@ export function PublicationInspectionModal({
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

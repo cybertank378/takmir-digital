@@ -32,12 +32,14 @@ export function CreatePublicationView() {
     readonly mosqueId: string;
     readonly chronology: string;
     readonly files: readonly File[];
-  }) => {
+  }): Promise<boolean> => {
     const created = await submitPublication(payload);
     if (created) {
       router.push(APP_ROUTES.DASHBOARD_PUBLICATION_REQUEST);
       router.refresh();
+      return true;
     }
+    return false;
   };
 
   return (
@@ -70,6 +72,7 @@ export function CreatePublicationView() {
         isLoadingMosques={isLoadingMosques}
         isSubmitting={isSubmitting}
         serverError={error}
+        serverLoadFailed={Boolean(error) && eligibleMosques.length === 0}
         onClearServerError={clearError}
         onSubmit={handleSubmit}
         onCancel={handleNavigateBack}

@@ -199,13 +199,15 @@ export function HelpCenterView() {
                   variant="ghost"
                   color="secondary"
                   onClick={() => setView({ kind: "category", key: card.key })}
-                  className="group relative h-auto min-h-[140px] w-full flex-col items-start justify-start gap-0 whitespace-normal rounded-2xl border border-[#dce7e1] bg-white p-5 pr-10 text-left hover:-translate-y-0.5 hover:border-[#78bd93] hover:bg-white hover:shadow-md"
+                  className="group relative h-auto min-h-[140px] w-full flex-col items-start justify-start gap-0 overflow-hidden whitespace-normal rounded-2xl border border-[#dce7e1] bg-white p-5 pr-10 text-left hover:-translate-y-0.5 hover:border-[#78bd93] hover:bg-white hover:shadow-md"
                 >
-                  <span className="mb-3 grid h-10 w-10 place-items-center rounded-xl bg-[#e4f8eb] text-[#087447]">
+                  <span className="mb-3 grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#e4f8eb] text-[#087447]">
                     <Icon className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
                   </span>
-                  <span className="text-sm font-bold text-[#143c30]">{card.title}</span>
-                  <span className="mt-1 text-xs font-normal leading-relaxed text-[#687b72]">
+                  <span className="w-full break-words text-base font-bold text-[#143c30]">
+                    {card.title}
+                  </span>
+                  <span className="mt-1 w-full break-words text-sm font-normal leading-relaxed text-[#687b72]">
                     {card.description}
                   </span>
                   <ChevronRight
@@ -221,7 +223,7 @@ export function HelpCenterView() {
 
       <section className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         <div className="rounded-2xl border border-[#dce7e1] bg-white p-5 lg:col-span-7">
-          <h3 className="mb-2 text-base font-bold text-[#123c30]">Panduan populer</h3>
+          <h3 className="mb-2 text-lg font-bold text-[#123c30]">Panduan populer</h3>
           <div className="divide-y divide-[#edf1ee]">
             {filteredPopularGuides.map((guide) => (
               <Button
@@ -231,11 +233,13 @@ export function HelpCenterView() {
                 color="secondary"
                 fullWidth
                 onClick={() => openArticleById(guide.articleId)}
-                className="h-auto justify-between gap-3 rounded-none px-0 py-3 text-left whitespace-normal hover:bg-transparent hover:text-[#078447]"
+                className="h-auto justify-between gap-3 rounded-none px-0 py-3.5 text-left whitespace-normal hover:bg-transparent hover:text-[#078447]"
               >
-                <div>
-                  <p className="text-xs font-semibold text-[#17352d]">{guide.title}</p>
-                  <p className="mt-0.5 text-[11px] font-normal text-[#718078]">{guide.subtitle}</p>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-semibold text-[#17352d]">{guide.title}</p>
+                  <p className="mt-0.5 text-xs font-normal text-[#718078] sm:text-sm">
+                    {guide.subtitle}
+                  </p>
                 </div>
                 <ChevronRight className="h-4 w-4 shrink-0 text-[#078447]" aria-hidden="true" />
               </Button>
@@ -244,15 +248,15 @@ export function HelpCenterView() {
         </div>
 
         <div className="rounded-2xl border border-[#dce7e1] bg-white p-5 lg:col-span-5">
-          <h3 className="mb-3 text-base font-bold text-[#123c30]">Butuh bantuan lebih lanjut?</h3>
+          <h3 className="mb-3 text-lg font-bold text-[#123c30]">Butuh bantuan lebih lanjut?</h3>
           <div className="rounded-xl border border-[#d8eee0] bg-[#eff9f2] p-4">
-            <p className="text-xs font-bold text-[#17352d]">Tim Bantuan TakmirDigital</p>
-            <p className="mt-1.5 text-xs leading-relaxed text-[#60756a]">
+            <p className="text-sm font-bold text-[#17352d]">Tim Bantuan TakmirDigital</p>
+            <p className="mt-1.5 text-sm leading-relaxed text-[#60756a]">
               Jika Anda mengalami kendala saat menggunakan aplikasi, silakan hubungi layanan bantuan
               LTMNU Kota Tangerang melalui kontak resmi yang ditetapkan.
             </p>
           </div>
-          <p className="mt-3 text-[11px] text-[#74847c]">
+          <p className="mt-3 text-xs text-[#74847c] sm:text-sm">
             Jam layanan dan informasi kontak mengikuti ketentuan sekretariat.
           </p>
         </div>

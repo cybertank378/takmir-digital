@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowLeft, ArrowRight } from "lucide-react";
+import Image from "next/image";
 import type {
   DomainDocumentCategory,
   MosqueDocumentDTO,
@@ -64,9 +65,12 @@ export function MosqueProfileStep4Documentation({
                       rel="noreferrer"
                       className="block h-16 w-16 shrink-0 overflow-hidden rounded-lg border border-[#e2e8f0] bg-[#f4f7f5]"
                     >
-                      <img
+                      <Image
                         src={`/api/files/${latestDoc.id}`}
                         alt={slot.label}
+                        width={64}
+                        height={64}
+                        unoptimized
                         className="h-full w-full object-cover transition-transform hover:scale-105"
                       />
                     </a>

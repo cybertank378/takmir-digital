@@ -3,6 +3,7 @@
 import Image from "next/image";
 import QRCode from "qrcode";
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { Button } from "@/shared-ui/components/Button";
 
 interface PublicMosqueQrModalProps {
@@ -44,7 +45,7 @@ export function PublicMosqueQrModal({
     };
   }, [isOpen, profileUrl]);
 
-  if (!isOpen) return null;
+  if (!isOpen || typeof document === "undefined") return null;
 
   const handleCopyLink = async () => {
     try {
@@ -64,14 +65,14 @@ export function PublicMosqueQrModal({
     link.click();
   };
 
-  return (
+  return createPortal(
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs"
       role="dialog"
       aria-modal="true"
       aria-labelledby="qr-modal-title"
     >
-      <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl">
+      <div className="relative z-[60] max-h-[85dvh] w-full max-w-sm overflow-y-auto rounded-2xl bg-white p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] shadow-xl">
         <div className="flex items-start justify-between gap-4">
           <div>
             <h2 id="qr-modal-title" className="text-lg font-bold text-slate-900">
@@ -130,6 +131,7 @@ export function PublicMosqueQrModal({
           </Button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

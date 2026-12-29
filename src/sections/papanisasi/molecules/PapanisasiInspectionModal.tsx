@@ -1,6 +1,7 @@
 "use client";
 
 import { AlertCircle, Check, ChevronLeft, ChevronRight, RotateCcw, X } from "lucide-react";
+import Image from "next/image";
 import { useEffect, useState } from "react";
 import type { PapanisasiReviewDecision } from "@/modules/papanisasi/domain/dto/PapanisasiRequestDTO";
 import type { PapanisasiResponseDTO } from "@/modules/papanisasi/domain/dto/PapanisasiResponseDTO";
@@ -97,12 +98,14 @@ export function PapanisasiInspectionModal({
 
           {/* Carousel Foto Posisi Penempatan Plang */}
           <div className="relative overflow-hidden rounded-xl border border-slate-200 bg-slate-950/95">
-            <div className="flex h-72 items-center justify-center sm:h-80">
+            <div className="relative flex h-72 items-center justify-center sm:h-80">
               {activePhoto ? (
-                <img
+                <Image
                   src={activePhoto.url}
                   alt={activePhoto.fileName || `Foto posisi plang ${activeSlide + 1}`}
-                  className="h-full w-full object-contain"
+                  fill
+                  unoptimized
+                  className="object-contain"
                 />
               ) : (
                 <p className="text-xs text-slate-400">Tidak ada foto posisi plang.</p>

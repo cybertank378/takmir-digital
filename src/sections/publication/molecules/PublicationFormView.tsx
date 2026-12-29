@@ -1,13 +1,27 @@
 "use client";
 
 import { AlertCircle, Clock } from "lucide-react";
-import { type SubmitEvent, useMemo, useState } from "react";
+import { type SubmitEvent, useCallback, useMemo, useState } from "react";
+import { useFormDraft } from "@/hooks/useFormDraft";
 import { PUBLICATION_RULES } from "@/modules/publication/domain/entities/PublicationEntity";
 import { validateBatchEvidenceFiles } from "@/modules/publication/presentation/hooks/usePublicationApi";
 import { Button } from "@/shared-ui/components/Button";
+import { DraftStatusBar } from "@/shared-ui/components/DraftStatusBar";
 import { MultipleImageUpload } from "@/shared-ui/components/MultipleImageUpload";
 import SelectField from "@/shared-ui/components/SelectField";
 import TextAreaField from "@/shared-ui/components/TextAreaField";
+
+interface PublicationDraftValues {
+  readonly mosqueId: string;
+  readonly chronology: string;
+  readonly fileNames: readonly string[];
+}
+
+const EMPTY_PUBLICATION_DRAFT: PublicationDraftValues = {
+  mosqueId: "",
+  chronology: "",
+  fileNames: [],
+};
 
 export interface EligibleMosqueOption {
   readonly id: string;
@@ -21,12 +35,13 @@ interface PublicationFormViewProps {
   readonly isLoadingMosques: boolean;
   readonly isSubmitting: boolean;
   readonly serverError: string | null;
+  readonly serverLoadFailed?: boolean;
   readonly onClearServerError: () => void;
   readonly onSubmit: (payload: {
     readonly mosqueId: string;
     readonly chronology: string;
     readonly files: readonly File[];
-  }) => Promise<void>;
+  }) => Promise<boolean | undefined>;
   readonly onCancel: () => void;
 }
 
@@ -35,6 +50,7 @@ export function PublicationFormView({
   isLoadingMosques,
   isSubmitting,
   serverError,
+  serverLoadFailed = false,
   onClearServerError,
   onSubmit,
   onCancel,
@@ -43,6 +59,28 @@ export function PublicationFormView({
   const [chronology, setChronology] = useState("");
   const [files, setFiles] = useState<File[]>([]);
   const [localError, setLocalError] = useState<string | null>(null);
+
+  const publicationDraftValues = useMemo<PublicationDraftValues>(
+    () => ({
+      mosqueId,
+      chronology,
+      fileNames: files.map((file) => file.name),
+    }),
+    [mosqueId, chronology, files],
+  );
+
+  const handleRestorePublicationDraft = useCallback((restored: PublicationDraftValues) => {
+    setMosqueId(restored.mosqueId);
+    setChronology(restored.chronology);
+  }, []);
+
+  const publicationDraft = useFormDraft({
+    formKey: "publication-request-create",
+    values: publicationDraftValues,
+    initialValues: EMPTY_PUBLICATION_DRAFT,
+    serverLoadFailed,
+    onRestore: handleRestorePublicationDraft,
+  });
 
   const currentSubmissionClock = useMemo(() => {
     const now = new Date();
@@ -80,11 +118,14 @@ export function PublicationFormView({
       return;
     }
 
-    await onSubmit({
+    const ok = await onSubmit({
       mosqueId,
       chronology: trimmedChronology,
       files,
     });
+    if (ok !== false) {
+      await publicationDraft.clearDraft();
+    }
   };
 
   const activeError = localError ?? serverError;
@@ -133,6 +174,15 @@ export function PublicationFormView({
       </div>
 
       <div className="space-y-6 p-6">
+        <DraftStatusBar
+          status={publicationDraft.status}
+          lastSavedAt={publicationDraft.lastSavedAt}
+          isOffline={publicationDraft.isOffline}
+          pendingDraft={publicationDraft.pendingDraft}
+          onRestore={publicationDraft.restoreDraft}
+          onDiscard={publicationDraft.discardDraft}
+        />
+
         {activeError ? (
           <div
             role="alert"

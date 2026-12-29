@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
+import { useFormDraft } from "@/hooks/useFormDraft";
 import {
   ACTIVITY_QUESTIONS,
   ACTIVITY_SECTIONS,
@@ -20,6 +21,7 @@ import {
 import { ActivitySectionTabs } from "@/sections/activities/molecules/ActivitySectionTabs";
 import Badge from "@/shared-ui/components/Badge";
 import Card from "@/shared-ui/components/Card";
+import { DraftStatusBar } from "@/shared-ui/components/DraftStatusBar";
 
 interface ActivityQuestionnaireViewProps {
   readonly initialAssessment: MosqueActivityAssessmentDTO;
@@ -28,13 +30,14 @@ interface ActivityQuestionnaireViewProps {
 export function ActivityQuestionnaireView({ initialAssessment }: ActivityQuestionnaireViewProps) {
   const activitiesApi = useActivitiesApi();
   const [activeSection, setActiveSection] = useState<ActivitySectionCode>("A");
-  const [answersMap, setAnswersMap] = useState<Readonly<Record<string, boolean>>>(() => {
+  const [savedAnswersMap, setSavedAnswersMap] = useState<Readonly<Record<string, boolean>>>(() => {
     const map: Record<string, boolean> = {};
     for (const item of initialAssessment.answers) {
       map[item.questionCode] = item.answer;
     }
     return map;
   });
+  const [answersMap, setAnswersMap] = useState<Readonly<Record<string, boolean>>>(savedAnswersMap);
 
   const [isSaving, setIsSaving] = useState(false);
   const [feedback, setFeedback] = useState<{
@@ -62,6 +65,54 @@ export function ActivityQuestionnaireView({ initialAssessment }: ActivityQuestio
 
   const sectionIndex = ACTIVITY_SECTIONS.findIndex((s) => s.code === activeSection);
   const isLastSection = sectionIndex === ACTIVITY_SECTIONS.length - 1;
+
+  const sectionInitialValues = useMemo<Readonly<Record<string, boolean>>>(() => {
+    const subset: Record<string, boolean> = {};
+    for (const q of currentQuestions) {
+      const val = savedAnswersMap[q.questionCode];
+      if (typeof val === "boolean") {
+        subset[q.questionCode] = val;
+      }
+    }
+    return subset;
+  }, [currentQuestions, savedAnswersMap]);
+
+  const sectionDraftValues = useMemo<Readonly<Record<string, boolean>>>(() => {
+    const subset: Record<string, boolean> = {};
+    for (const q of currentQuestions) {
+      const val = answersMap[q.questionCode];
+      if (typeof val === "boolean") {
+        subset[q.questionCode] = val;
+      }
+    }
+    return subset;
+  }, [currentQuestions, answersMap]);
+
+  const handleRestoreSectionDraft = useCallback(
+    (restored: Readonly<Record<string, boolean>>) => {
+      setAnswersMap((prev) => {
+        const next = { ...prev };
+        for (const q of currentQuestions) {
+          const restoredVal = restored[q.questionCode];
+          if (typeof restoredVal === "boolean") {
+            next[q.questionCode] = restoredVal;
+          } else {
+            delete next[q.questionCode];
+          }
+        }
+        return next;
+      });
+    },
+    [currentQuestions],
+  );
+
+  const sectionDraft = useFormDraft({
+    formKey: `activities-section-${activeSection}`,
+    mosqueId: initialAssessment.mosqueId,
+    values: sectionDraftValues,
+    initialValues: sectionInitialValues,
+    onRestore: handleRestoreSectionDraft,
+  });
 
   const handleAnswerChange = (questionCode: string, nextValues: YesNoValue[]) => {
     const latest = nextValues[nextValues.length - 1];
@@ -124,6 +175,20 @@ export function ActivityQuestionnaireView({ initialAssessment }: ActivityQuestio
         });
         return;
       }
+
+      await sectionDraft.clearDraft();
+      setSavedAnswersMap((prev) => {
+        const next = { ...prev };
+        for (const q of currentQuestions) {
+          const val = answersMap[q.questionCode];
+          if (typeof val === "boolean") {
+            next[q.questionCode] = val;
+          } else {
+            delete next[q.questionCode];
+          }
+        }
+        return next;
+      });
 
       setFeedback({
         ok: true,
@@ -189,6 +254,15 @@ export function ActivityQuestionnaireView({ initialAssessment }: ActivityQuestio
           {feedback.text}
         </div>
       ) : null}
+
+      <DraftStatusBar
+        status={sectionDraft.status}
+        lastSavedAt={sectionDraft.lastSavedAt}
+        isOffline={sectionDraft.isOffline}
+        pendingDraft={sectionDraft.pendingDraft}
+        onRestore={sectionDraft.restoreDraft}
+        onDiscard={sectionDraft.discardDraft}
+      />
 
       <ActivityQuestionsGrid
         sectionTitle={currentSectionDef?.title}

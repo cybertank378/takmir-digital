@@ -30,6 +30,7 @@ export const APP_ROUTES = {
   DASHBOARD_REPORTS: "/dashboard/reports",
   DASHBOARD_USERS: "/dashboard/users",
   DASHBOARD_MASTER_DATA: "/dashboard/master-data",
+  DASHBOARD_RELEASE_NOTES: "/dashboard/release-notes",
   DASHBOARD_QR_CARD: "/dashboard/qr-card",
 
   // Dynamic Route Builders

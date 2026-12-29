@@ -1,7 +1,8 @@
 "use client";
 
 import { ArrowRight, Save } from "lucide-react";
-import { type SubmitEvent, useMemo, useState } from "react";
+import { type SubmitEvent, useCallback, useMemo, useState } from "react";
+import { useFormDraft } from "@/hooks/useFormDraft";
 import type {
   DomainWorshipPlaceType,
   MosqueProfileDTO,
@@ -9,9 +10,35 @@ import type {
 import type { DistrictOption, ReferenceGroups } from "@/sections/mosque-profile/types";
 import { Button } from "@/shared-ui/components/Button";
 import { Card } from "@/shared-ui/components/Card";
+import { DraftStatusBar } from "@/shared-ui/components/DraftStatusBar";
 import { SelectField } from "@/shared-ui/components/SelectField";
 import TextAreaField from "@/shared-ui/components/TextAreaField";
 import TextField from "@/shared-ui/components/TextField";
+
+interface Step1DraftValues {
+  readonly name: string;
+  readonly popularName: string;
+  readonly type: DomainWorshipPlaceType;
+  readonly foundedYear: string;
+  readonly simasRegistered: boolean;
+  readonly simasNumber: string;
+  readonly shortDescription: string;
+  readonly districtCode: string;
+  readonly subDistrictCode: string;
+  readonly fullAddress: string;
+  readonly postalCode: string;
+  readonly googleMapsUrl: string;
+  readonly latitude: string;
+  readonly longitude: string;
+  readonly phone: string;
+  readonly email: string;
+  readonly founders: string;
+  readonly history: string;
+  readonly landStatus: string;
+  readonly landAreaSqm: string;
+  readonly buildingStatus: string;
+  readonly aiwCertificateNumber: string;
+}
 
 interface MosqueProfileStep1IdentityProps {
   readonly profile: MosqueProfileDTO;
@@ -71,9 +98,122 @@ export function MosqueProfileStep1Identity({
     }));
   }, [districts, districtCode]);
 
+  const initialDraftValues = useMemo<Step1DraftValues>(
+    () => ({
+      name: profile.name,
+      popularName: profile.popularName ?? "",
+      type: profile.type,
+      foundedYear: profile.foundedYear ? String(profile.foundedYear) : "",
+      simasRegistered: profile.simasRegistered,
+      simasNumber: profile.simasNumber ?? "",
+      shortDescription: profile.shortDescription ?? "",
+      districtCode: profile.districtCode,
+      subDistrictCode: profile.subDistrictCode,
+      fullAddress: profile.fullAddress,
+      postalCode: profile.postalCode ?? "",
+      googleMapsUrl: profile.googleMapsUrl ?? "",
+      latitude: profile.latitude !== null ? String(profile.latitude) : "",
+      longitude: profile.longitude !== null ? String(profile.longitude) : "",
+      phone: profile.phone ?? "",
+      email: profile.email ?? "",
+      founders: profile.founders ?? "",
+      history: profile.history ?? "",
+      landStatus: profile.landStatus ?? "",
+      landAreaSqm: profile.landAreaSqm !== null ? String(profile.landAreaSqm) : "",
+      buildingStatus: profile.buildingStatus ?? "",
+      aiwCertificateNumber: profile.aiwCertificateNumber ?? "",
+    }),
+    [profile],
+  );
+
+  const draftValues = useMemo<Step1DraftValues>(
+    () => ({
+      name,
+      popularName,
+      type,
+      foundedYear,
+      simasRegistered,
+      simasNumber,
+      shortDescription,
+      districtCode,
+      subDistrictCode,
+      fullAddress,
+      postalCode,
+      googleMapsUrl,
+      latitude,
+      longitude,
+      phone,
+      email,
+      founders,
+      history,
+      landStatus,
+      landAreaSqm,
+      buildingStatus,
+      aiwCertificateNumber,
+    }),
+    [
+      name,
+      popularName,
+      type,
+      foundedYear,
+      simasRegistered,
+      simasNumber,
+      shortDescription,
+      districtCode,
+      subDistrictCode,
+      fullAddress,
+      postalCode,
+      googleMapsUrl,
+      latitude,
+      longitude,
+      phone,
+      email,
+      founders,
+      history,
+      landStatus,
+      landAreaSqm,
+      buildingStatus,
+      aiwCertificateNumber,
+    ],
+  );
+
+  const handleRestoreDraft = useCallback((restored: Step1DraftValues) => {
+    setName(restored.name);
+    setPopularName(restored.popularName);
+    setType(restored.type);
+    setFoundedYear(restored.foundedYear);
+    setSimasRegistered(restored.simasRegistered);
+    setSimasNumber(restored.simasNumber);
+    setShortDescription(restored.shortDescription);
+    setDistrictCode(restored.districtCode);
+    setSubDistrictCode(restored.subDistrictCode);
+    setFullAddress(restored.fullAddress);
+    setPostalCode(restored.postalCode);
+    setGoogleMapsUrl(restored.googleMapsUrl);
+    setLatitude(restored.latitude);
+    setLongitude(restored.longitude);
+    setPhone(restored.phone);
+    setEmail(restored.email);
+    setFounders(restored.founders);
+    setHistory(restored.history);
+    setLandStatus(restored.landStatus);
+    setLandAreaSqm(restored.landAreaSqm);
+    setBuildingStatus(restored.buildingStatus);
+    setAiwCertificateNumber(restored.aiwCertificateNumber);
+  }, []);
+
+  const draft = useFormDraft({
+    formKey: "mosque-profile-step-1",
+    mosqueId: profile.id,
+    version: profile.version,
+    values: draftValues,
+    initialValues: initialDraftValues,
+    onRestore: handleRestoreDraft,
+  });
+
   const handleSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    await onSave({
+    const saved = await onSave({
       step: 1,
       name,
       popularName: popularName || null,
@@ -98,11 +238,22 @@ export function MosqueProfileStep1Identity({
       buildingStatus: buildingStatus || null,
       aiwCertificateNumber: aiwCertificateNumber || null,
     });
+    if (saved) {
+      await draft.clearDraft();
+    }
   };
 
   return (
     <Card title="Bagian 1: Identitas, Lokasi, Kontak & Tanah">
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+        <DraftStatusBar
+          status={draft.status}
+          lastSavedAt={draft.lastSavedAt}
+          isOffline={draft.isOffline}
+          pendingDraft={draft.pendingDraft}
+          onRestore={draft.restoreDraft}
+          onDiscard={draft.discardDraft}
+        />
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <TextField
             label="ID Masjid LTMNU"

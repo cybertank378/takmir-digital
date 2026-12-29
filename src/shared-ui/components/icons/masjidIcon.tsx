@@ -1,6 +1,5 @@
 "use client";
 
-import type React from "react";
 import type { JSX, SVGProps } from "react";
 import { useId } from "react";
 

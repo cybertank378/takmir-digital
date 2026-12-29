@@ -1,16 +1,24 @@
 "use client";
 
 import { AtSign, Mail, Phone, Shield, User } from "lucide-react";
-import { type SubmitEvent, useEffect, useState } from "react";
+import { type SubmitEvent, useCallback, useEffect, useMemo, useState } from "react";
+import { useFormDraft } from "@/hooks/useFormDraft";
 import type { UpdateProfileRequestDTO } from "@/modules/profile/domain/dto/ProfileRequestDTO";
 import type { ProfileResponseDTO } from "@/modules/profile/domain/dto/ProfileResponseDTO";
 import { Button } from "@/shared-ui/components/Button";
+import { DraftStatusBar } from "@/shared-ui/components/DraftStatusBar";
 import TextField from "@/shared-ui/components/TextField";
+
+interface AccountProfileDraftValues {
+  readonly name: string;
+  readonly email: string;
+  readonly phone: string;
+}
 
 export interface ProfileFormViewProps {
   readonly profile: ProfileResponseDTO;
   readonly saving: boolean;
-  readonly onSubmit: (payload: UpdateProfileRequestDTO) => Promise<void>;
+  readonly onSubmit: (payload: UpdateProfileRequestDTO) => Promise<boolean> | Promise<void>;
   readonly onCancel?: () => void;
 }
 
@@ -25,13 +33,45 @@ export function ProfileFormView({ profile, saving, onSubmit, onCancel }: Profile
     setPhone(profile.phone ?? "");
   }, [profile]);
 
+  const initialDraftValues = useMemo<AccountProfileDraftValues>(
+    () => ({
+      name: profile.name,
+      email: profile.email,
+      phone: profile.phone ?? "",
+    }),
+    [profile],
+  );
+
+  const draftValues = useMemo<AccountProfileDraftValues>(
+    () => ({ name, email, phone }),
+    [name, email, phone],
+  );
+
+  const handleRestoreDraft = useCallback((restored: AccountProfileDraftValues) => {
+    setName(restored.name);
+    setEmail(restored.email);
+    setPhone(restored.phone);
+  }, []);
+
+  const draft = useFormDraft({
+    formKey: "account-profile",
+    userId: profile.id,
+    values: draftValues,
+    initialValues: initialDraftValues,
+    serverUpdatedAt: profile.updatedAt,
+    onRestore: handleRestoreDraft,
+  });
+
   const handleSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    await onSubmit({
+    const ok = await onSubmit({
       name: name.trim(),
       email: email.trim().toLowerCase(),
       phone: phone.trim() ? phone.trim() : null,
     });
+    if (ok !== false) {
+      await draft.clearDraft();
+    }
   };
 
   return (
@@ -39,6 +79,14 @@ export function ProfileFormView({ profile, saving, onSubmit, onCancel }: Profile
       onSubmit={(e) => void handleSubmit(e)}
       className="space-y-4 rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs"
     >
+      <DraftStatusBar
+        status={draft.status}
+        lastSavedAt={draft.lastSavedAt}
+        isOffline={draft.isOffline}
+        pendingDraft={draft.pendingDraft}
+        onRestore={draft.restoreDraft}
+        onDiscard={draft.discardDraft}
+      />
       <div className="border-b border-slate-100 pb-3.5">
         <h3 className="text-base font-semibold text-slate-900">Perbarui Profil</h3>
         <p className="mt-0.5 text-xs text-slate-500">
