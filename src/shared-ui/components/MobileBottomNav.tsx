@@ -100,7 +100,7 @@ export function MobileBottomNav({
     <nav
       ref={navRef}
       aria-label={ariaLabel}
-      className={`mobile-safe-bottom fixed right-3 bottom-4 left-3 z-50 mx-auto max-w-md md:hidden print:hidden ${className}`.trim()}
+      className={`mobile-safe-bottom fixed right-3 bottom-4 left-3 z-40 mx-auto max-w-md md:hidden print:hidden ${className}`.trim()}
     >
       {hasOverflow && moreOpen ? (
         <div

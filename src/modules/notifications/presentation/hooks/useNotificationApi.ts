@@ -361,7 +361,7 @@ export function useNotificationApi(options: UseNotificationApiOptions = {}) {
           const existing = prev.find((item) => item.id === id);
           if (existing && !existing.isRead && parsed.data.isRead) {
             setUnreadCount((count) => Math.max(0, count - 1));
-          } else if (existing && existing.isRead && !parsed.data.isRead) {
+          } else if (existing?.isRead && !parsed.data.isRead) {
             setUnreadCount((count) => count + 1);
           }
 

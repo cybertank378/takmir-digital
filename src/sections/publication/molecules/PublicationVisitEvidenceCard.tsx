@@ -1,6 +1,7 @@
 "use client";
 
 import { CalendarClock, Camera, ExternalLink, FileText, UserCheck } from "lucide-react";
+import Image from "next/image";
 import { Badge } from "@/shared-ui/components/Badge";
 
 export interface PublicationEvidenceDTO {
@@ -137,10 +138,12 @@ export function PublicationVisitEvidenceCard({
                     rel="noreferrer"
                     className="group relative block aspect-[4/3] w-full overflow-hidden bg-[#f1f5f9]"
                   >
-                    <img
+                    <Image
                       src={src}
                       alt={label}
-                      className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
+                      fill
+                      unoptimized
+                      className="object-cover transition-transform duration-200 group-hover:scale-105"
                     />
                     <span className="absolute top-2 left-2 rounded bg-slate-900/75 px-2 py-0.5 text-[11px] font-semibold text-white">
                       Bukti #{index + 1}

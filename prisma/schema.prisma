@@ -226,7 +226,8 @@ model User {
   submittedPapanisasiRequests  PapanisasiRequest[]    @relation("PapanisasiSubmittedBy")
   reviewedPapanisasiRequests   PapanisasiRequest[]    @relation("PapanisasiReviewedBy")
   auditLogs                    AuditLog[]
-  notifications Notification[]
+  notifications                Notification[]
+  createdReleaseNotes          AppReleaseNote[]       @relation("ReleaseNoteCreatedBy")
 
   @@index([role, status])
   @@index([mosqueId])
@@ -700,4 +701,25 @@ model Notification {
   @@index([referenceId])
   @@index([waStatus, waNextRetryAt, createdAt])
   @@map("notifications")
+}
+
+// ============================================================================
+// APP RELEASE NOTES (DATABASE-DRIVEN)
+// ============================================================================
+
+model AppReleaseNote {
+  id          String   @id @default(uuid()) @db.Uuid
+  version     String   @unique @db.VarChar(32)
+  title       String   @db.VarChar(200)
+  highlights  Json
+  isActive    Boolean  @default(true) @map("is_active")
+  publishedAt DateTime @default(now()) @map("published_at")
+  createdById String?  @map("created_by_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  createdBy User? @relation("ReleaseNoteCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([isActive, publishedAt])
+  @@map("app_release_notes")
 }

@@ -1,11 +1,23 @@
 "use client";
 
 import { ArrowLeft, Save } from "lucide-react";
-import { type SubmitEvent, useState } from "react";
+import { type SubmitEvent, useCallback, useMemo, useState } from "react";
+import { useFormDraft } from "@/hooks/useFormDraft";
 import type { MosqueProfileDTO } from "@/modules/mosques/domain/types/MosqueTypes";
 import { Button } from "@/shared-ui/components/Button";
 import { Card } from "@/shared-ui/components/Card";
+import { DraftStatusBar } from "@/shared-ui/components/DraftStatusBar";
 import TextField from "@/shared-ui/components/TextField";
+
+interface Step5DraftValues {
+  readonly website: string;
+  readonly youtube: string;
+  readonly facebook: string;
+  readonly instagram: string;
+  readonly xHandle: string;
+  readonly threads: string;
+  readonly tiktok: string;
+}
 
 interface MosqueProfileStep5SocialMediaProps {
   readonly profile: MosqueProfileDTO;
@@ -31,9 +43,55 @@ export function MosqueProfileStep5SocialMedia({
   const [threads, setThreads] = useState(getSocial("THREADS"));
   const [tiktok, setTiktok] = useState(getSocial("TIKTOK"));
 
+  const initialDraftValues = useMemo<Step5DraftValues>(() => {
+    const getSocialFromProfile = (platform: string) =>
+      profile.socialMedia.find((s) => s.platform === platform)?.handleOrUrl ?? "";
+    return {
+      website: getSocialFromProfile("WEBSITE"),
+      youtube: getSocialFromProfile("YOUTUBE"),
+      facebook: getSocialFromProfile("FACEBOOK"),
+      instagram: getSocialFromProfile("INSTAGRAM"),
+      xHandle: getSocialFromProfile("X"),
+      threads: getSocialFromProfile("THREADS"),
+      tiktok: getSocialFromProfile("TIKTOK"),
+    };
+  }, [profile]);
+
+  const draftValues = useMemo<Step5DraftValues>(
+    () => ({
+      website,
+      youtube,
+      facebook,
+      instagram,
+      xHandle,
+      threads,
+      tiktok,
+    }),
+    [website, youtube, facebook, instagram, xHandle, threads, tiktok],
+  );
+
+  const handleRestoreDraft = useCallback((restored: Step5DraftValues) => {
+    setWebsite(restored.website);
+    setYoutube(restored.youtube);
+    setFacebook(restored.facebook);
+    setInstagram(restored.instagram);
+    setXHandle(restored.xHandle);
+    setThreads(restored.threads);
+    setTiktok(restored.tiktok);
+  }, []);
+
+  const draft = useFormDraft({
+    formKey: "mosque-profile-step-5",
+    mosqueId: profile.id,
+    version: profile.version,
+    values: draftValues,
+    initialValues: initialDraftValues,
+    onRestore: handleRestoreDraft,
+  });
+
   const handleSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    await onSave({
+    const saved = await onSave({
       step: 5,
       socialMedia: [
         { platform: "WEBSITE", handleOrUrl: website },
@@ -45,11 +103,22 @@ export function MosqueProfileStep5SocialMedia({
         { platform: "TIKTOK", handleOrUrl: tiktok },
       ],
     });
+    if (saved) {
+      await draft.clearDraft();
+    }
   };
 
   return (
     <Card title="Bagian 5: Media Sosial Resmi Masjid">
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+        <DraftStatusBar
+          status={draft.status}
+          lastSavedAt={draft.lastSavedAt}
+          isOffline={draft.isOffline}
+          pendingDraft={draft.pendingDraft}
+          onRestore={draft.restoreDraft}
+          onDiscard={draft.discardDraft}
+        />
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <TextField
             label="Website Resmi"

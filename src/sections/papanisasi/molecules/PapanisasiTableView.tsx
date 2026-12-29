@@ -1,6 +1,7 @@
 "use client";
 
 import { Eye, Image as ImageIcon } from "lucide-react";
+import Image from "next/image";
 import type { PapanisasiStatus } from "@/libs/enums";
 import type { PapanisasiResponseDTO } from "@/modules/papanisasi/domain/dto/PapanisasiResponseDTO";
 import { PapanisasiStatusBadge } from "@/sections/papanisasi/atoms/PapanisasiStatusBadge";
@@ -134,10 +135,13 @@ export function PapanisasiTableView({
                   <TableCell className="max-w-xs whitespace-normal">
                     <div className="flex items-center gap-1.5">
                       {item.photos.slice(0, 3).map((photo, idx) => (
-                        <img
+                        <Image
                           key={photo.id}
                           src={photo.url}
                           alt={photo.fileName || `Foto posisi plang ${idx + 1}`}
+                          width={36}
+                          height={36}
+                          unoptimized
                           className="h-9 w-9 rounded-md border border-slate-200 object-cover"
                         />
                       ))}

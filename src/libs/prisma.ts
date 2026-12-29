@@ -3,7 +3,7 @@ import { type Notification, Prisma, PrismaClient } from "@prisma/client";
 
 export { type Notification, Prisma, type PrismaClient };
 
-const PRISMA_CLIENT_SCHEMA_REV = "2026-12-13-branding-publikasi-portal";
+const PRISMA_CLIENT_SCHEMA_REV = "2026-12-29-app-release-notes";
 
 const globalForPrisma = globalThis as unknown as {
   prismaClient?: PrismaClient;

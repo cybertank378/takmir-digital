@@ -4,6 +4,7 @@
 import clsx from "clsx";
 import type { FC, MouseEvent, ReactNode } from "react";
 import { useEffect } from "react";
+import { createPortal } from "react-dom";
 import Button from "@/shared-ui/components/Button";
 
 interface ModalProps {
@@ -67,7 +68,7 @@ export const Modal: FC<ModalProps> = ({
     };
   }, [open]);
 
-  if (!open) return null;
+  if (!open || typeof document === "undefined") return null;
 
   const handleOverlayClick = (e: MouseEvent<HTMLDivElement>) => {
     if (e.target === e.currentTarget) {
@@ -75,22 +76,25 @@ export const Modal: FC<ModalProps> = ({
     }
   };
 
-  return (
+  return createPortal(
     // biome-ignore lint/a11y/noStaticElementInteractions: modal overlay backdrop dismisses dialog
     <div
       role="presentation"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm px-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 py-4 backdrop-blur-sm"
       onClick={handleOverlayClick}
       onKeyDown={(e) => {
         if (e.key === "Escape") onClose();
       }}
     >
       <div
+        role="dialog"
+        aria-modal="true"
         className={clsx(
-          "w-full rounded-2xl bg-white p-8",
-          "border border-gray-100", // ✅ tambah ini
-          "shadow-2xl", // ✅ lebih kuat
-          "max-h-[90vh] overflow-y-auto scrollbar-modern",
+          "relative z-[60] w-full rounded-2xl bg-white px-5 pt-6 sm:px-8 sm:pt-8",
+          "pb-[calc(1.5rem+env(safe-area-inset-bottom))]",
+          "border border-gray-100",
+          "shadow-2xl",
+          "max-h-[85dvh] overflow-y-auto scrollbar-modern",
           sizeMap[size],
           className,
         )}
@@ -133,6 +137,7 @@ export const Modal: FC<ModalProps> = ({
           </div>
         )}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 };

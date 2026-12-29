@@ -18,8 +18,8 @@ export interface ProfileRecord {
   readonly updatedAt: Date | string;
 }
 
-export class ProfileMapper {
-  public static toDomain(record: ProfileRecord | ProfileUserRow): ProfileEntity {
+export const ProfileMapper = {
+  toDomain(record: ProfileRecord | ProfileUserRow): ProfileEntity {
     const codeValue = "code" in record ? record.code : undefined;
     const fallbackCode = `USR-${record.id.slice(0, 8).toUpperCase()}`;
     const resolvedName = record.name.trim() || record.email;
@@ -43,9 +43,9 @@ export class ProfileMapper {
     };
 
     return ProfileEntity.create(record.id, props);
-  }
+  },
 
-  public static toResponseDTO(entity: ProfileEntity): ProfileResponseDTO {
+  toResponseDTO(entity: ProfileEntity): ProfileResponseDTO {
     return {
       id: entity.id,
       userId: entity.userId,
@@ -61,5 +61,5 @@ export class ProfileMapper {
       createdAt: entity.metadata.createdAt.toISOString(),
       updatedAt: entity.metadata.updatedAt.toISOString(),
     };
-  }
-}
+  },
+} as const;

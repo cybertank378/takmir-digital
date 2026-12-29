@@ -55,7 +55,7 @@ function mapErrorResponse(error: NotificationDomainError): NextResponse {
   );
 }
 
-function unexpectedErrorResponse(error: unknown): NextResponse {
+function unexpectedErrorResponse(_error: unknown): NextResponse {
   return NextResponse.json(
     {
       success: false,
