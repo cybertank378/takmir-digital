@@ -1,7 +1,8 @@
 "use client";
 
 import { CheckCircle2, LayoutGrid, ListPlus, Plus } from "lucide-react";
-import { type SubmitEvent, useMemo, useRef, useState } from "react";
+import { type SubmitEvent, useCallback, useMemo, useRef, useState } from "react";
+import { useFormDraft } from "@/hooks/useFormDraft";
 import { FACILITY_CATEGORIES } from "@/modules/facilities/domain/constants/defaultFacilities";
 import type {
   FacilityDTO,
@@ -11,8 +12,23 @@ import { useFacilitiesApi } from "@/modules/facilities/presentation/hooks/useFac
 import { FacilityFormCard } from "@/sections/facilities/molecules/FacilityFormCard";
 import { FacilityListCard } from "@/sections/facilities/molecules/FacilityListCard";
 import { Button } from "@/shared-ui/components/Button";
+import { DraftStatusBar } from "@/shared-ui/components/DraftStatusBar";
 import { MasjidIcon } from "@/shared-ui/components/Icons";
 import { Modal } from "@/shared-ui/components/Modal";
+
+interface FacilityDraftValues {
+  readonly category: string;
+  readonly name: string;
+  readonly unit: string;
+  readonly qty: string;
+}
+
+const EMPTY_FACILITY_DRAFT: FacilityDraftValues = {
+  category: "",
+  name: "",
+  unit: "",
+  qty: "0",
+};
 
 interface FacilityInventoryPanelProps {
   readonly mosqueId: string;
@@ -63,6 +79,36 @@ export function FacilityInventoryPanel({
   const [qty, setQty] = useState("0");
 
   const [deletingItem, setDeletingItem] = useState<FacilityDTO | null>(null);
+
+  const facilityInitialValues = useMemo<FacilityDraftValues>(() => {
+    if (!editingItem) return EMPTY_FACILITY_DRAFT;
+    return {
+      category: editingItem.category,
+      name: editingItem.name,
+      unit: editingItem.unit,
+      qty: String(editingItem.qty),
+    };
+  }, [editingItem]);
+
+  const facilityDraftValues = useMemo<FacilityDraftValues>(
+    () => ({ category, name, unit, qty }),
+    [category, name, unit, qty],
+  );
+
+  const handleRestoreFacilityDraft = useCallback((restored: FacilityDraftValues) => {
+    setCategory(restored.category);
+    setName(restored.name);
+    setUnit(restored.unit);
+    setQty(restored.qty);
+  }, []);
+
+  const facilityDraft = useFormDraft({
+    formKey: editingItem ? `facility-edit:${editingItem.id}` : "facility-create",
+    mosqueId,
+    values: facilityDraftValues,
+    initialValues: facilityInitialValues,
+    onRestore: handleRestoreFacilityDraft,
+  });
 
   const filteredItems = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -157,6 +203,7 @@ export function FacilityInventoryPanel({
       }
 
       const wasEditing = Boolean(editingItem);
+      await facilityDraft.clearDraft();
       resetForm();
       await reloadFacilities();
       setFeedback({
@@ -265,6 +312,15 @@ export function FacilityInventoryPanel({
           {feedback.text}
         </div>
       ) : null}
+
+      <DraftStatusBar
+        status={facilityDraft.status}
+        lastSavedAt={facilityDraft.lastSavedAt}
+        isOffline={facilityDraft.isOffline}
+        pendingDraft={facilityDraft.pendingDraft}
+        onRestore={facilityDraft.restoreDraft}
+        onDiscard={facilityDraft.discardDraft}
+      />
 
       <FacilityFormCard
         formRef={formRef}

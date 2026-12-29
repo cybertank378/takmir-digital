@@ -133,7 +133,7 @@ const TextField = forwardRef<HTMLInputElement, Props>(
                 !success &&
                 "border-gray-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200",
               LeftIcon && "pl-9",
-              (RightIcon || (enablePasswordToggle && isPassword)) && "pr-9",
+              (RightIcon || (enablePasswordToggle && isPassword)) && "pr-12",
               disabled && "bg-gray-100 text-gray-400 cursor-not-allowed",
               className,
             )}
@@ -143,11 +143,17 @@ const TextField = forwardRef<HTMLInputElement, Props>(
           {enablePasswordToggle && isPassword && (
             <button
               type="button"
-              onClick={() => setShowPassword((prev) => !prev)}
-              className="absolute right-3 text-gray-400 hover:text-gray-600 cursor-pointer"
-              tabIndex={-1}
+              disabled={disabled}
+              aria-label={showPassword ? "Sembunyikan password" : "Tampilkan password"}
+              aria-pressed={showPassword}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={(e) => {
+                e.preventDefault();
+                setShowPassword((prev) => !prev);
+              }}
+              className="absolute right-1.5 top-1/2 z-10 inline-flex h-10 w-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-gray-500 transition-colors hover:text-gray-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/40 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              <ToggleIcon size={18} />
+              <ToggleIcon size={18} aria-hidden="true" />
             </button>
           )}
 

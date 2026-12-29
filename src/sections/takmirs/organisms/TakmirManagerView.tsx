@@ -1,7 +1,8 @@
 "use client";
 
 import { Landmark, Plus } from "lucide-react";
-import { type SubmitEvent, useMemo, useRef, useState } from "react";
+import { type SubmitEvent, useCallback, useMemo, useRef, useState } from "react";
+import { useFormDraft } from "@/hooks/useFormDraft";
 import type {
   DomainNuOrgType,
   TakmirDTO,
@@ -13,6 +14,7 @@ import { AmanahListCard } from "@/sections/takmirs/molecules/AmanahListCard";
 import { TakmirFormCard, type TakmirFormValues } from "@/sections/takmirs/molecules/TakmirFormCard";
 import { TakmirListCard } from "@/sections/takmirs/molecules/TakmirListCard";
 import { Button } from "@/shared-ui/components/Button";
+import { DraftStatusBar } from "@/shared-ui/components/DraftStatusBar";
 import { MasjidIcon, PengurusIcon } from "@/shared-ui/components/Icons";
 import { Modal } from "@/shared-ui/components/Modal";
 import Tabs from "@/shared-ui/components/Tabs";
@@ -138,6 +140,52 @@ export function TakmirManagerView({
   const [amanahForm, setAmanahForm] = useState<AmanahFormValues>(EMPTY_AMANAH_FORM);
   const [isSaving, setIsSaving] = useState(false);
   const [deletingTakmir, setDeletingTakmir] = useState<TakmirDTO | null>(null);
+
+  const takmirInitialValues = useMemo<TakmirFormValues>(() => {
+    if (!editingTakmir) return EMPTY_TAKMIR_FORM;
+    return {
+      fullName: editingTakmir.fullName,
+      gender: editingTakmir.gender ?? "",
+      birthPlace: editingTakmir.birthPlace ?? "",
+      birthDate: toDateInputValue(editingTakmir.birthDate),
+      lastEducation: editingTakmir.lastEducation ?? "",
+      pesantrenEducation: editingTakmir.pesantrenEducation,
+      pesantrenName: editingTakmir.pesantrenName ?? "",
+      phone: editingTakmir.phone,
+      address: editingTakmir.address ?? "",
+      primaryRole: editingTakmir.position?.primaryRole ?? "",
+      bidang: [...(editingTakmir.position?.bidang ?? [])],
+      additionalTasks: editingTakmir.position?.additionalTasks ?? "",
+      servicePeriod: editingTakmir.position?.servicePeriod ?? "",
+      isActive: editingTakmir.position?.isActive ?? true,
+      competencies: [...(editingTakmir.position?.competencies ?? [])],
+    };
+  }, [editingTakmir]);
+
+  const handleRestoreTakmirDraft = useCallback((restored: TakmirFormValues) => {
+    setTakmirForm(restored);
+  }, []);
+
+  const takmirDraft = useFormDraft({
+    formKey: editingTakmir ? `takmir-edit:${editingTakmir.id}` : "takmir-create",
+    mosqueId,
+    values: takmirForm,
+    initialValues: takmirInitialValues,
+    serverUpdatedAt: editingTakmir?.updatedAt ?? null,
+    onRestore: handleRestoreTakmirDraft,
+  });
+
+  const handleRestoreAmanahDraft = useCallback((restored: AmanahFormValues) => {
+    setAmanahForm(restored);
+  }, []);
+
+  const amanahDraft = useFormDraft({
+    formKey: "takmir-amanah",
+    mosqueId,
+    values: amanahForm,
+    initialValues: EMPTY_AMANAH_FORM,
+    onRestore: handleRestoreAmanahDraft,
+  });
   const [deletingAmanah, setDeletingAmanah] = useState<TakmirNuAmanahDTO | null>(null);
 
   const educationOptions = useMemo(
@@ -238,6 +286,7 @@ export function TakmirManagerView({
       }
 
       const wasEditing = Boolean(editingTakmir);
+      await takmirDraft.clearDraft();
       resetTakmirForm();
       await reloadData();
       setFeedback({
@@ -310,6 +359,7 @@ export function TakmirManagerView({
         return;
       }
 
+      await amanahDraft.clearDraft();
       setAmanahForm((prev) => ({ ...EMPTY_AMANAH_FORM, selectedTakmirId: prev.selectedTakmirId }));
       await reloadData();
       setFeedback({ ok: true, text: "Amanah organisasi NU berhasil ditambahkan." });
@@ -423,6 +473,16 @@ export function TakmirManagerView({
             </Button>
           </div>
 
+          <DraftStatusBar
+            status={takmirDraft.status}
+            lastSavedAt={takmirDraft.lastSavedAt}
+            isOffline={takmirDraft.isOffline}
+            pendingDraft={takmirDraft.pendingDraft}
+            onRestore={takmirDraft.restoreDraft}
+            onDiscard={takmirDraft.discardDraft}
+            className="mb-3"
+          />
+
           <TakmirFormCard
             formRef={takmirFormRef}
             isEditing={Boolean(editingTakmir)}
@@ -456,6 +516,16 @@ export function TakmirManagerView({
         </section>
       ) : (
         <section>
+          <DraftStatusBar
+            status={amanahDraft.status}
+            lastSavedAt={amanahDraft.lastSavedAt}
+            isOffline={amanahDraft.isOffline}
+            pendingDraft={amanahDraft.pendingDraft}
+            onRestore={amanahDraft.restoreDraft}
+            onDiscard={amanahDraft.discardDraft}
+            className="mb-3"
+          />
+
           <AmanahFormCard
             takmirs={takmirs}
             values={amanahForm}

@@ -1,4 +1,4 @@
-// Files: src/shared-ui/component/Button.tsx
+// Files: src/shared-ui/components/Button.tsx
 
 "use client";
 
@@ -56,7 +56,7 @@ export interface Props extends ButtonHTMLAttributes<HTMLButtonElement> {
 // BASE STYLES
 //////////////////////////////////////////////////////////////
 const baseStyles =
-  "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap font-medium transition-all focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:pointer-events-none disabled:opacity-50";
+  "inline-flex min-w-0 max-w-full shrink-0 gap-2 font-medium transition-all focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:pointer-events-none disabled:opacity-50";
 //////////////////////////////////////////////////////////////
 // SIZE STYLES
 //////////////////////////////////////////////////////////////
@@ -270,6 +270,13 @@ export default function Button({
       className={clsx(
         baseStyles,
 
+        !/\bitems-(start|end|baseline|stretch)\b/.test(className ?? "") && "items-center",
+
+        !/\bjustify-(start|end|between|around|evenly)\b/.test(className ?? "") && "justify-center",
+
+        !/\bwhitespace-(normal|pre|pre-line|pre-wrap|break-spaces)\b/.test(className ?? "") &&
+          "whitespace-nowrap",
+
         shapeStyles[shape],
 
         isIconOnly ? iconOnlySizeStyles[size] : sizeStyles[size],
@@ -284,14 +291,16 @@ export default function Button({
     >
       {isBusy ? (
         <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+      ) : asChild ? (
+        children
       ) : (
-        <span className="inline-flex items-center gap-2">
+        <>
           {renderIconNode(LeftIcon, iconSize)}
 
           {!isIconOnly && children}
 
           {renderIconNode(RightIcon, iconSize)}
-        </span>
+        </>
       )}
     </Comp>
   );

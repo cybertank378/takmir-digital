@@ -1,13 +1,27 @@
 "use client";
 
 import { AlertCircle, Clock, Send, Signpost } from "lucide-react";
-import { type SubmitEvent, useState } from "react";
+import { type SubmitEvent, useCallback, useMemo, useState } from "react";
+import { useFormDraft } from "@/hooks/useFormDraft";
 import { PAPANISASI_RULES } from "@/modules/papanisasi/domain/entities/PapanisasiEntity";
 import type { EligiblePapanisasiMosqueDTO } from "@/modules/papanisasi/presentation/hooks/usePapanisasiApi";
 import { Button } from "@/shared-ui/components/Button";
+import { DraftStatusBar } from "@/shared-ui/components/DraftStatusBar";
 import { MultipleImageUpload } from "@/shared-ui/components/MultipleImageUpload";
 import SelectField from "@/shared-ui/components/SelectField";
 import TextAreaField from "@/shared-ui/components/TextAreaField";
+
+interface PapanisasiDraftValues {
+  readonly mosqueId: string;
+  readonly positionDescription: string;
+  readonly fileNames: readonly string[];
+}
+
+const EMPTY_PAPANISASI_DRAFT: PapanisasiDraftValues = {
+  mosqueId: "",
+  positionDescription: "",
+  fileNames: [],
+};
 
 interface PapanisasiFormViewProps {
   readonly eligibleMosques: readonly EligiblePapanisasiMosqueDTO[];
@@ -34,6 +48,27 @@ export function PapanisasiFormView({
   const [positionDescription, setPositionDescription] = useState("");
   const [files, setFiles] = useState<File[]>([]);
   const [localError, setLocalError] = useState<string | null>(null);
+
+  const papanisasiDraftValues = useMemo<PapanisasiDraftValues>(
+    () => ({
+      mosqueId,
+      positionDescription,
+      fileNames: files.map((file) => file.name),
+    }),
+    [mosqueId, positionDescription, files],
+  );
+
+  const handleRestorePapanisasiDraft = useCallback((restored: PapanisasiDraftValues) => {
+    setMosqueId(restored.mosqueId);
+    setPositionDescription(restored.positionDescription);
+  }, []);
+
+  const papanisasiDraft = useFormDraft({
+    formKey: "papanisasi-create",
+    values: papanisasiDraftValues,
+    initialValues: EMPTY_PAPANISASI_DRAFT,
+    onRestore: handleRestorePapanisasiDraft,
+  });
 
   const handleFormSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -82,6 +117,7 @@ export function PapanisasiFormView({
     });
 
     if (ok) {
+      await papanisasiDraft.clearDraft();
       setMosqueId("");
       setPositionDescription("");
       setFiles([]);
@@ -129,6 +165,15 @@ export function PapanisasiFormView({
       </div>
 
       <div className="space-y-6 p-6">
+        <DraftStatusBar
+          status={papanisasiDraft.status}
+          lastSavedAt={papanisasiDraft.lastSavedAt}
+          isOffline={papanisasiDraft.isOffline}
+          pendingDraft={papanisasiDraft.pendingDraft}
+          onRestore={papanisasiDraft.restoreDraft}
+          onDiscard={papanisasiDraft.discardDraft}
+        />
+
         {activeError ? (
           <div
             role="alert"

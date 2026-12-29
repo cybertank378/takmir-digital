@@ -1,6 +1,7 @@
 "use client";
 
-import { type SubmitEvent, useState } from "react";
+import { type SubmitEvent, useCallback, useMemo, useState } from "react";
+import { useFormDraft } from "@/hooks/useFormDraft";
 import { PublicationStatus, VerificationStatus } from "@/libs/enums";
 import { getBrandingRequestPackage } from "@/modules/branding-requests/domain/constants/brandingRequestCatalog";
 import type {
@@ -15,6 +16,11 @@ import {
 } from "@/sections/branding-requests/molecules/BrandingRequestForm";
 import { BrandingRequestHistoryList } from "@/sections/branding-requests/molecules/BrandingRequestHistoryList";
 import { notifyNotificationsChanged } from "@/sections/notifications/utils/notificationHelpers";
+import { DraftStatusBar } from "@/shared-ui/components/DraftStatusBar";
+
+interface BrandingDraftValues {
+  readonly selectedType: DomainBrandingRequestType;
+}
 
 export interface BrandingRequestPanelProps {
   readonly mosqueId: string;
@@ -41,12 +47,33 @@ export function BrandingRequestPanel({
     : true;
   const isAlreadyPublished = publicationStatus === PublicationStatus.DISETUJUI;
 
+  const defaultType: DomainBrandingRequestType = isAlreadyPublished
+    ? "QR_CODE_LTMNU"
+    : "PUBLIKASI_PORTAL";
   const [requests, setRequests] = useState<readonly BrandingRequestDTO[]>(initialRequests);
-  const [selectedType, setSelectedType] = useState<DomainBrandingRequestType>(
-    isAlreadyPublished ? "QR_CODE_LTMNU" : "PUBLIKASI_PORTAL",
-  );
+  const [selectedType, setSelectedType] = useState<DomainBrandingRequestType>(defaultType);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<BrandingRequestFeedback | null>(null);
+
+  const initialBrandingDraft = useMemo<BrandingDraftValues>(
+    () => ({ selectedType: defaultType }),
+    [defaultType],
+  );
+  const currentBrandingDraft = useMemo<BrandingDraftValues>(
+    () => ({ selectedType }),
+    [selectedType],
+  );
+  const handleRestoreBrandingDraft = useCallback((restored: BrandingDraftValues) => {
+    setSelectedType(restored.selectedType);
+  }, []);
+
+  const brandingDraft = useFormDraft({
+    formKey: "branding-request",
+    mosqueId,
+    values: currentBrandingDraft,
+    initialValues: initialBrandingDraft,
+    onRestore: handleRestoreBrandingDraft,
+  });
 
   const handleSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -69,6 +96,7 @@ export function BrandingRequestPanel({
 
       const created = result.data;
       const pkg = getBrandingRequestPackage(created.type);
+      await brandingDraft.clearDraft();
       setRequests((prev) => [created, ...prev]);
       setFeedback({
         ok: true,
@@ -92,6 +120,15 @@ export function BrandingRequestPanel({
         mosqueName={mosqueName}
         ltmnuCode={ltmnuCode}
         canPrintQr={canPrintQr}
+      />
+
+      <DraftStatusBar
+        status={brandingDraft.status}
+        lastSavedAt={brandingDraft.lastSavedAt}
+        isOffline={brandingDraft.isOffline}
+        pendingDraft={brandingDraft.pendingDraft}
+        onRestore={brandingDraft.restoreDraft}
+        onDiscard={brandingDraft.discardDraft}
       />
 
       <BrandingRequestForm

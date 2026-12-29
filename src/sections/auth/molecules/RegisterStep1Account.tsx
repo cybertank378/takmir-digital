@@ -63,7 +63,7 @@ export function RegisterStep1Account({
           type="email"
           required
           autoComplete="email"
-          placeholder="takmir@masjid.or.id"
+          placeholder="Masukkan alamat email anda"
           value={email}
           onChange={(e) => onEmailChange(e.target.value)}
           error={fieldErrors.email?.[0]}
@@ -98,9 +98,13 @@ export function RegisterStep1Account({
           required
           enablePasswordToggle
           autoComplete="new-password"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
           placeholder="Buat password yang kuat"
           value={password}
           onChange={(e) => onPasswordChange(e.target.value)}
+          onInput={(e) => onPasswordChange(e.currentTarget.value)}
           error={fieldErrors.password?.[0]}
         />
 

@@ -1,6 +1,5 @@
 "use client";
 
-import { CheckCircle2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import type { SubmitEvent } from "react";
 import { useEffect, useMemo, useState } from "react";
@@ -13,11 +12,16 @@ import {
 } from "@/sections/auth/molecules/RegisterStep1Account";
 import { RegisterStep2Mosque } from "@/sections/auth/molecules/RegisterStep2Mosque";
 import { AuthShellCard } from "@/sections/auth/organisms/AuthShellCard";
-import { Button } from "@/shared-ui/components/Button";
+import { type WizardStepItem, WizardStepper } from "@/shared-ui/components/WizardStepper";
 
 type StepNumber = 1 | 2;
 
 const STEP1_FIELDS = new Set(["managerName", "email", "phone", "username", "password"]);
+
+const REGISTER_STEPS: readonly WizardStepItem[] = [
+  { step: 1, title: "Akun Pengurus", subtitle: "Identitas & kredensial" },
+  { step: 2, title: "Data Masjid & Lokasi", subtitle: "Profil & alamat wilayah" },
+];
 
 export function RegisterForm() {
   const router = useRouter();
@@ -171,57 +175,16 @@ export function RegisterForm() {
       title="Pendaftaran Pengurus Masjid / Musholla"
       subtitle="Lengkapi identitas pengurus dan data masjid untuk menerima kode verifikasi OTP 6 digit via email."
     >
-      <div
-        className="mb-6 grid grid-cols-2 gap-2.5 rounded-xl border border-slate-200 bg-slate-50/80 p-2"
-        role="tablist"
-        aria-label="Tahapan Pendaftaran"
-      >
-        <Button
-          type="button"
-          variant="ghost"
-          color={step === 1 ? "primary" : "secondary"}
-          onClick={() => {
-            if (step === 2) handlePrevStep();
-          }}
-          className={`min-h-11 justify-start gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-semibold ${
-            step === 1
-              ? "bg-white text-emerald-800 shadow-sm ring-1 ring-emerald-200 hover:bg-white"
-              : "text-emerald-700 hover:bg-white/60"
-          }`}
-        >
-          <span
-            className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
-              step === 1 ? "bg-emerald-700 text-white" : "bg-emerald-100 text-emerald-800"
-            }`}
-          >
-            {step > 1 ? <CheckCircle2 className="h-4 w-4" /> : "1"}
-          </span>
-          <span className="truncate">Akun Pengurus</span>
-        </Button>
-
-        <Button
-          type="button"
-          variant="ghost"
-          color={step === 2 ? "primary" : "secondary"}
-          onClick={() => {
-            if (step === 1) handleNextStep();
-          }}
-          className={`min-h-11 justify-start gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-semibold ${
-            step === 2
-              ? "bg-white text-emerald-800 shadow-sm ring-1 ring-emerald-200 hover:bg-white"
-              : "text-slate-500 hover:bg-white/60 hover:text-slate-700"
-          }`}
-        >
-          <span
-            className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
-              step === 2 ? "bg-emerald-700 text-white" : "bg-slate-200 text-slate-600"
-            }`}
-          >
-            2
-          </span>
-          <span className="truncate">Data Masjid &amp; Lokasi</span>
-        </Button>
-      </div>
+      <WizardStepper
+        steps={REGISTER_STEPS}
+        currentStep={step}
+        ariaLabel="Tahapan Pendaftaran"
+        className="mb-6"
+        onStepSelect={(targetStep) => {
+          if (targetStep === 1 && step === 2) handlePrevStep();
+          if (targetStep === 2 && step === 1) handleNextStep();
+        }}
+      />
 
       {errorMessage ? (
         <div

@@ -56,7 +56,10 @@ export default function ToggleGroup<T extends string = string>({
   return (
     <fieldset
       aria-label={ariaLabel}
-      className={clsx("inline-flex rounded-xl border border-[#e2e8f0] bg-[#f4f7f5] p-1", className)}
+      className={clsx(
+        "inline-flex max-w-full flex-wrap rounded-xl border border-[#e2e8f0] bg-[#f4f7f5] p-1",
+        className,
+      )}
     >
       {options.map((opt) => {
         const isActive = current === opt.value;
@@ -69,7 +72,7 @@ export default function ToggleGroup<T extends string = string>({
             aria-pressed={isActive}
             onClick={() => handleSelect(opt.value)}
             className={clsx(
-              "inline-flex items-center justify-center gap-1.5 rounded-lg text-xs font-semibold transition-colors",
+              "inline-flex min-w-0 max-w-full items-center justify-center gap-1.5 rounded-lg text-center text-xs font-semibold leading-tight transition-colors",
               "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/40",
               sizeMap[size],
               isActive

@@ -8,20 +8,25 @@ import type { DomainUserRole } from "@/modules/users/domain/types/UserTypes";
 import { AppMobileBottomNav } from "@/shared-ui/layout/AppMobileBottomNav";
 import AppSidebar, { type SidebarUserSummary } from "@/shared-ui/layout/AppSidebar";
 import AppTopbar from "@/shared-ui/layout/AppTopbar";
+import { DraftSessionProvider } from "@/shared-ui/providers/DraftSessionContext";
 
 const SESSION_CHECK_INTERVAL_MS = 30_000;
 
 interface AppLayoutProps {
   readonly children: ReactNode;
+  readonly footer?: ReactNode;
   readonly role?: DomainUserRole;
   readonly hasMosque?: boolean;
+  readonly mosqueId?: string | null;
   readonly user?: SidebarUserSummary | null;
 }
 
 export default function AppLayout({
   children,
+  footer,
   role = UserRole.PENGURUS_MASJID,
   hasMosque = false,
+  mosqueId = null,
   user,
 }: AppLayoutProps) {
   const pathname = usePathname();
@@ -115,9 +120,14 @@ export default function AppLayout({
         {/* SCROLLABLE CONTENT */}
         <main
           ref={mainRef}
-          className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto scroll-smooth overscroll-y-contain"
+          className="flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto scroll-smooth overscroll-y-contain"
         >
-          <div className="w-full px-3 pt-4 pb-24 sm:px-4 md:px-6 md:py-6 md:pb-8">{children}</div>
+          <div className="w-full flex-1 px-3 pt-4 pb-6 sm:px-4 md:px-6 md:py-6 md:pb-8">
+            <DraftSessionProvider userId={user?.id ?? null} mosqueId={mosqueId ?? null}>
+              {children}
+            </DraftSessionProvider>
+          </div>
+          {footer}
         </main>
       </div>
 

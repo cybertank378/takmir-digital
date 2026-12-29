@@ -12,6 +12,7 @@ import {
   LayoutDashboard,
   ShieldCheck,
   Signpost,
+  Sparkles,
   UserCog,
 } from "lucide-react";
 import type { ElementType } from "react";
@@ -166,6 +167,12 @@ export function getSidebarMenu(role: UserRole, hasMosque: boolean): SidebarGroup
             path: APP_ROUTES.DASHBOARD_MASTER_DATA,
             icon: Database,
             permission: "master-data:manage",
+          },
+          {
+            label: "Catatan Rilis",
+            path: APP_ROUTES.DASHBOARD_RELEASE_NOTES,
+            icon: Sparkles,
+            permission: "release-notes:manage",
           },
         ],
       },

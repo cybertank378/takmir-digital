@@ -1,13 +1,25 @@
 "use client";
 
 import { ArrowLeft, ArrowRight, Save } from "lucide-react";
-import { type SubmitEvent, useState } from "react";
+import { type SubmitEvent, useCallback, useMemo, useState } from "react";
+import { useFormDraft } from "@/hooks/useFormDraft";
 import type { MosqueProfileDTO } from "@/modules/mosques/domain/types/MosqueTypes";
 import { type ReferenceGroups, toggleArrayItem } from "@/sections/mosque-profile/types";
 import { Button } from "@/shared-ui/components/Button";
 import { Card } from "@/shared-ui/components/Card";
 import Checkbox from "@/shared-ui/components/Checkbox";
+import { DraftStatusBar } from "@/shared-ui/components/DraftStatusBar";
 import { SelectField } from "@/shared-ui/components/SelectField";
+
+interface Step2DraftValues {
+  readonly keNuanIdentity: string;
+  readonly strukturNu: string[];
+  readonly amaliahAswaja: string[];
+  readonly tradisiKegiatan: string[];
+  readonly fiqhMadzhab: string;
+  readonly aqidahGuideline: string;
+  readonly tasawufReference: string;
+}
 
 interface MosqueProfileStep2AffiliationProps {
   readonly profile: MosqueProfileDTO;
@@ -34,9 +46,62 @@ export function MosqueProfileStep2Affiliation({
   const [aqidahGuideline, setAqidahGuideline] = useState(profile.aqidahGuideline ?? "");
   const [tasawufReference, setTasawufReference] = useState(profile.tasawufReference ?? "");
 
+  const initialDraftValues = useMemo<Step2DraftValues>(
+    () => ({
+      keNuanIdentity: profile.keNuanIdentity ?? "",
+      strukturNu: [...profile.strukturNu],
+      amaliahAswaja: [...profile.amaliahAswaja],
+      tradisiKegiatan: [...profile.tradisiKegiatan],
+      fiqhMadzhab: profile.fiqhMadzhab ?? "",
+      aqidahGuideline: profile.aqidahGuideline ?? "",
+      tasawufReference: profile.tasawufReference ?? "",
+    }),
+    [profile],
+  );
+
+  const draftValues = useMemo<Step2DraftValues>(
+    () => ({
+      keNuanIdentity,
+      strukturNu,
+      amaliahAswaja,
+      tradisiKegiatan,
+      fiqhMadzhab,
+      aqidahGuideline,
+      tasawufReference,
+    }),
+    [
+      keNuanIdentity,
+      strukturNu,
+      amaliahAswaja,
+      tradisiKegiatan,
+      fiqhMadzhab,
+      aqidahGuideline,
+      tasawufReference,
+    ],
+  );
+
+  const handleRestoreDraft = useCallback((restored: Step2DraftValues) => {
+    setKeNuanIdentity(restored.keNuanIdentity);
+    setStrukturNu(restored.strukturNu);
+    setAmaliahAswaja(restored.amaliahAswaja);
+    setTradisiKegiatan(restored.tradisiKegiatan);
+    setFiqhMadzhab(restored.fiqhMadzhab);
+    setAqidahGuideline(restored.aqidahGuideline);
+    setTasawufReference(restored.tasawufReference);
+  }, []);
+
+  const draft = useFormDraft({
+    formKey: "mosque-profile-step-2",
+    mosqueId: profile.id,
+    version: profile.version,
+    values: draftValues,
+    initialValues: initialDraftValues,
+    onRestore: handleRestoreDraft,
+  });
+
   const handleSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    await onSave({
+    const saved = await onSave({
       step: 2,
       keNuanIdentity,
       strukturNu,
@@ -46,11 +111,22 @@ export function MosqueProfileStep2Affiliation({
       aqidahGuideline: aqidahGuideline || null,
       tasawufReference: tasawufReference || null,
     });
+    if (saved) {
+      await draft.clearDraft();
+    }
   };
 
   return (
     <Card title="Bagian 2: Nilai Aswaja & Afiliasi">
       <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+        <DraftStatusBar
+          status={draft.status}
+          lastSavedAt={draft.lastSavedAt}
+          isOffline={draft.isOffline}
+          pendingDraft={draft.pendingDraft}
+          onRestore={draft.restoreDraft}
+          onDiscard={draft.discardDraft}
+        />
         <SelectField
           label="1. Identitas dan Karakteristik Masjid/Mushollah"
           required
