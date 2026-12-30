@@ -1,9 +1,10 @@
 services:
   waha:
     image: devlikeapro/waha:latest
+    pull_policy: always
     container_name: takmir-waha-gateway
     restart: unless-stopped
-    shm_size: "512m"
+    shm_size: 512m
     env_file:
       - path: .env
         required: false
@@ -15,33 +16,77 @@ services:
       - WAHA_DASHBOARD_ENABLED=${WAHA_DASHBOARD_ENABLED:-true}
       - WAHA_DASHBOARD_USERNAME=${WAHA_DASHBOARD_USERNAME:-admin}
       - WAHA_DASHBOARD_PASSWORD=${WAHA_DASHBOARD_PASSWORD}
-      - WHATSAPP_SWAGGER_ENABLED=${WHATSAPP_SWAGGER_ENABLED:-false}
+      - WHATSAPP_SWAGGER_ENABLED=${WHATSAPP_SWAGGER_ENABLED:-true}
       - WHATSAPP_SWAGGER_USERNAME=${WHATSAPP_SWAGGER_USERNAME:-admin}
       - WHATSAPP_SWAGGER_PASSWORD=${WHATSAPP_SWAGGER_PASSWORD:-}
       - WHATSAPP_DEFAULT_ENGINE=${WHATSAPP_DEFAULT_ENGINE:-WEBJS}
-      - WHATSAPP_START_SESSION=${WA_SELF_HOSTED_SESSION:-default}
+      - WHATSAPP_START_SESSION=default
       - TZ=Asia/Jakarta
     volumes:
       - waha_sessions:/app/.sessions
     networks:
       - dokploy-network
     labels:
-      - 'traefik.enable=true'
-      - 'traefik.docker.network=dokploy-network'
-      - 'traefik.http.routers.takmir-waha.rule=Host(`waha-takmir.ltmnukotatangerang.com`)'
-      - 'traefik.http.routers.takmir-waha.entrypoints=web'
-      - 'traefik.http.services.takmir-waha.loadbalancer.server.port=4008'
+      - traefik.enable=true
+      - traefik.docker.network=dokploy-network
+      - traefik.http.routers.takmir-waha.rule=Host(`waha-takmir.ltmnukotatangerang.com`)
+      - traefik.http.routers.takmir-waha.entrypoints=web
+      - traefik.http.services.takmir-waha.loadbalancer.server.port=4008
     healthcheck:
-      test: [ "CMD-SHELL", "node -e \"fetch('http://127.0.0.1:4008/ping',{headers:process.env.WAHA_API_KEY?{'X-Api-Key':process.env.WAHA_API_KEY}:{}}).then(r=>process.exit(r.status<500?0:1)).catch(()=>process.exit(1))\"" ]
+      test:
+        - CMD-SHELL
+        - node -e "fetch('http://127.0.0.1:4008/ping',{headers:process.env.WAHA_API_KEY?{'X-Api-Key':process.env.WAHA_API_KEY}:{}}).then(r=>process.exit(r.status<500?0:1)).catch(()=>process.exit(1))"
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 25s
+
+  waha-ltmnu:
+    image: devlikeapro/waha:latest
+    pull_policy: always
+    container_name: ltmnu-waha-gateway
+    restart: unless-stopped
+    shm_size: 512m
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      - PORT=4009
+      - WHATSAPP_API_PORT=4009
+      - WHATSAPP_API_HOSTNAME=0.0.0.0
+      - WAHA_API_KEY=${WA_SELF_HOSTED_API_KEY:-}
+      - WAHA_DASHBOARD_ENABLED=${WAHA_DASHBOARD_ENABLED:-true}
+      - WAHA_DASHBOARD_USERNAME=${WAHA_DASHBOARD_USERNAME:-admin}
+      - WAHA_DASHBOARD_PASSWORD=${WAHA_DASHBOARD_PASSWORD}
+      - WHATSAPP_SWAGGER_ENABLED=${WHATSAPP_SWAGGER_ENABLED:-false}
+      - WHATSAPP_SWAGGER_USERNAME=${WHATSAPP_SWAGGER_USERNAME:-admin}
+      - WHATSAPP_SWAGGER_PASSWORD=${WHATSAPP_SWAGGER_PASSWORD:-}
+      - WHATSAPP_DEFAULT_ENGINE=${WHATSAPP_DEFAULT_ENGINE:-WEBJS}
+      - WHATSAPP_START_SESSION=default
+      - TZ=Asia/Jakarta
+    volumes:
+      - waha_ltmnu_sessions:/app/.sessions
+    networks:
+      - dokploy-network
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=dokploy-network
+      - traefik.http.routers.ltmnu-waha.rule=Host(`waha-ltmnu.ltmnukotatangerang.com`)
+      - traefik.http.routers.ltmnu-waha.entrypoints=web
+      - traefik.http.services.ltmnu-waha.loadbalancer.server.port=4009
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - node -e "fetch('http://127.0.0.1:4009/ping',{headers:process.env.WAHA_API_KEY?{'X-Api-Key':process.env.WAHA_API_KEY}:{}}).then(r=>process.exit(r.status<500?0:1)).catch(()=>process.exit(1))"
       interval: 15s
       timeout: 5s
       retries: 3
       start_period: 25s
 
 volumes:
-  waha_sessions:
+  waha_sessions: null
+  waha_ltmnu_sessions: null
 
 networks:
   dokploy-network:
-    name: ${DOKPLOY_NETWORK:-dokploy-network}
     external: true
